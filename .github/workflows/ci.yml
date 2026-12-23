@@ -12,11 +12,8 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          # The synthetic PR merge ref was unavailable to the runner; use the
-          # numeric PR head ref, or the trusted branch ref on push events.
-          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
+      # v7 adds SHA-256 repository support, required by this repository.
+      - uses: actions/checkout@v7.0.1
 
       - name: Install system dependencies
         run: |
