@@ -10,6 +10,8 @@ pub enum AppError {
     CaptureUnavailable(String),
     #[error("OCR unavailable or failed: {0}")]
     Ocr(String),
+    #[error("{0}")]
+    Storage(String),
     #[error(transparent)]
     Other(#[from] anyhow::Error),
 }
@@ -20,7 +22,7 @@ impl AppError {
             Self::Cancelled => 2,
             Self::CaptureUnavailable(_) => 3,
             Self::Ocr(_) => 4,
-            Self::Usage(_) | Self::Other(_) => 1,
+            Self::Usage(_) | Self::Storage(_) | Self::Other(_) => 1,
         }
     }
 
