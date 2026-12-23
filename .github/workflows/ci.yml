@@ -14,9 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # Pull-request checkout can target an unavailable synthetic merge ref;
-          # the event's head SHA is the reviewable commit for the branch.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # The synthetic PR merge ref was unavailable to the runner; use the
+          # numeric PR head ref, or the trusted branch ref on push events.
+          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
 
       - name: Install system dependencies
         run: |
