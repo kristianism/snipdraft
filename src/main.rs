@@ -1,7 +1,8 @@
 use snipdraft::cli::{Command, parse_args};
 
 fn main() {
-    let code = match parse_args(std::env::args_os()) {
+    let args: Vec<std::ffi::OsString> = std::env::args_os().collect();
+    let code = match parse_args(args) {
         Ok(Command::Version) => {
             println!("snipdraft {}", env!("CARGO_PKG_VERSION"));
             0
@@ -10,20 +11,7 @@ fn main() {
             print!("{text}");
             0
         }
-        Ok(Command::CaptureRegion) => {
-            match snipdraft::app::capture_autosave_with_system_backend() {
-                Ok(document) => {
-                    println!("saved {}", document.original_path().display());
-                    0
-                }
-                Err(error) => {
-                    if error.shows_error() {
-                        eprintln!("{error}");
-                    }
-                    error.exit_code()
-                }
-            }
-        }
+        Ok(Command::CaptureRegion) => snipdraft::app::run_gtk(),
         Err(error) => {
             if error.shows_error() {
                 eprintln!("{error}");

@@ -92,6 +92,10 @@ impl Document {
         true
     }
 
+    pub fn can_undo(&self) -> bool {
+        !self.history.is_empty()
+    }
+
     pub fn mark_saved(&mut self) {
         self.saved_revision = self.revision;
     }
