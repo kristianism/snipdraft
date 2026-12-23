@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.kristianism.Snipdraft</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Snipdraft</name>
+  <summary>Capture, annotate, and read text from screenshots locally</summary>
+  <description>
+    <p>Snipdraft is a native Linux screenshot utility for capturing a selected screen region, saving it locally, making simple annotations, and reading text with local OCR.</p>
+    <p>Screenshots are saved in the user's Pictures/Snipdraft folder. Capture, annotation, OCR, and storage run locally with no account, telemetry, or upload.</p>
+  </description>
+  <launchable type="desktop-id">io.github.kristianism.Snipdraft.desktop</launchable>
+  <provides>
+    <binary>snipdraft</binary>
+  </provides>
+  <url type="homepage">https://github.com/kristianism/snipdraft</url>
+  <developer id="io.github.kristianism">
+    <name>Kristian</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+  <categories>
+    <category>Graphics</category>
+    <category>Utility</category>
+  </categories>
+  <keywords>
+    <keyword>screenshot</keyword>
+    <keyword>snip</keyword>
+    <keyword>capture</keyword>
+    <keyword>ocr</keyword>
+  </keywords>
+  <releases>
+    <release version="0.1.0" date="2026-12-23">
+      <description>
+        <p>Initial local screenshot capture, annotation, and OCR preview.</p>
+      </description>
+    </release>
+  </releases>
+</component>

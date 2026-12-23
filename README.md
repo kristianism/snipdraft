@@ -4,16 +4,16 @@ Snipdraft is a native Linux screenshot tool for capturing a screen region, savin
 
 ## Project status
 
-This repository is at the Slice 0 baseline. It contains the contract, Rust package manifest, dependency set, and CI workflow; capture, editor, OCR, packaging, and shortcut integration are tracked in GitHub issues #2 through #8 and on Project #6.
+Implementation slices 0 through 7 are complete. Capture, selection, annotation, local OCR, desktop metadata, and Debian packaging are implemented. Interactive desktop checks on the engineering host are blocked because it has no X11/Wayland session; run the manual checklist on a real Linux Mint Cinnamon desktop before treating the release as verified.
 
 - Project board: https://github.com/users/kristianism/projects/6
-- Issue #1: Slice 0 repository contract and build baseline
+- Repository: https://github.com/kristianism/snipdraft
 
 ## Development requirements
 
 - Rust 1.100 or newer (`rustc --version` tested with 1.100.1)
 - Debian/Ubuntu development packages: `build-essential pkg-config libgtk-4-dev libcairo2-dev`
-- For later slices: `tesseract-ocr tesseract-ocr-eng xvfb xauth lintian desktop-file-utils appstream strace xdotool`
+- Runtime and verification packages: `tesseract-ocr tesseract-ocr-eng xvfb xauth lintian desktop-file-utils appstream strace xdotool`
 
 ## Build and check
 
@@ -27,17 +27,44 @@ make check
 
 `make check` is the declared verification-gate target. It runs formatting, lint, and tests.
 
-## Planned invocation
+## Usage
 
 ```bash
 snipdraft capture --region
+snipdraft --version
 ```
 
-The planned default save folder is `${XDG_PICTURES_DIR:-$HOME/Pictures}/Snipdraft`. Nothing is uploaded, and the application is designed to leave no process running after exit.
+On X11, Snipdraft captures the desktop and shows a selection overlay on each monitor. On Wayland it uses the desktop's interactive screenshot portal. A successful capture is saved automatically under `${XDG_PICTURES_DIR:-$HOME/Pictures}/Snipdraft` before the editor opens.
+
+Editor tools: Pen, Rectangle, Arrow, Undo, Clear, Read Text, Copy, Save, and Close. Save writes an annotated copy; Copy copies the flattened image; Read Text runs local Tesseract and lets you select recognized lines to copy. Ctrl+S saves and Ctrl+Z undoes annotations.
+
+### Cinnamon shortcut setup
+
+1. Open System Settings -> Keyboard -> Shortcuts -> Custom Shortcuts.
+2. Add a shortcut named `Snipdraft Region` with command `snipdraft capture --region`.
+3. Assign `Shift+Print` and accept the conflict prompt, which replaces Mint's built-in area screenshot.
+4. To restore Mint's original binding, remove the custom shortcut and re-enable the built-in area screenshot shortcut.
 
 ## Privacy
 
-Snipdraft is local-first: capture, annotation, OCR, and save are designed to run on the device with no account, telemetry, or network upload. See `SECURITY.md` for reporting guidance.
+Snipdraft is local-first: capture, annotation, OCR, and save run on the device with no account, telemetry, or network upload. OCR uses the locally installed `tesseract` binary with English language data. Auto-saved screenshots remain unencrypted in `Pictures/Snipdraft` until you delete them. See `SECURITY.md` for reporting guidance.
+
+## Packaging
+
+```bash
+cargo deb
+dpkg-deb --info target/debian/snipdraft_*.deb
+dpkg-deb --contents target/debian/snipdraft_*.deb
+```
+
+The `.deb` installs `/usr/bin/snipdraft`, the desktop entry, AppStream metadata, the SVG icon, and license/copyright files. Runtime dependencies include `tesseract-ocr` and `tesseract-ocr-eng`.
+
+Validate desktop metadata with:
+
+```bash
+desktop-file-validate assets/io.github.kristianism.Snipdraft.desktop
+appstreamcli validate assets/io.github.kristianism.Snipdraft.metainfo.xml
+```
 
 ## License
 

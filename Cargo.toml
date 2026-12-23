@@ -27,6 +27,25 @@ tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "process"
 url = "2.5.9"
 x11rb = "0.14.0"
 
+[package.metadata.deb]
+maintainer = "Kristian <kristianism@pm.me>"
+copyright = "2026, Kristian"
+extended-description = """\
+Local-only native Linux screenshot capture, annotation, and OCR utility.
+Screenshots are saved under Pictures/Snipdraft and processed locally without
+tracking, accounts, or uploads."""
+depends = "$auto, tesseract-ocr, tesseract-ocr-eng"
+section = "graphics"
+priority = "optional"
+assets = [
+    ["target/release/snipdraft", "usr/bin/", "755"],
+    ["assets/io.github.kristianism.Snipdraft.desktop", "usr/share/applications/", "644"],
+    ["assets/io.github.kristianism.Snipdraft.metainfo.xml", "usr/share/metainfo/", "644"],
+    ["assets/io.github.kristianism.Snipdraft.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
+    ["packaging/copyright", "usr/share/doc/snipdraft/copyright", "644"],
+    ["LICENSE", "usr/share/doc/snipdraft/LICENSE", "644"],
+]
+
 [profile.release]
 opt-level = 3
 lto = "thin"
