@@ -82,6 +82,7 @@ fn image_point(
 pub fn build_canvas(
     document: Rc<RefCell<Document>>,
     tool: Rc<Cell<Tool>>,
+    highlight: Rc<RefCell<Option<IntRect>>>,
     on_change: Rc<dyn Fn()>,
 ) -> gtk4::DrawingArea {
     let area = gtk4::DrawingArea::new();
@@ -95,6 +96,7 @@ pub fn build_canvas(
     {
         let document = document.clone();
         let tool = tool.clone();
+        let highlight = highlight.clone();
         let drag = drag.clone();
         area.set_draw_func(move |_area, cr, width, height| {
             if width <= 0 || height <= 0 {
@@ -122,6 +124,25 @@ pub fn build_canvas(
                 annotations.push(preview);
             }
             let _ = draw_annotations(cr, &annotations);
+            if let Some(rect) = *highlight.borrow() {
+                cr.set_source_rgba(0.21, 0.52, 0.89, 0.35);
+                cr.rectangle(
+                    f64::from(rect.x),
+                    f64::from(rect.y),
+                    f64::from(rect.width),
+                    f64::from(rect.height),
+                );
+                let _ = cr.fill();
+                cr.set_source_rgba(0.21, 0.52, 0.89, 0.9);
+                cr.set_line_width(2.0);
+                cr.rectangle(
+                    f64::from(rect.x),
+                    f64::from(rect.y),
+                    f64::from(rect.width),
+                    f64::from(rect.height),
+                );
+                let _ = cr.stroke();
+            }
             let _ = cr.restore();
         });
     }

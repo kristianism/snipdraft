@@ -9,10 +9,11 @@ use gtk4::prelude::*;
 use crate::error::AppError;
 use crate::model::annotation::Tool;
 use crate::model::document::Document;
+use crate::model::geometry::IntRect;
 use crate::render::render_document;
 use crate::storage::{default_screenshot_dir, save_png_atomic};
 use crate::ui::canvas::build_canvas;
-use crate::ui::ocr_panel::build_placeholder;
+use crate::ui::ocr_panel::OcrPanel;
 use crate::ui::toolbar::{ToolbarCallbacks, build_toolbar};
 
 fn save_annotated(document: &mut Document) -> Result<PathBuf, AppError> {
@@ -24,12 +25,17 @@ fn save_annotated(document: &mut Document) -> Result<PathBuf, AppError> {
     Ok(path)
 }
 
-fn copy_document(document: &Document) -> Result<(), AppError> {
+fn flatten_png(document: &Document) -> Result<Vec<u8>, AppError> {
     let flattened = render_document(document.surface(), document.annotations())?;
     let mut png = Vec::new();
     flattened
         .write_to_png(&mut png)
         .map_err(|error| AppError::Other(anyhow::anyhow!(error.to_string())))?;
+    Ok(png)
+}
+
+fn copy_document(document: &Document) -> Result<(), AppError> {
+    let png = flatten_png(document)?;
     let bytes = gtk4::glib::Bytes::from_owned(png);
     let texture = gdk::Texture::from_bytes(&bytes)
         .map_err(|error| AppError::Other(anyhow::anyhow!(error.to_string())))?;
@@ -52,6 +58,7 @@ pub fn open_editor(app: &gtk4::Application, document: Document) {
     let tool = Rc::new(Cell::new(Tool::Pen));
     let force_close = Rc::new(Cell::new(false));
     let refresh_slot: RefreshSlot = Rc::new(RefCell::new(None));
+    let highlight: Rc<RefCell<Option<IntRect>>> = Rc::new(RefCell::new(None));
 
     let status_label = gtk4::Label::new(Some(&format!(
         "Saved original: {}",
@@ -71,7 +78,20 @@ pub fn open_editor(app: &gtk4::Application, document: Document) {
             }
         }
     });
-    let canvas = build_canvas(document.clone(), tool.clone(), on_change.clone());
+    let canvas = build_canvas(
+        document.clone(),
+        tool.clone(),
+        highlight.clone(),
+        on_change.clone(),
+    );
+    let panel = Rc::new(OcrPanel::new(Rc::new({
+        let canvas = canvas.clone();
+        let highlight = highlight.clone();
+        move |bounds| {
+            *highlight.borrow_mut() = bounds;
+            canvas.queue_draw();
+        }
+    })));
 
     let undo_callback: Rc<dyn Fn()> = Rc::new({
         let document = document.clone();
@@ -128,12 +148,64 @@ pub fn open_editor(app: &gtk4::Application, document: Document) {
         let window = window.clone();
         move || window.close()
     });
+    let read_callback: Rc<dyn Fn()> = Rc::new({
+        let document = document.clone();
+        let panel = panel.clone();
+        let status_label = status_label.clone();
+        move || {
+            panel.show_loading();
+            let png = match flatten_png(&document.borrow()) {
+                Ok(png) => png,
+                Err(error) => {
+                    panel.show_error(&format!("OCR couldn't run: {error}"));
+                    status_label.set_text("Read Text failed");
+                    return;
+                }
+            };
+            let (sender, receiver) = async_channel::unbounded::<
+                Result<Vec<crate::ocr::OcrLine>, crate::ocr::OcrError>,
+            >();
+            crate::runtime::spawn(async move {
+                let result = crate::ocr::tesseract::Tesseract::new()
+                    .recognize_png(png)
+                    .await;
+                let _ = sender.send(result).await;
+            });
+            let panel_for_result = panel.clone();
+            let status_for_result = status_label.clone();
+            let document_weak = Rc::downgrade(&document);
+            gtk4::glib::spawn_future_local(async move {
+                let Ok(result) = receiver.recv().await else {
+                    return;
+                };
+                if document_weak.upgrade().is_none() {
+                    return;
+                }
+                match result {
+                    Ok(lines) if lines.is_empty() => {
+                        panel_for_result.show_empty();
+                        status_for_result.set_text("No text detected");
+                    }
+                    Ok(lines) => {
+                        let count = lines.len();
+                        panel_for_result.show_lines(lines);
+                        status_for_result.set_text(&format!("Read {count} line(s)"));
+                    }
+                    Err(error) => {
+                        panel_for_result.show_error(&format!("OCR couldn't run: {error}"));
+                        status_for_result.set_text("Read Text failed");
+                    }
+                }
+            });
+        }
+    });
 
     let (toolbar, handles) = build_toolbar(
         tool.clone(),
         ToolbarCallbacks {
             on_undo: undo_callback.clone(),
             on_clear: clear_callback.clone(),
+            on_read_text: read_callback.clone(),
             on_copy: copy_callback.clone(),
             on_save: save_callback.clone(),
             on_close: close_callback.clone(),
@@ -178,7 +250,7 @@ pub fn open_editor(app: &gtk4::Application, document: Document) {
     content.set_hexpand(true);
     content.set_vexpand(true);
     content.append(&canvas);
-    content.append(&build_placeholder());
+    content.append(&panel.widget);
 
     let root_box = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
     root_box.append(&toolbar);

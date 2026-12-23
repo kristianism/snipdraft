@@ -9,6 +9,7 @@ use crate::model::annotation::Tool;
 pub struct ToolbarCallbacks {
     pub on_undo: Rc<dyn Fn()>,
     pub on_clear: Rc<dyn Fn()>,
+    pub on_read_text: Rc<dyn Fn()>,
     pub on_copy: Rc<dyn Fn()>,
     pub on_save: Rc<dyn Fn()>,
     pub on_close: Rc<dyn Fn()>,
@@ -63,8 +64,9 @@ pub fn build_toolbar(
     bar.append(&clear);
 
     let read_text = gtk4::Button::with_label("Read Text");
-    read_text.set_sensitive(false);
-    read_text.set_tooltip_text(Some("OCR is available in Slice 6"));
+    read_text.set_tooltip_text(Some("Read text locally"));
+    let read_callback = callbacks.on_read_text.clone();
+    read_text.connect_clicked(move |_| read_callback());
     bar.append(&read_text);
 
     let copy = gtk4::Button::with_label("Copy");
