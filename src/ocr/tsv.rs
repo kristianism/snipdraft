@@ -1,0 +1,127 @@
+use std::collections::HashMap;
+
+use crate::model::geometry::IntRect;
+use crate::ocr::{OcrError, OcrLine, OcrWord};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+struct LineKey {
+    page: i32,
+    block: i32,
+    paragraph: i32,
+    line: i32,
+}
+
+pub fn parse_tsv(input: &str) -> Result<Vec<OcrLine>, OcrError> {
+    let mut reader = csv::ReaderBuilder::new()
+        .delimiter(b'\t')
+        .has_headers(true)
+        .flexible(true)
+        .from_reader(input.as_bytes());
+    let headers = reader
+        .headers()
+        .map_err(|error| OcrError::Parse(error.to_string()))?
+        .clone();
+    let index = |name: &str| {
+        headers
+            .iter()
+            .position(|header| header == name)
+            .ok_or_else(|| OcrError::Parse(format!("missing TSV column {name}")))
+    };
+    let level = index("level")?;
+    let page = index("page_num")?;
+    let block = index("block_num")?;
+    let paragraph = index("par_num")?;
+    let line = index("line_num")?;
+    let left = index("left")?;
+    let top = index("top")?;
+    let width = index("width")?;
+    let height = index("height")?;
+    let confidence = index("conf")?;
+    let text = index("text")?;
+
+    let mut groups: Vec<(LineKey, Vec<OcrWord>)> = Vec::new();
+    let mut positions: HashMap<LineKey, usize> = HashMap::new();
+
+    for (row_index, record) in reader.records().enumerate() {
+        let record = record.map_err(|error| OcrError::Parse(error.to_string()))?;
+        if record.get(level) != Some("5") {
+            continue;
+        }
+        let row_number = row_index + 2;
+        let parse_i32 = |field: usize, name: &str| -> Result<i32, OcrError> {
+            record
+                .get(field)
+                .and_then(|value| value.trim().parse().ok())
+                .ok_or_else(|| OcrError::Parse(format!("invalid {name} on TSV row {row_number}")))
+        };
+        let confidence = record
+            .get(confidence)
+            .and_then(|value| value.trim().parse::<f32>().ok())
+            .filter(|value| value.is_finite())
+            .ok_or_else(|| OcrError::Parse(format!("invalid conf on TSV row {row_number}")))?;
+        if confidence < 0.0 {
+            continue;
+        }
+        let text = record.get(text).unwrap_or("").trim();
+        if text.is_empty() {
+            continue;
+        }
+        let bounds = IntRect::new(
+            parse_i32(left, "left")?,
+            parse_i32(top, "top")?,
+            parse_i32(width, "width")?,
+            parse_i32(height, "height")?,
+        )
+        .map_err(|error| {
+            OcrError::Parse(format!("invalid bounds on TSV row {row_number}: {error}"))
+        })?;
+        let key = LineKey {
+            page: parse_i32(page, "page_num")?,
+            block: parse_i32(block, "block_num")?,
+            paragraph: parse_i32(paragraph, "par_num")?,
+            line: parse_i32(line, "line_num")?,
+        };
+        let word = OcrWord {
+            text: text.to_string(),
+            bounds,
+            confidence,
+        };
+        if let Some(position) = positions.get(&key).copied() {
+            groups[position].1.push(word);
+        } else {
+            positions.insert(key, groups.len());
+            groups.push((key, vec![word]));
+        }
+    }
+
+    let mut lines = Vec::with_capacity(groups.len());
+    for (index, (_, words)) in groups.into_iter().enumerate() {
+        let mut min_x = i32::MAX;
+        let mut min_y = i32::MAX;
+        let mut max_x = i32::MIN;
+        let mut max_y = i32::MIN;
+        let mut confidence_sum = 0.0_f32;
+        for word in &words {
+            min_x = min_x.min(word.bounds.x);
+            min_y = min_y.min(word.bounds.y);
+            max_x = max_x.max(word.bounds.x + word.bounds.width);
+            max_y = max_y.max(word.bounds.y + word.bounds.height);
+            confidence_sum += word.confidence;
+        }
+        let bounds = IntRect::new(min_x, min_y, max_x - min_x, max_y - min_y)
+            .map_err(|error| OcrError::Parse(format!("invalid line bounds: {error}")))?;
+        let joined = words
+            .iter()
+            .map(|word| word.text.as_str())
+            .collect::<Vec<_>>()
+            .join(" ");
+        lines.push(OcrLine {
+            id: index as u64,
+            text: joined,
+            bounds,
+            confidence: confidence_sum / (words.len() as f32),
+            words,
+        });
+    }
+    Ok(lines)
+}

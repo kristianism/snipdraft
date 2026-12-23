@@ -23,7 +23,7 @@ directories = "6.0.0"
 gtk4 = { version = "0.11.5", features = ["v4_10"] }
 tempfile = "3.27.0"
 thiserror = "2.0.24"
-tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "process", "time"] }
+tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "process", "time", "io-util"] }
 url = "2.5.9"
 x11rb = "0.14.0"
 

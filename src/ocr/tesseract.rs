@@ -1,0 +1,89 @@
+use std::ffi::OsString;
+use std::process::Stdio;
+use std::time::Duration;
+
+use tokio::io::AsyncWriteExt;
+
+use crate::ocr::tsv::parse_tsv;
+use crate::ocr::{OcrError, OcrLine};
+
+pub const TESSERACT_ARGS: [&str; 7] = ["stdin", "stdout", "-l", "eng", "--psm", "11", "tsv"];
+
+#[derive(Debug, Clone)]
+pub struct Tesseract {
+    program: OsString,
+    timeout: Duration,
+}
+
+impl Default for Tesseract {
+    fn default() -> Self {
+        Self {
+            program: OsString::from("tesseract"),
+            timeout: Duration::from_secs(30),
+        }
+    }
+}
+
+impl Tesseract {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn with_program(program: impl Into<OsString>, timeout: Duration) -> Self {
+        Self {
+            program: program.into(),
+            timeout,
+        }
+    }
+
+    pub async fn recognize_png(&self, png: Vec<u8>) -> Result<Vec<OcrLine>, OcrError> {
+        let mut command = tokio::process::Command::new(&self.program);
+        command
+            .args(TESSERACT_ARGS)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .kill_on_drop(true);
+        let mut child = command.spawn().map_err(|error| {
+            if error.kind() == std::io::ErrorKind::NotFound {
+                OcrError::NotInstalled
+            } else {
+                OcrError::Process(error.to_string())
+            }
+        })?;
+        let mut stdin = child
+            .stdin
+            .take()
+            .ok_or_else(|| OcrError::Process("missing stdin pipe".into()))?;
+        let write_task = tokio::spawn(async move {
+            stdin.write_all(&png).await?;
+            stdin.shutdown().await?;
+            Ok::<(), std::io::Error>(())
+        });
+        let output = match tokio::time::timeout(self.timeout, child.wait_with_output()).await {
+            Ok(Ok(output)) => output,
+            Ok(Err(error)) => {
+                write_task.abort();
+                return Err(OcrError::Process(error.to_string()));
+            }
+            Err(_) => {
+                write_task.abort();
+                return Err(OcrError::Timeout);
+            }
+        };
+        if !output.status.success() {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            return Err(OcrError::Process(format!(
+                "tesseract exited with {}: {}",
+                output.status,
+                stderr.trim()
+            )));
+        }
+        if output.stdout.is_empty() {
+            return Err(OcrError::EmptyOutput);
+        }
+        let text =
+            String::from_utf8(output.stdout).map_err(|error| OcrError::Parse(error.to_string()))?;
+        parse_tsv(&text)
+    }
+}
