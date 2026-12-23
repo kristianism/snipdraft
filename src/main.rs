@@ -10,10 +10,22 @@ fn main() {
             print!("{text}");
             0
         }
-        Ok(Command::CaptureRegion) => {
-            eprintln!("capture backend unavailable: region capture is not implemented yet");
-            3
-        }
+        Ok(Command::CaptureRegion) => match snipdraft::app::capture_region_with_system_backend() {
+            Ok(result) => {
+                println!(
+                    "captured {}x{}",
+                    result.surface.width(),
+                    result.surface.height()
+                );
+                0
+            }
+            Err(error) => {
+                if error.shows_error() {
+                    eprintln!("{error}");
+                }
+                error.exit_code()
+            }
+        },
         Err(error) => {
             if error.shows_error() {
                 eprintln!("{error}");
