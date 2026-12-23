@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      # v7 adds SHA-256 repository support, required by this repository.
+      - uses: actions/checkout@v7.0.1
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config libgtk-4-dev libcairo2-dev xvfb xauth
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - run: cargo fmt --all -- --check
+
+      - run: cargo clippy --all-targets --all-features -- -D warnings
+
+      - run: cargo test --all-features
+
+      - name: X11 capture tests when present
+        run: |
+          if [ -f tests/x11_capture.rs ]; then
+            xvfb-run -a -s "-screen 0 800x600x24" cargo test --all-features -- --ignored
+          fi
