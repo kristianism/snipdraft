@@ -3,4 +3,4 @@ level	page_num	block_num	par_num	line_num	word_num	left	top	width	height	conf	te
 5	1	1	1	1	2	45	22	20	12	93.0	world
 5	1	1	1	2	1	10	50	80	14	88.0	"Second,line"
 5	1	1	1	2	2	95	51	15	12	90.0	ok
-4	1	1	1	1	0	10	20	50	14	95.0	
+4	1	1	1	1	0	10	20	50	14	95.0	ignored
