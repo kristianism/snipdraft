@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Snipdraft
+GenericName=Screenshot Tool
+Comment=Capture, annotate, and read text from screenshots locally
+Exec=snipdraft capture --region
+Icon=io.github.kristianism.Snipdraft
+Terminal=false
+Categories=Graphics;
+Keywords=screenshot;snip;capture;ocr;
+DBusActivatable=false

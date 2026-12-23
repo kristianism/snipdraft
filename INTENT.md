@@ -68,7 +68,8 @@ The deferred scope above is tracked on GitHub Project #6, in the slice issues fo
 - Approved by Kristian on 2026-12-22: application name `Snipdraft`, MVP scope, and acceptance criteria.
 - Repository: https://github.com/kristianism/snipdraft, default branch `main`, initial commit `b5203e7`, MIT license.
 - Project board: https://github.com/users/kristianism/projects/6.
-- Slice 0 is the current implementation baseline: repository contract, Rust package, dependency manifest, CI workflow, and no application behavior yet.
+- Slices 0 through 7 are implemented: contract, Rust core, X11/portal capture, atomic storage, annotations, GTK selection/editor UI, local OCR, desktop metadata, and Debian packaging.
+- Interactive X11/Wayland desktop checks, real OCR execution, shortcut execution, privacy syscall trace, startup/RSS measurements, and native visual review are blocked on the headless engineering host and remain required manual evidence.
 - Slice issues: #1 through #8 on `kristianism/snipdraft`.
 
-Last reviewed: 2026-12-22 by Kristian (approval); baseline recorded 2026-12-23.
+Last reviewed: 2026-12-23 (implementation baseline); plan deliverables approved 2026-12-22 by Kristian.
