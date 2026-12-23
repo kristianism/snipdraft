@@ -1,0 +1,7 @@
+/target/
+*.deb
+*.tmp
+*.swp
+.DS_Store
+.idea/
+.vscode/
