@@ -1,0 +1,293 @@
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+
+use cairo::ImageSurface;
+use gtk4::gdk;
+use gtk4::gio::prelude::ListModelExt;
+use gtk4::prelude::*;
+
+use crate::model::geometry::{CanvasTransform, IntRect, MonitorMapping, Point};
+use crate::render::crop_surface;
+
+type SelectedCallback = Box<dyn Fn(Rc<ImageSurface>, IntRect)>;
+type CancelCallback = Box<dyn Fn()>;
+
+struct SelectionController {
+    root: Rc<ImageSurface>,
+    windows: RefCell<Vec<gtk4::Window>>,
+    on_selected: RefCell<Option<SelectedCallback>>,
+    on_cancel: RefCell<Option<CancelCallback>>,
+    finished: Cell<bool>,
+}
+
+impl SelectionController {
+    fn complete(self: &Rc<Self>, rect: IntRect) {
+        if self.finished.replace(true) {
+            return;
+        }
+        let callback = self.on_selected.borrow_mut().take();
+        if let Some(callback) = callback {
+            callback(self.root.clone(), rect);
+        }
+        self.close_windows();
+    }
+
+    fn cancel(self: &Rc<Self>) {
+        if self.finished.replace(true) {
+            return;
+        }
+        let callback = self.on_cancel.borrow_mut().take();
+        if let Some(callback) = callback {
+            callback();
+        }
+        self.close_windows();
+    }
+
+    fn close_windows(&self) {
+        let windows: Vec<gtk4::Window> = self.windows.borrow_mut().drain(..).collect();
+        for window in windows {
+            window.close();
+        }
+    }
+}
+
+#[derive(Default)]
+struct SelectionDrag {
+    start: Option<Point>,
+    current: Option<Point>,
+}
+
+fn draw_surface(cr: &cairo::Context, surface: &ImageSurface, transform: CanvasTransform) {
+    let _ = cr.save();
+    cr.translate(transform.offset_x, transform.offset_y);
+    cr.scale(transform.scale, transform.scale);
+    let _ = cr.set_source_surface(surface, 0.0, 0.0);
+    let _ = cr.paint();
+    let _ = cr.restore();
+}
+
+pub fn start_selection<F, G>(
+    app: &gtk4::Application,
+    root: ImageSurface,
+    on_selected: F,
+    on_cancel: G,
+) where
+    F: Fn(Rc<ImageSurface>, IntRect) + 'static,
+    G: Fn() + 'static,
+{
+    let controller = Rc::new(SelectionController {
+        root: Rc::new(root),
+        windows: RefCell::new(Vec::new()),
+        on_selected: RefCell::new(Some(Box::new(on_selected))),
+        on_cancel: RefCell::new(Some(Box::new(on_cancel))),
+        finished: Cell::new(false),
+    });
+
+    let Some(display) = gdk::Display::default() else {
+        controller.cancel();
+        return;
+    };
+    let monitors = display.monitors();
+    let monitor_count = monitors.n_items();
+    if monitor_count == 0 {
+        controller.cancel();
+        return;
+    }
+
+    for index in 0..monitor_count {
+        let Some(monitor) = monitors.item(index).and_downcast::<gdk::Monitor>() else {
+            continue;
+        };
+        let geometry = monitor.geometry();
+        let scale = f64::from(monitor.scale_factor());
+        let origin_x = (f64::from(geometry.x()) * scale).round() as i32;
+        let origin_y = (f64::from(geometry.y()) * scale).round() as i32;
+        let width = (f64::from(geometry.width()) * scale).round() as i32;
+        let height = (f64::from(geometry.height()) * scale).round() as i32;
+        let Some(crop_rect) = IntRect::new(origin_x, origin_y, width, height)
+            .and_then(|rect| rect.clamp_inside(controller.root.width(), controller.root.height()))
+            .ok()
+        else {
+            continue;
+        };
+        let Ok(monitor_surface) = crop_surface(&controller.root, crop_rect) else {
+            continue;
+        };
+        let Ok(mapping) = MonitorMapping::new(
+            f64::from(crop_rect.x),
+            f64::from(crop_rect.y),
+            scale.max(1.0),
+        ) else {
+            continue;
+        };
+        let image = Rc::new(monitor_surface);
+        let drag = Rc::new(RefCell::new(SelectionDrag::default()));
+
+        let window = gtk4::Window::new();
+        window.set_application(Some(app));
+        window.set_decorated(false);
+        window.set_title(Some("Snipdraft selection"));
+        let area = gtk4::DrawingArea::new();
+        area.set_hexpand(true);
+        area.set_vexpand(true);
+        area.set_focusable(true);
+        window.set_child(Some(&area));
+
+        {
+            let image = image.clone();
+            let drag = drag.clone();
+            area.set_draw_func(move |_area, cr, width, height| {
+                if width <= 0 || height <= 0 {
+                    return;
+                }
+                let Ok(transform) = CanvasTransform::fit(
+                    f64::from(image.width()),
+                    f64::from(image.height()),
+                    f64::from(width),
+                    f64::from(height),
+                ) else {
+                    return;
+                };
+                draw_surface(cr, &image, transform);
+                cr.set_source_rgba(0.0, 0.0, 0.0, 0.55);
+                let _ = cr.paint();
+
+                let selection = {
+                    let drag = drag.borrow();
+                    drag.start.zip(drag.current)
+                };
+                if let Some((start, current)) = selection {
+                    let x = start.x.min(current.x);
+                    let y = start.y.min(current.y);
+                    let w = (start.x - current.x).abs();
+                    let h = (start.y - current.y).abs();
+                    if w >= 0.5 && h >= 0.5 {
+                        let _ = cr.save();
+                        cr.rectangle(x, y, w, h);
+                        cr.clip();
+                        draw_surface(cr, &image, transform);
+                        let _ = cr.restore();
+
+                        cr.set_source_rgba(0.0, 0.0, 0.0, 0.65);
+                        cr.set_line_width(4.0);
+                        cr.rectangle(x, y, w, h);
+                        let _ = cr.stroke();
+                        cr.set_source_rgb(1.0, 1.0, 1.0);
+                        cr.set_line_width(2.0);
+                        cr.rectangle(x, y, w, h);
+                        let _ = cr.stroke();
+
+                        let physical_w = (w * mapping.scale).round() as i32;
+                        let physical_h = (h * mapping.scale).round() as i32;
+                        let label = format!("{physical_w} x {physical_h}");
+                        cr.set_source_rgb(1.0, 1.0, 1.0);
+                        cr.set_font_size(14.0);
+                        let text_y = if y >= 22.0 { y - 8.0 } else { y + 20.0 };
+                        cr.move_to(x + 6.0, text_y);
+                        let _ = cr.show_text(&label);
+                    }
+                }
+
+                let instructions = "Drag to select. Esc to cancel.";
+                cr.set_font_size(16.0);
+                cr.move_to(18.0, 30.0);
+                cr.set_source_rgba(0.0, 0.0, 0.0, 0.8);
+                let _ = cr.show_text(instructions);
+                cr.move_to(17.0, 29.0);
+                cr.set_source_rgb(1.0, 1.0, 1.0);
+                let _ = cr.show_text(instructions);
+            });
+        }
+
+        let gesture = gtk4::GestureDrag::new();
+        {
+            let drag = drag.clone();
+            let area = area.clone();
+            gesture.connect_drag_begin(move |_gesture, x, y| {
+                let mut drag = drag.borrow_mut();
+                drag.start = Some(Point { x, y });
+                drag.current = Some(Point { x, y });
+                drop(drag);
+                area.queue_draw();
+            });
+        }
+        {
+            let drag = drag.clone();
+            let area = area.clone();
+            gesture.connect_drag_update(move |_gesture, offset_x, offset_y| {
+                let start = drag.borrow().start;
+                if let Some(start) = start {
+                    let mut drag = drag.borrow_mut();
+                    drag.current = Some(Point {
+                        x: start.x + offset_x,
+                        y: start.y + offset_y,
+                    });
+                }
+                area.queue_draw();
+            });
+        }
+        {
+            let drag = drag.clone();
+            let controller = controller.clone();
+            let area = area.clone();
+            gesture.connect_drag_end(move |_gesture, offset_x, offset_y| {
+                let start = drag.borrow().start;
+                let Some(start) = start else {
+                    return;
+                };
+                let current = Point {
+                    x: start.x + offset_x,
+                    y: start.y + offset_y,
+                };
+                if let (Ok(root_start), Ok(root_end)) =
+                    (mapping.local_to_root(start), mapping.local_to_root(current))
+                    && let Ok(rect) = IntRect::from_drag(root_start, root_end)
+                    && rect.width >= 4
+                    && rect.height >= 4
+                {
+                    controller.complete(rect);
+                    return;
+                }
+                let mut drag = drag.borrow_mut();
+                drag.start = None;
+                drag.current = None;
+                drop(drag);
+                area.queue_draw();
+            });
+        }
+        area.add_controller(gesture);
+
+        let click = gtk4::GestureClick::new();
+        click.set_button(3);
+        {
+            let controller = controller.clone();
+            click.connect_pressed(move |_gesture, _n_press, _x, _y| {
+                controller.cancel();
+            });
+        }
+        area.add_controller(click);
+
+        let keys = gtk4::EventControllerKey::new();
+        {
+            let controller = controller.clone();
+            keys.connect_key_pressed(move |_controller, key, _keycode, _state| {
+                if key == gdk::Key::Escape {
+                    controller.cancel();
+                    gtk4::glib::Propagation::Stop
+                } else {
+                    gtk4::glib::Propagation::Proceed
+                }
+            });
+        }
+        window.add_controller(keys);
+
+        window.fullscreen_on_monitor(&monitor);
+        window.present();
+        area.grab_focus();
+        controller.windows.borrow_mut().push(window);
+    }
+
+    if controller.windows.borrow().is_empty() {
+        controller.cancel();
+    }
+}

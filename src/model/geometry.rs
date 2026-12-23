@@ -110,6 +110,36 @@ fn rounded_coordinate(value: f64) -> Result<i32, GeometryError> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MonitorMapping {
+    pub origin_x: f64,
+    pub origin_y: f64,
+    pub scale: f64,
+}
+
+impl MonitorMapping {
+    pub fn new(origin_x: f64, origin_y: f64, scale: f64) -> Result<Self, GeometryError> {
+        if !origin_x.is_finite() || !origin_y.is_finite() || !scale.is_finite() || scale <= 0.0 {
+            return Err(GeometryError::InvalidDimensions);
+        }
+        Ok(Self {
+            origin_x,
+            origin_y,
+            scale,
+        })
+    }
+
+    pub fn local_to_root(&self, point: Point) -> Result<Point, GeometryError> {
+        if !point.x.is_finite() || !point.y.is_finite() {
+            return Err(GeometryError::NonFinite);
+        }
+        Ok(Point {
+            x: self.origin_x + point.x * self.scale,
+            y: self.origin_y + point.y * self.scale,
+        })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CanvasTransform {
     pub scale: f64,
     pub offset_x: f64,

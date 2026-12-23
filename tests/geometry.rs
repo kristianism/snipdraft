@@ -1,4 +1,4 @@
-use snipdraft::model::geometry::{CanvasTransform, IntRect, Point};
+use snipdraft::model::geometry::{CanvasTransform, IntRect, MonitorMapping, Point};
 
 #[test]
 fn normalizing_a_reverse_drag_produces_a_positive_rect() {
@@ -100,6 +100,18 @@ fn round_trip_coordinates_include_monitor_offset_and_scale() {
     let back = transform.widget_to_image(widget).unwrap();
     assert!((back.x - image_point.x).abs() < 0.001);
     assert!((back.y - image_point.y).abs() < 0.001);
+}
+
+#[test]
+fn second_monitor_drag_crops_root_pixels_with_monitor_origin() {
+    let first = MonitorMapping::new(1920.0, 0.0, 1.0).unwrap();
+    let point = first.local_to_root(Point { x: 10.0, y: 5.0 }).unwrap();
+    assert_eq!(point, Point { x: 1930.0, y: 5.0 });
+
+    let scaled = MonitorMapping::new(1920.0, 0.0, 2.0).unwrap();
+    let point = scaled.local_to_root(Point { x: 10.0, y: 5.0 }).unwrap();
+    assert_eq!(point, Point { x: 1940.0, y: 10.0 });
+    assert!(MonitorMapping::new(0.0, 0.0, 0.0).is_err());
 }
 
 #[test]
