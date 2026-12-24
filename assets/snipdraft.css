@@ -6,11 +6,38 @@ window.snipdraft-window {
   color: #f2f2f2;
 }
 
-box.snipdraft-header {
+window.snipdraft-window.solid-csd {
   background-color: #202020;
-  border-bottom: 1px solid #2b2b2b;
+  padding: 0;
+  border: 1px solid #2e2e2e;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+window.snipdraft-window.solid-csd:backdrop {
+  border-color: #2e2e2e;
+  box-shadow: none;
+}
+
+window.snipdraft-window windowhandle.snipdraft-titlebar,
+window.snipdraft-window.solid-csd windowhandle.snipdraft-titlebar.titlebar,
+window.snipdraft-window.csd windowhandle.snipdraft-titlebar.titlebar {
+  background-color: #202020;
+  background-image: none;
+  border: none;
+  border-bottom: 1px solid #2e2e2e;
+  border-radius: 0;
+  box-shadow: none;
+  margin: 0;
   min-height: 40px;
-  padding: 0 6px;
+  padding: 0;
+}
+
+box.snipdraft-header {
+  background-color: transparent;
+  border: none;
+  min-height: 40px;
+  padding: 0;
 }
 
 box.snipdraft-header image.app-icon {

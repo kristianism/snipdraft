@@ -2,6 +2,7 @@ use gtk4::prelude::*;
 
 pub fn title_bar(title: &str) -> gtk4::WindowHandle {
     let handle = gtk4::WindowHandle::new();
+    handle.add_css_class("snipdraft-titlebar");
     let bar = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
     bar.add_css_class("snipdraft-header");
     bar.set_hexpand(true);
