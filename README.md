@@ -4,7 +4,7 @@ Snipdraft is a native Linux screenshot tool for capturing a screen region, savin
 
 ## Project status
 
-Implementation slices 0 through 7 are complete. Capture, selection, annotation, local OCR, desktop metadata, and Debian packaging are implemented. The dark reference design for the opening window, shortcut capture overlay, editor, and Read Text panel is implemented. Development renders were reviewed under Xvfb; native checks on a real Linux Mint Cinnamon desktop remain required before treating the release as verified.
+Implementation slices 0 through 7 are complete. Capture, selection, annotation, local OCR, desktop metadata, and Debian packaging are implemented. The dark reference design for the opening window, shortcut capture overlay, and editor is implemented; on-canvas OCR highlights use a compact floating action bar with no sidebar, title bars are draggable, and `make install` adds the desktop entry for the applications menu. Development renders were reviewed under Xvfb; native checks on a real Linux Mint Cinnamon desktop remain required before treating the release as verified.
 
 - Project board: https://github.com/users/kristianism/projects/6
 - Repository: https://github.com/kristianism/snipdraft
@@ -27,6 +27,23 @@ make check
 
 `make check` is the declared verification-gate target. It runs formatting, lint, and tests.
 
+## Install locally
+
+`cargo build` writes `target/release/snipdraft` but does not install it or create an applications-menu entry. Build and install the binary, desktop entry, AppStream metadata, icons, license, and copyright with:
+
+```bash
+make
+sudo make install
+```
+
+That installs under `/usr/local` and refreshes desktop/icon caches when the tools are available. `Snipdraft` then appears in the applications menu, and `snipdraft` is on `PATH`. Remove it with:
+
+```bash
+sudo make uninstall
+```
+
+`PREFIX` and `DESTDIR` can be overridden for packaging or user-local staging. Alternatively, `cargo deb` produces a `.deb` that installs the same files under `/usr`.
+
 ## Usage
 
 ```bash
@@ -35,16 +52,34 @@ snipdraft capture --region
 snipdraft --version
 ```
 
-`snipdraft` opens the idle window with New and the `Shift + Print` shortcut hint. `snipdraft capture --region` (or `Shift+Print` after setup) starts the region capture directly. On X11, Snipdraft captures the desktop and shows a dimmed selection overlay with a floating toolbar on each monitor. On Wayland it uses the desktop's interactive screenshot portal. A successful capture is saved automatically under `${XDG_PICTURES_DIR:-$HOME/Pictures}/Snipdraft` before the editor opens.
+`snipdraft` opens the idle window with New and the `Ctrl + Alt + S` shortcut hint. `snipdraft capture --region` (or `Ctrl+Alt+S` after setup) starts the region capture directly. On X11, Snipdraft captures the desktop and shows a dimmed selection overlay with a floating toolbar on each monitor. On Wayland it uses the desktop's interactive screenshot portal. A successful capture is saved automatically under `${XDG_PICTURES_DIR:-$HOME/Pictures}/Snipdraft` before the editor opens.
 
-Editor toolbar: New starts another capture without changing the open document, then Pen, Rectangle, Arrow, Read Text, Undo, Clear, Copy, Save, and Close. Save writes an annotated copy; Copy copies the flattened image. Read Text is never automatic: it runs local Tesseract only after you click the Read Text button. OCR highlights every recognized line on the canvas; click or drag over text lines to select them, use Ctrl+A to select all and Escape to clear, then Copy Selected copies the chosen lines. Ctrl+S saves and Ctrl+Z undoes annotations.
+Editor toolbar: New starts another capture without changing the open document, then Pen, Rectangle, Arrow, Read Text, Undo, Clear, Copy, Save, and Close. Save writes an annotated copy; Copy copies the flattened image. Read Text is never automatic: it runs local Tesseract only after you click the Read Text button. OCR highlights every recognized line on the canvas; click or drag over text lines to select them, use Ctrl+A to select all and Escape to clear, or use the compact floating action bar at the bottom of the canvas for Select All, Clear Selection, and Copy Selected. There is no OCR sidebar. Ctrl+S saves and Ctrl+Z undoes annotations.
 
-### Cinnamon shortcut setup
+### Linux Mint Cinnamon shortcut setup
 
-1. Open System Settings -> Keyboard -> Shortcuts -> Custom Shortcuts.
-2. Add a shortcut named `Snipdraft Region` with command `snipdraft capture --region`.
-3. Assign `Shift+Print` and accept the conflict prompt, which replaces Mint's built-in area screenshot.
-4. To restore Mint's original binding, remove the custom shortcut and re-enable the built-in area screenshot shortcut.
+Cinnamon intercepts Print-based screenshot keys before custom shortcuts, and Cinnamon 6.4.14+ can intercept Print even after its screenshot bindings are cleared. Use a non-Print shortcut instead. `Ctrl+Alt+S` is the recommended default; `Super+Shift+S` matches Windows 11 but requires releasing Cinnamon's existing `Super+Shift+S` binding (check the Sound applet's configure dialog and the main menu's Show menu binding first).
+
+1. Open System Settings -> Keyboard -> Shortcuts -> Custom Shortcuts -> Add Custom Shortcut.
+2. Set Name to `Snipdraft Region`, Command to `snipdraft capture --region`, and the binding to `Ctrl+Alt+S`.
+3. Optional: release Mint's native screenshot keys so they cannot fire accidentally. Back up the current values first, then clear them:
+
+```bash
+gsettings list-recursively org.cinnamon.desktop.keybindings.media-keys | grep -i screenshot
+for key in screenshot screenshot-clip window-screenshot window-screenshot-clip area-screenshot area-screenshot-clip; do
+  gsettings set org.cinnamon.desktop.keybindings.media-keys "$key" "[]"
+done
+```
+
+To restore Mint's original defaults:
+
+```bash
+for key in screenshot screenshot-clip window-screenshot window-screenshot-clip area-screenshot area-screenshot-clip; do
+  gsettings reset org.cinnamon.desktop.keybindings.media-keys "$key"
+done
+```
+
+Snipdraft never edits shortcut settings itself; these steps are manual.
 
 ## Privacy
 

@@ -4,7 +4,7 @@ Snipdraft is a local-only Linux screenshot tool. It is inspired by the speed and
 
 ## Primary workflow
 
-1. The user opens Snipdraft from the desktop or CLI for the idle window, or presses `Shift+Print` / runs `snipdraft capture --region` for the capture overlay.
+1. The user opens Snipdraft from the desktop or CLI for the idle window, or presses `Ctrl+Alt+S` / runs `snipdraft capture --region` for the capture overlay.
 2. On X11, the user drags a rectangle under the floating capture toolbar; on Wayland, the desktop's interactive screenshot portal handles selection.
 3. The capture is saved immediately under `Pictures/Snipdraft` as an original PNG.
 4. The editor opens with the grouped toolbar containing New, pen, rectangle, arrow, Read Text, undo, clear, copy, save, and close.
@@ -25,7 +25,7 @@ Snipdraft is a local-only Linux screenshot tool. It is inspired by the speed and
 - Idle opening window with New, selected Snip mode, and shortcut hint.
 - Region selection overlay with floating capture toolbar, dragging, accepted selection, cancelled selection.
 - Editor with empty annotations, annotations in progress, dirty document, saved document.
-- OCR loading, OCR empty, OCR error, OCR results with selected lines.
+- OCR loading, OCR empty, OCR error, on-canvas OCR results with selectable highlighted lines and the compact floating action bar, copied feedback.
 - Save error and unsaved-close confirmation.
 - Wayland portal unavailable or cancelled.
 
