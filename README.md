@@ -4,7 +4,7 @@ Snipdraft is a native Linux screenshot tool for capturing a screen region, savin
 
 ## Project status
 
-Implementation slices 0 through 7 are complete. Capture, selection, annotation, local OCR, desktop metadata, and Debian packaging are implemented. Interactive desktop checks on the engineering host are blocked because it has no X11/Wayland session; run the manual checklist on a real Linux Mint Cinnamon desktop before treating the release as verified.
+Implementation slices 0 through 7 are complete. Capture, selection, annotation, local OCR, desktop metadata, and Debian packaging are implemented. The dark reference design for the opening window, shortcut capture overlay, editor, and Read Text panel is implemented. Development renders were reviewed under Xvfb; native checks on a real Linux Mint Cinnamon desktop remain required before treating the release as verified.
 
 - Project board: https://github.com/users/kristianism/projects/6
 - Repository: https://github.com/kristianism/snipdraft
@@ -30,13 +30,14 @@ make check
 ## Usage
 
 ```bash
+snipdraft
 snipdraft capture --region
 snipdraft --version
 ```
 
-On X11, Snipdraft captures the desktop and shows a selection overlay on each monitor. On Wayland it uses the desktop's interactive screenshot portal. A successful capture is saved automatically under `${XDG_PICTURES_DIR:-$HOME/Pictures}/Snipdraft` before the editor opens.
+`snipdraft` opens the idle window with New and the `Shift + Print` shortcut hint. `snipdraft capture --region` (or `Shift+Print` after setup) starts the region capture directly. On X11, Snipdraft captures the desktop and shows a dimmed selection overlay with a floating toolbar on each monitor. On Wayland it uses the desktop's interactive screenshot portal. A successful capture is saved automatically under `${XDG_PICTURES_DIR:-$HOME/Pictures}/Snipdraft` before the editor opens.
 
-Editor tools: Pen, Rectangle, Arrow, Undo, Clear, Read Text, Copy, Save, and Close. Save writes an annotated copy; Copy copies the flattened image. Read Text is never automatic: it runs local Tesseract only after you click the Read Text button. OCR highlights every recognized line on the canvas; click or drag over text lines to select them, use Ctrl+A to select all and Escape to clear, then Copy Selected copies the chosen lines. Ctrl+S saves and Ctrl+Z undoes annotations.
+Editor toolbar: New starts another capture without changing the open document, then Pen, Rectangle, Arrow, Read Text, Undo, Clear, Copy, Save, and Close. Save writes an annotated copy; Copy copies the flattened image. Read Text is never automatic: it runs local Tesseract only after you click the Read Text button. OCR highlights every recognized line on the canvas; click or drag over text lines to select them, use Ctrl+A to select all and Escape to clear, then Copy Selected copies the chosen lines. Ctrl+S saves and Ctrl+Z undoes annotations.
 
 ### Cinnamon shortcut setup
 

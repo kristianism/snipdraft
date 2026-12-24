@@ -1,0 +1,76 @@
+use gtk4::prelude::*;
+
+pub fn title_bar(title: &str) -> gtk4::Box {
+    let bar = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
+    bar.add_css_class("snipdraft-header");
+
+    let left = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
+    left.set_hexpand(true);
+    left.set_margin_start(8);
+
+    let icon = gtk4::Image::from_icon_name(crate::app::APPLICATION_ID);
+    icon.set_pixel_size(18);
+    icon.add_css_class("app-icon");
+    let label = gtk4::Label::new(Some(title));
+    label.add_css_class("snipdraft-title");
+    left.append(&icon);
+    left.append(&label);
+
+    let controls = gtk4::WindowControls::new(gtk4::PackType::End);
+    bar.append(&left);
+    bar.append(&controls);
+    bar
+}
+
+pub fn new_button(label: &str) -> gtk4::Button {
+    let button = gtk4::Button::new();
+    button.add_css_class("new-button");
+    button.set_valign(gtk4::Align::Center);
+    button.update_property(&[gtk4::accessible::Property::Label(label)]);
+
+    let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
+    let icon = gtk4::Image::from_icon_name("snipdraft-new-symbolic");
+    icon.add_css_class("accent-icon");
+    icon.set_pixel_size(16);
+    let text = gtk4::Label::new(Some(label));
+    content.append(&icon);
+    content.append(&text);
+    button.set_child(Some(&content));
+    button
+}
+
+pub fn separator() -> gtk4::Separator {
+    let separator = gtk4::Separator::new(gtk4::Orientation::Vertical);
+    separator.add_css_class("toolbar-separator");
+    separator
+}
+
+pub fn more_button() -> gtk4::MenuButton {
+    let button = gtk4::MenuButton::new();
+    button.set_icon_name("snipdraft-more-symbolic");
+    button.add_css_class("tool-button");
+    button.set_valign(gtk4::Align::Center);
+    button.set_size_request(44, 44);
+    button.set_tooltip_text(Some("More options"));
+    button.update_property(&[gtk4::accessible::Property::Label("More options")]);
+
+    let popover = gtk4::Popover::new();
+    popover.add_css_class("snipdraft-popover");
+    let content = gtk4::Box::new(gtk4::Orientation::Vertical, 4);
+    content.set_margin_top(10);
+    content.set_margin_bottom(10);
+    content.set_margin_start(12);
+    content.set_margin_end(12);
+    let heading = gtk4::Label::new(Some(&format!("Snipdraft {}", env!("CARGO_PKG_VERSION"))));
+    heading.set_xalign(0.0);
+    let caption = gtk4::Label::new(Some(
+        "Local screenshots, annotation, and Read Text.\nNo account, upload, or telemetry.",
+    ));
+    caption.set_xalign(0.0);
+    caption.add_css_class("menu-caption");
+    content.append(&heading);
+    content.append(&caption);
+    popover.set_child(Some(&content));
+    button.set_popover(Some(&popover));
+    button
+}

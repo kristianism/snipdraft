@@ -4,9 +4,11 @@ use std::rc::Rc;
 use gtk4::prelude::*;
 
 use crate::model::annotation::Tool;
+use crate::ui::chrome;
 
 #[derive(Clone)]
 pub struct ToolbarCallbacks {
+    pub on_new: Rc<dyn Fn()>,
     pub on_undo: Rc<dyn Fn()>,
     pub on_clear: Rc<dyn Fn()>,
     pub on_read_text: Rc<dyn Fn()>,
@@ -24,6 +26,8 @@ pub struct ToolbarHandles {
 
 fn icon_button(icon_name: &str, label: &str) -> gtk4::Button {
     let button = gtk4::Button::from_icon_name(icon_name);
+    button.add_css_class("tool-button");
+    button.set_valign(gtk4::Align::Center);
     button.set_tooltip_text(Some(label));
     button.set_size_request(44, 44);
     button.update_property(&[gtk4::accessible::Property::Label(label)]);
@@ -32,6 +36,8 @@ fn icon_button(icon_name: &str, label: &str) -> gtk4::Button {
 
 fn icon_toggle(icon_name: &str, label: &str) -> gtk4::ToggleButton {
     let button = gtk4::ToggleButton::new();
+    button.add_css_class("tool-button");
+    button.set_valign(gtk4::Align::Center);
     let image = gtk4::Image::from_icon_name(icon_name);
     button.set_child(Some(&image));
     button.set_tooltip_text(Some(label));
@@ -44,11 +50,16 @@ pub fn build_toolbar(
     tool: Rc<Cell<Tool>>,
     callbacks: ToolbarCallbacks,
 ) -> (gtk4::Box, ToolbarHandles) {
-    let bar = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-    bar.set_margin_top(12);
-    bar.set_margin_bottom(12);
-    bar.set_margin_start(18);
-    bar.set_margin_end(18);
+    let bar = gtk4::Box::new(gtk4::Orientation::Horizontal, 4);
+    bar.add_css_class("snipdraft-toolbar");
+    bar.set_hexpand(true);
+
+    let new = chrome::new_button("New");
+    let new_callback = callbacks.on_new.clone();
+    new.connect_clicked(move |_| new_callback());
+    bar.append(&new);
+
+    bar.append(&chrome::separator());
 
     let pen = icon_toggle("snipdraft-pen-symbolic", "Pen");
     pen.set_active(true);
@@ -71,6 +82,13 @@ pub fn build_toolbar(
         bar.append(button);
     }
 
+    bar.append(&chrome::separator());
+
+    let read_text = icon_button("snipdraft-read-text-symbolic", "Read Text");
+    let read_callback = callbacks.on_read_text.clone();
+    read_text.connect_clicked(move |_| read_callback());
+    bar.append(&read_text);
+
     let undo = icon_button("snipdraft-undo-symbolic", "Undo (Ctrl+Z)");
     let undo_callback = callbacks.on_undo.clone();
     undo.connect_clicked(move |_| undo_callback());
@@ -81,10 +99,9 @@ pub fn build_toolbar(
     clear.connect_clicked(move |_| clear_callback());
     bar.append(&clear);
 
-    let read_text = icon_button("snipdraft-read-text-symbolic", "Read Text");
-    let read_callback = callbacks.on_read_text.clone();
-    read_text.connect_clicked(move |_| read_callback());
-    bar.append(&read_text);
+    let spacer = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
+    spacer.set_hexpand(true);
+    bar.append(&spacer);
 
     let copy = icon_button("snipdraft-copy-symbolic", "Copy flattened image");
     let copy_callback = callbacks.on_copy.clone();
@@ -92,7 +109,6 @@ pub fn build_toolbar(
     bar.append(&copy);
 
     let save = icon_button("snipdraft-save-symbolic", "Save annotated image (Ctrl+S)");
-    save.add_css_class("suggested-action");
     let save_callback = callbacks.on_save.clone();
     save.connect_clicked(move |_| save_callback());
     bar.append(&save);

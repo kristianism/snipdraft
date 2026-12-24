@@ -2,8 +2,12 @@ use snipdraft::cli::{Command, parse_args};
 use snipdraft::error::AppError;
 
 #[test]
+fn no_arguments_open_application_window() {
+    assert_eq!(parse_args(["snipdraft"]).unwrap(), Command::Application);
+}
+
+#[test]
 fn capture_region_selects_region_mode() {
-    assert_eq!(parse_args(["snipdraft"]).unwrap(), Command::CaptureRegion);
     assert_eq!(
         parse_args(["snipdraft", "capture", "--region"]).unwrap(),
         Command::CaptureRegion

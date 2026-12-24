@@ -1,0 +1,257 @@
+/* Snipdraft reference dark surface. Tokens are documented in DESIGN.md. */
+/* Annotation strokes use #d93025 at 3 px from the rendering palette. */
+
+window.snipdraft-window {
+  background-color: #202020;
+  color: #f2f2f2;
+}
+
+box.snipdraft-header {
+  background-color: #202020;
+  border-bottom: 1px solid #2b2b2b;
+  min-height: 40px;
+  padding: 0 6px;
+}
+
+box.snipdraft-header image.app-icon {
+  color: #f2f2f2;
+}
+
+label.snipdraft-title {
+  color: #f2f2f2;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+box.snipdraft-toolbar {
+  background-color: #202020;
+  border-bottom: 1px solid #2e2e2e;
+  padding: 6px 12px;
+  min-height: 44px;
+}
+
+button.tool-button {
+  background-color: transparent;
+  background-image: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  box-shadow: none;
+  color: #f2f2f2;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
+button.tool-button:hover {
+  background-color: #2b2b2b;
+}
+
+button.tool-button:active,
+button.tool-button:checked {
+  background-color: #2a2a2a;
+  border-color: #4cc2ff;
+  color: #f2f2f2;
+}
+
+button.tool-button:focus-visible {
+  border-color: #4cc2ff;
+  box-shadow: inset 0 0 0 1px #4cc2ff;
+}
+
+button.tool-button:disabled {
+  color: #7a7a7a;
+}
+
+button.tool-button:disabled image {
+  opacity: 0.55;
+}
+
+button.new-button {
+  background-color: #2b2b2b;
+  background-image: none;
+  border: 1px solid #3d3d3d;
+  border-radius: 6px;
+  box-shadow: none;
+  color: #f2f2f2;
+  min-height: 44px;
+  padding: 0 14px 0 10px;
+}
+
+button.new-button:hover {
+  background-color: #333333;
+}
+
+button.new-button:active {
+  background-color: #383838;
+}
+
+button.new-button:focus-visible {
+  border-color: #4cc2ff;
+  box-shadow: inset 0 0 0 1px #4cc2ff;
+}
+
+button.new-button:disabled {
+  color: #7a7a7a;
+}
+
+button.new-button image.accent-icon {
+  color: #4cc2ff;
+}
+
+button.new-button:hover image.accent-icon {
+  color: #60cdff;
+}
+
+button.mode-button {
+  border-bottom: 3px solid transparent;
+}
+
+button.mode-button.mode-selected {
+  border-bottom-color: #4cc2ff;
+}
+
+separator.toolbar-separator {
+  background-color: #3d3d3d;
+  min-width: 1px;
+  margin: 10px 6px;
+}
+
+box.home-body {
+  background-color: #202020;
+}
+
+label.home-hint {
+  color: #f2f2f2;
+  font-size: 20px;
+  font-weight: 400;
+}
+
+label.home-hint b {
+  font-weight: 700;
+}
+
+box.ocr-panel {
+  background-color: #252525;
+  border-left: 1px solid #303030;
+  padding: 12px;
+}
+
+label.ocr-title {
+  color: #f2f2f2;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+label.ocr-status {
+  color: #b3b3b3;
+}
+
+button.ocr-button {
+  background-color: transparent;
+  background-image: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  box-shadow: none;
+  color: #f2f2f2;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+}
+
+button.ocr-button:hover {
+  background-color: #2b2b2b;
+}
+
+button.ocr-button:focus-visible {
+  border-color: #4cc2ff;
+  box-shadow: inset 0 0 0 1px #4cc2ff;
+}
+
+button.ocr-button:disabled {
+  color: #7a7a7a;
+}
+
+checkbutton.ocr-row {
+  color: #f2f2f2;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+
+checkbutton.ocr-row:hover {
+  background-color: #2b2b2b;
+}
+
+checkbutton.ocr-row:checked {
+  background-color: rgba(76, 194, 255, 0.16);
+}
+
+box.snipdraft-footer {
+  background-color: #202020;
+  border-top: 1px solid #2b2b2b;
+  padding: 4px 14px;
+}
+
+label.snipdraft-status {
+  color: #b3b3b3;
+  font-size: 12px;
+}
+
+popover.snipdraft-popover {
+  background-color: transparent;
+  padding: 0;
+}
+
+popover.snipdraft-popover contents {
+  background-color: #2b2b2b;
+  border: 1px solid #3d3d3d;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+popover.snipdraft-popover label {
+  color: #f2f2f2;
+}
+
+popover.snipdraft-popover label.menu-caption {
+  color: #b3b3b3;
+  font-size: 12px;
+}
+
+box.selection-toolbar {
+  background-color: #202020;
+  border: 1px solid #3d3d3d;
+  border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  padding: 6px;
+}
+
+button.selection-button {
+  background-color: transparent;
+  background-image: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  box-shadow: none;
+  color: #f2f2f2;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
+button.selection-button:hover {
+  background-color: #2b2b2b;
+}
+
+button.selection-button:focus-visible {
+  border-color: #4cc2ff;
+  box-shadow: inset 0 0 0 1px #4cc2ff;
+}
+
+button.selection-button.selection-active {
+  border-bottom: 3px solid #4cc2ff;
+  border-radius: 6px;
+}
+
+label selection {
+  background-color: #4cc2ff;
+  color: #101010;
+}

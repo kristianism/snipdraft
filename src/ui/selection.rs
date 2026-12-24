@@ -131,7 +131,11 @@ pub fn start_selection<F, G>(
         area.set_hexpand(true);
         area.set_vexpand(true);
         area.set_focusable(true);
-        window.set_child(Some(&area));
+        area.update_property(&[gtk4::accessible::Property::Label(
+            "Drag to select a screen region. Escape to cancel.",
+        )]);
+        let overlay = gtk4::Overlay::new();
+        overlay.set_child(Some(&area));
 
         {
             let image = image.clone();
@@ -187,17 +191,52 @@ pub fn start_selection<F, G>(
                         let _ = cr.show_text(&label);
                     }
                 }
-
-                let instructions = "Drag to select. Esc to cancel.";
-                cr.set_font_size(16.0);
-                cr.move_to(18.0, 30.0);
-                cr.set_source_rgba(0.0, 0.0, 0.0, 0.8);
-                let _ = cr.show_text(instructions);
-                cr.move_to(17.0, 29.0);
-                cr.set_source_rgb(1.0, 1.0, 1.0);
-                let _ = cr.show_text(instructions);
             });
         }
+
+        let toolbar = gtk4::Box::new(gtk4::Orientation::Horizontal, 4);
+        toolbar.add_css_class("selection-toolbar");
+        toolbar.set_halign(gtk4::Align::Center);
+        toolbar.set_valign(gtk4::Align::Start);
+        toolbar.set_margin_top(12);
+
+        let snip = gtk4::Button::new();
+        snip.add_css_class("selection-button");
+        snip.add_css_class("selection-active");
+        snip.set_child(Some(&gtk4::Image::from_icon_name(
+            "snipdraft-snip-symbolic",
+        )));
+        snip.set_size_request(44, 44);
+        snip.set_tooltip_text(Some("Snip region (selected)"));
+        snip.update_property(&[gtk4::accessible::Property::Label("Snip region, selected")]);
+        toolbar.append(&snip);
+
+        let rectangle = gtk4::Button::new();
+        rectangle.add_css_class("selection-button");
+        rectangle.set_child(Some(&gtk4::Image::from_icon_name(
+            "snipdraft-rectangle-symbolic",
+        )));
+        rectangle.set_size_request(44, 44);
+        rectangle.set_tooltip_text(Some("Rectangular snip"));
+        rectangle.update_property(&[gtk4::accessible::Property::Label("Rectangular snip")]);
+        toolbar.append(&rectangle);
+
+        let close = gtk4::Button::new();
+        close.add_css_class("selection-button");
+        close.set_child(Some(&gtk4::Image::from_icon_name(
+            "snipdraft-close-symbolic",
+        )));
+        close.set_size_request(44, 44);
+        close.set_tooltip_text(Some("Cancel capture (Esc)"));
+        close.update_property(&[gtk4::accessible::Property::Label("Cancel capture")]);
+        {
+            let controller = controller.clone();
+            close.connect_clicked(move |_| controller.cancel());
+        }
+        toolbar.append(&close);
+
+        overlay.add_overlay(&toolbar);
+        window.set_child(Some(&overlay));
 
         let gesture = gtk4::GestureDrag::new();
         {
@@ -281,6 +320,7 @@ pub fn start_selection<F, G>(
         }
         window.add_controller(keys);
 
+        window.set_default_size(width, height);
         window.fullscreen_on_monitor(&monitor);
         window.present();
         area.grab_focus();

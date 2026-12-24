@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::sync::atomic::{AtomicI32, Ordering};
 
 use chrono::Local;
@@ -80,24 +81,16 @@ pub fn capture_autosave_with_system_backend() -> Result<Document, AppError> {
     })
 }
 
-fn open_after_autosave(app: &gtk4::Application, surface: cairo::ImageSurface) {
-    let directory = match default_screenshot_dir() {
-        Ok(directory) => directory,
-        Err(error) => {
-            eprintln!("{error}");
-            set_exit_code(1);
-            return;
-        }
-    };
-    match autosave_capture(surface, |surface| {
+fn open_after_autosave(
+    app: &gtk4::Application,
+    surface: cairo::ImageSurface,
+) -> Result<(), AppError> {
+    let directory = default_screenshot_dir().map_err(AppError::from)?;
+    let document = autosave_capture(surface, |surface| {
         save_png_atomic(surface, &directory, Local::now(), false)
-    }) {
-        Ok(document) => crate::ui::editor::open_editor(app, document),
-        Err(error) => {
-            eprintln!("{error}");
-            set_exit_code(1);
-        }
-    }
+    })?;
+    crate::ui::editor::open_editor(app, document);
+    Ok(())
 }
 
 fn start_capture(app: &gtk4::Application) {
@@ -132,13 +125,21 @@ fn start_capture(app: &gtk4::Application) {
                             return;
                         }
                     };
-                    open_after_autosave(&app_for_selection, cropped);
+                    if let Err(error) = open_after_autosave(&app_for_selection, cropped) {
+                        eprintln!("{error}");
+                        set_exit_code(1);
+                    }
                 },
                 || set_exit_code(2),
             );
         }
         SessionBackend::Portal => match capture_region(SessionBackend::Portal) {
-            Ok(result) => open_after_autosave(app, result.surface),
+            Ok(result) => {
+                if let Err(error) = open_after_autosave(app, result.surface) {
+                    eprintln!("{error}");
+                    set_exit_code(1);
+                }
+            }
             Err(CaptureError::Cancelled) => set_exit_code(2),
             Err(error) => {
                 eprintln!("capture failed: {error}");
@@ -146,6 +147,75 @@ fn start_capture(app: &gtk4::Application) {
             }
         },
     }
+}
+
+pub fn capture_for_ui(app: &gtk4::Application, on_done: Rc<dyn Fn(bool)>) {
+    let backend = match detect_session(&SystemEnvironment) {
+        Ok(backend) => backend,
+        Err(error) => {
+            eprintln!("capture backend unavailable: {error}");
+            on_done(false);
+            return;
+        }
+    };
+    match backend {
+        SessionBackend::X11 => {
+            let root = match crate::capture::x11::capture_root() {
+                Ok(root) => root,
+                Err(error) => {
+                    eprintln!("capture failed: {error}");
+                    on_done(false);
+                    return;
+                }
+            };
+            let app_for_selection = app.clone();
+            let done_for_selection = on_done.clone();
+            let done_for_cancel = on_done;
+            crate::ui::selection::start_selection(
+                app,
+                root,
+                move |root, rect| {
+                    let cropped = match crate::render::crop_surface(&root, rect) {
+                        Ok(cropped) => cropped,
+                        Err(error) => {
+                            eprintln!("capture failed: {error}");
+                            done_for_selection(false);
+                            return;
+                        }
+                    };
+                    match open_after_autosave(&app_for_selection, cropped) {
+                        Ok(()) => done_for_selection(true),
+                        Err(error) => {
+                            eprintln!("{error}");
+                            done_for_selection(false);
+                        }
+                    }
+                },
+                move || done_for_cancel(false),
+            );
+        }
+        SessionBackend::Portal => match capture_region(SessionBackend::Portal) {
+            Ok(result) => match open_after_autosave(app, result.surface) {
+                Ok(()) => on_done(true),
+                Err(error) => {
+                    eprintln!("{error}");
+                    on_done(false);
+                }
+            },
+            Err(CaptureError::Cancelled) => on_done(false),
+            Err(error) => {
+                eprintln!("capture failed: {error}");
+                on_done(false);
+            }
+        },
+    }
+}
+
+pub fn schedule_capture_for_ui(app: &gtk4::Application, on_done: Rc<dyn Fn(bool)>) {
+    let app = app.clone();
+    gtk4::glib::timeout_add_local_once(std::time::Duration::from_millis(80), move || {
+        capture_for_ui(&app, on_done);
+    });
 }
 
 pub fn run_gtk() -> i32 {
@@ -159,17 +229,45 @@ pub fn run_gtk() -> i32 {
         .flags(gtk4::gio::ApplicationFlags::HANDLES_COMMAND_LINE)
         .build();
     app.connect_startup(|_| {
-        if std::path::Path::new("assets/icons").is_dir()
-            && let Some(display) = gtk4::gdk::Display::default()
-        {
-            gtk4::IconTheme::for_display(&display).add_search_path("assets/icons");
+        if let Some(display) = gtk4::gdk::Display::default() {
+            crate::ui::theme::install(&display);
+            if std::path::Path::new("assets/icons").is_dir() {
+                gtk4::IconTheme::for_display(&display).add_search_path("assets/icons");
+            }
         }
     });
     app.connect_command_line(|app, command_line| {
         let args = command_line.arguments();
         match crate::cli::parse_args(args) {
+            Ok(crate::cli::Command::Application) => {
+                crate::ui::home::open_home(app);
+                gtk4::glib::ExitCode::SUCCESS
+            }
             Ok(crate::cli::Command::CaptureRegion) => {
-                start_capture(app);
+                let had_windows = !app.windows().is_empty();
+                if had_windows {
+                    let hidden_home = crate::ui::home::hide_home_windows(app);
+                    if hidden_home.is_empty() {
+                        capture_for_ui(app, Rc::new(|_| {}));
+                    } else {
+                        let hidden_for_done = hidden_home.clone();
+                        schedule_capture_for_ui(
+                            app,
+                            Rc::new(move |success| {
+                                for window in &hidden_for_done {
+                                    if success {
+                                        window.close();
+                                    } else {
+                                        window.set_visible(true);
+                                        window.present();
+                                    }
+                                }
+                            }),
+                        );
+                    }
+                } else {
+                    start_capture(app);
+                }
                 gtk4::glib::ExitCode::SUCCESS
             }
             Ok(crate::cli::Command::Version) => {

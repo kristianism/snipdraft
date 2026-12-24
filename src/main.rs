@@ -11,7 +11,7 @@ fn main() {
             print!("{text}");
             0
         }
-        Ok(Command::CaptureRegion) => snipdraft::app::run_gtk(),
+        Ok(Command::Application | Command::CaptureRegion) => snipdraft::app::run_gtk(),
         Err(error) => {
             if error.shows_error() {
                 eprintln!("{error}");
