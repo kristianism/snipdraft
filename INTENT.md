@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Snipdraft is a native Linux screenshot utility that captures a selected screen region, saves it locally, lets the user mark it up, and can read text from the image with local OCR. It must feel like a built-in desktop tool: fast to launch, keyboard-first, and quiet when idle.
+Snipdraft is a native Linux screenshot utility that captures a selected screen region, saves it locally, lets the user mark it up, and can read text from the image with local OCR. It must feel like a built-in desktop tool: fast to launch, keyboard-first, and quiet when idle. It must be installable through the native package manager of common Linux distributions without building from source.
 
 Where this contract and a live project register disagree, the live register wins and this contract is defective until corrected in the same commit.
 
@@ -21,7 +21,7 @@ Where this contract and a live project register disagree, the live register wins
 - No compositor-specific Wayland screencopy implementation.
 - No promise of identical selection UI across X11 and Wayland.
 - No screen recording, delayed capture, scrolling capture, or full image editor in the MVP.
-- No publication to apt, Flathub, Snap Store, or GitHub Releases without a separate approved release task.
+- No publication to distro archives, Flathub, Snap Store, AUR, COPR/OBS, or GitHub Releases without a separate approved release task. Packaging and installer artifacts may be built and tested, but publication remains approval-gated.
 
 ## Invariants
 
@@ -45,10 +45,11 @@ Where this contract and a live project register disagree, the live register wins
 - **SD-08 Display correctness:** selection and annotation coordinates remain correct at integer HiDPI scale factors and on multi-monitor X11 layouts. A selection is confined to the monitor where its drag starts.
 - **SD-09 Packaging:** a `.deb` installs the binary, desktop entry, AppStream metadata, and icon, and passes metadata validation plus `lintian` review.
 - **SD-10 Engineering quality:** core geometry, storage, annotation, OCR parsing, and backend selection have deterministic tests with observed RED-GREEN cycles; CI runs formatting, linting, tests, and Xvfb capture tests.
+- **SD-11 Cross-distro native install:** a release tag produces native `.deb` packages for Debian/Ubuntu/Mint (x86_64 and aarch64), `.rpm` packages for supported Fedora/openSUSE targets, an Arch `.pkg.tar.zst`, and a Flatpak bundle, with published SHA-256 checksums. `install.sh` detects `/etc/os-release` and architecture, verifies the artifact checksum, installs through the distro's package manager (`apt`, `dnf`/`zypper`, `pacman`), falls back to Flatpak only with `--fallback flatpak`, fails closed on unknown or unsupported systems, refuses to run as root, never modifies desktop shortcuts, and supports `--release <tag>`, `--dry-run`, `--uninstall`, and `--help`. Packages depend on distro Tesseract and `eng` data where available; the Flatpak bundles them. Installation and uninstall are verified on Linux Mint 22, Debian 13, Fedora current, Arch, and one Flatpak-only target; runtime network behavior remains SD-06.
 
 ## Surfaces that need explicit approval
 
-App name, application ID, binary/package name, default screenshot directory, OCR language scope, global shortcut replacement, and desktop visual direction must not change without the owner's decision. The MVP name `Snipdraft` and plan deliverables were approved by Kristian on 2026-12-22.
+App name, application ID, binary/package name, default screenshot directory, OCR language scope, global shortcut replacement, desktop visual direction, target distribution matrix, installer fallback policy, and release publication or signing keys must not change without the owner's decision. The MVP name `Snipdraft` and plan deliverables were approved by Kristian on 2026-12-22; SD-11 cross-distro native CLI installation with Flatpak fallback was approved on 2026-12-24.
 
 ## Out of scope tracking
 
@@ -62,14 +63,22 @@ The deferred scope above is tracked on GitHub Project #6, in the slice issues fo
 - Tesseract accuracy varies; English is the only promised initial language.
 - Clipboard ownership after exit depends on a desktop clipboard manager.
 - Multi-monitor and HiDPI behavior require real hardware evidence; missing hardware is recorded as blocked, not passed.
+- Native packages require GTK 4.10 or newer and a compatible glibc baseline; older distributions use the Flatpak fallback. Official inclusion in Debian, Ubuntu, Fedora, or Arch archives requires external maintainers and is not promised by SD-11.
 
 ## Approval and current state
 
 - Approved by Kristian on 2026-12-22: application name `Snipdraft`, MVP scope, and acceptance criteria.
+- Approved by Kristian on 2026-12-24: SD-11 cross-distro native CLI installation with Flatpak fallback; implementation has not started.
 - Repository: https://github.com/kristianism/snipdraft, default branch `main`, initial commit `b5203e7`, MIT license.
 - Project board: https://github.com/users/kristianism/projects/6.
 - Slices 0 through 7 are implemented: contract, Rust core, X11/portal capture, atomic storage, annotations, GTK selection/editor UI, local OCR, desktop metadata, and Debian packaging.
 - Interactive X11/Wayland desktop checks, real OCR execution, shortcut execution, privacy syscall trace, startup/RSS measurements, and native visual review are blocked on the headless engineering host and remain required manual evidence.
-- Slice issues: #1 through #8 on `kristianism/snipdraft`.
+- Slice issues: #1 through #8 on `kristianism/snipdraft`. SD-11 packaging slices are issues #19 through #24:
+  - #19 Slice 8: release artifact workflow, Debian packages, and checksums.
+  - #20 Slice 9: installer core and Debian-family native install.
+  - #21 Slice 10: Fedora/openSUSE RPM packages and dnf/zypper install.
+  - #22 Slice 11: Arch Linux package, PKGBUILD, and pacman install.
+  - #23 Slice 12: Flatpak bundle and installer fallback.
+  - #24 Slice 13: cross-distro install verification, README, and release handoff.
 
-Last reviewed: 2026-12-23 (implementation baseline); plan deliverables approved 2026-12-22 by Kristian.
+Last reviewed: 2026-12-24 (SD-11 scope approved, implementation not started).
