@@ -13,6 +13,7 @@ use crate::ocr::selection::TextSelection;
 use crate::render::render_document;
 use crate::storage::{default_screenshot_dir, save_png_atomic};
 use crate::ui::canvas::build_canvas;
+use crate::ui::chrome;
 use crate::ui::ocr_panel::OcrPanel;
 use crate::ui::toolbar::{ToolbarCallbacks, build_toolbar};
 
@@ -50,9 +51,11 @@ type RefreshSlot = Rc<RefCell<Option<RefreshCallback>>>;
 
 pub fn open_editor(app: &gtk4::Application, document: Document) {
     let window = gtk4::ApplicationWindow::new(app);
+    window.add_css_class("snipdraft-window");
     window.set_title(Some("Snipdraft"));
     window.set_default_size(1100, 750);
     window.set_size_request(640, 480);
+    window.set_titlebar(Some(&chrome::title_bar("Snipdraft")));
 
     let document = Rc::new(RefCell::new(document));
     let tool = Rc::new(Cell::new(Tool::Pen));
@@ -67,10 +70,9 @@ pub fn open_editor(app: &gtk4::Application, document: Document) {
         document.borrow().original_path().display()
     )));
     status_label.set_xalign(0.0);
-    status_label.set_margin_top(6);
-    status_label.set_margin_bottom(12);
-    status_label.set_margin_start(18);
-    status_label.set_margin_end(18);
+    status_label.add_css_class("snipdraft-status");
+    status_label.set_hexpand(true);
+    status_label.set_ellipsize(gtk4::pango::EllipsizeMode::Middle);
 
     let on_change: Rc<dyn Fn()> = Rc::new({
         let refresh_slot = refresh_slot.clone();
@@ -205,9 +207,18 @@ pub fn open_editor(app: &gtk4::Application, document: Document) {
         }
     });
 
+    let new_callback: Rc<dyn Fn()> = Rc::new({
+        let app = app.clone();
+        move || {
+            let app = app.clone();
+            crate::app::capture_for_ui(&app, Rc::new(|_| {}));
+        }
+    });
+
     let (toolbar, handles) = build_toolbar(
         tool.clone(),
         ToolbarCallbacks {
+            on_new: new_callback,
             on_undo: undo_callback.clone(),
             on_clear: clear_callback.clone(),
             on_read_text: read_callback.clone(),
@@ -288,13 +299,19 @@ pub fn open_editor(app: &gtk4::Application, document: Document) {
     let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
     content.set_hexpand(true);
     content.set_vexpand(true);
+    content.add_css_class("editor-content");
     content.append(&canvas);
     content.append(&panel.widget);
+
+    let footer = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
+    footer.add_css_class("snipdraft-footer");
+    footer.set_hexpand(true);
+    footer.append(&status_label);
 
     let root_box = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
     root_box.append(&toolbar);
     root_box.append(&content);
-    root_box.append(&status_label);
+    root_box.append(&footer);
     window.set_child(Some(&root_box));
 
     {

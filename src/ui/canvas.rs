@@ -118,7 +118,7 @@ pub fn build_canvas(
             ) else {
                 return;
             };
-            cr.set_source_rgba(0.13, 0.13, 0.13, 1.0);
+            cr.set_source_rgb(32.0 / 255.0, 32.0 / 255.0, 32.0 / 255.0);
             let _ = cr.paint();
             let _ = cr.save();
             cr.translate(transform.offset_x, transform.offset_y);
@@ -139,7 +139,7 @@ pub fn build_canvas(
                     } else {
                         (0.10, 0.55, 1.0)
                     };
-                    cr.set_source_rgba(0.21, 0.52, 0.89, fill_alpha);
+                    cr.set_source_rgba(76.0 / 255.0, 194.0 / 255.0, 1.0, fill_alpha);
                     cr.rectangle(
                         f64::from(rect.x),
                         f64::from(rect.y),
@@ -147,7 +147,7 @@ pub fn build_canvas(
                         f64::from(rect.height),
                     );
                     let _ = cr.fill();
-                    cr.set_source_rgba(0.21, 0.52, 0.89, stroke_alpha);
+                    cr.set_source_rgba(76.0 / 255.0, 194.0 / 255.0, 1.0, stroke_alpha);
                     cr.set_line_width(line_width);
                     cr.rectangle(
                         f64::from(rect.x),

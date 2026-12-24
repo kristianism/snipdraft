@@ -14,6 +14,7 @@ struct OcrRow {
 
 fn panel_icon_button(icon_name: &str, label: &str) -> gtk4::Button {
     let button = gtk4::Button::from_icon_name(icon_name);
+    button.add_css_class("ocr-button");
     button.set_tooltip_text(Some(label));
     button.set_size_request(36, 36);
     button.update_property(&[gtk4::accessible::Property::Label(label)]);
@@ -36,20 +37,18 @@ impl OcrPanel {
     pub fn new(selection: Rc<RefCell<Option<TextSelection>>>, on_change: Rc<dyn Fn()>) -> Self {
         let widget = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
         widget.set_width_request(320);
-        widget.set_margin_top(12);
-        widget.set_margin_bottom(12);
-        widget.set_margin_start(12);
-        widget.set_margin_end(12);
+        widget.add_css_class("ocr-panel");
         widget.set_visible(false);
 
         let title = gtk4::Label::new(Some("Read Text"));
         title.set_xalign(0.0);
-        title.add_css_class("title-4");
+        title.add_css_class("ocr-title");
         widget.append(&title);
 
         let status = gtk4::Label::new(Some(""));
         status.set_xalign(0.0);
         status.set_wrap(true);
+        status.add_css_class("ocr-status");
         widget.append(&status);
 
         let results = gtk4::Box::new(gtk4::Orientation::Vertical, 4);
@@ -205,6 +204,7 @@ impl OcrPanel {
             .unwrap_or_default();
         for (index, line) in lines.into_iter().enumerate() {
             let check = gtk4::CheckButton::with_label(&line.text);
+            check.add_css_class("ocr-row");
             check.set_tooltip_text(Some(&line.text));
             check.set_margin_top(4);
             check.set_margin_bottom(4);

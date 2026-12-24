@@ -46,10 +46,11 @@ Where this contract and a live project register disagree, the live register wins
 - **SD-09 Packaging:** a `.deb` installs the binary, desktop entry, AppStream metadata, and icon, and passes metadata validation plus `lintian` review.
 - **SD-10 Engineering quality:** core geometry, storage, annotation, OCR parsing, and backend selection have deterministic tests with observed RED-GREEN cycles; CI runs formatting, linting, tests, and Xvfb capture tests.
 - **SD-11 Cross-distro native install:** a release tag produces native `.deb` packages for Debian/Ubuntu/Mint (x86_64 and aarch64), `.rpm` packages for supported Fedora/openSUSE targets, an Arch `.pkg.tar.zst`, and a Flatpak bundle, with published SHA-256 checksums. `install.sh` detects `/etc/os-release` and architecture, verifies the artifact checksum, installs through the distro's package manager (`apt`, `dnf`/`zypper`, `pacman`), falls back to Flatpak only with `--fallback flatpak`, fails closed on unknown or unsupported systems, refuses to run as root, never modifies desktop shortcuts, and supports `--release <tag>`, `--dry-run`, `--uninstall`, and `--help`. Packages depend on distro Tesseract and `eng` data where available; the Flatpak bundles them. Installation and uninstall are verified on Linux Mint 22, Debian 13, Fedora current, Arch, and one Flatpak-only target; runtime network behavior remains SD-06.
+- **SD-12 Reference-aligned surfaces:** the idle window, selection overlay, and editor follow the supplied dark screen-capture reference structure and tokens in `DESIGN.md`: dark charcoal surfaces, dark title bar, compact grouped toolbars, blue accent for primaries and selected tools, centered canvas, dark Read Text panel, and muted footer. The idle state opens from `snipdraft` and the desktop entry with New, selected Snip, and the `Shift + Print` hint; `snipdraft capture --region` shows the dimmed overlay with a centered floating toolbar; the editor exposes only approved tools. Unsupported reference controls (video, delay, shape menus, highlighter, eraser, crop, redo, Edit in Paint, share/export) are omitted. Toolbar targets remain at least 44 px with keyboard access, focus-visible, disabled, loading, empty, and error states verified from actual GTK screenshots.
 
 ## Surfaces that need explicit approval
 
-App name, application ID, binary/package name, default screenshot directory, OCR language scope, global shortcut replacement, desktop visual direction, target distribution matrix, installer fallback policy, and release publication or signing keys must not change without the owner's decision. The MVP name `Snipdraft` and plan deliverables were approved by Kristian on 2026-12-22; SD-11 cross-distro native CLI installation with Flatpak fallback was approved on 2026-12-24.
+App name, application ID, binary/package name, default screenshot directory, OCR language scope, global shortcut replacement, desktop visual direction, target distribution matrix, installer fallback policy, and release publication or signing keys must not change without the owner's decision. The MVP name `Snipdraft` and plan deliverables were approved by Kristian on 2026-12-22; SD-11 cross-distro native CLI installation with Flatpak fallback was approved on 2026-12-24; the supplied dark screen-capture reference visual direction was approved by Kristian on 2026-12-24, including omission of video, delay, shape-menu, editing, Paint, and share controls not already in scope.
 
 ## Out of scope tracking
 
@@ -69,10 +70,11 @@ The deferred scope above is tracked on GitHub Project #6, in the slice issues fo
 
 - Approved by Kristian on 2026-12-22: application name `Snipdraft`, MVP scope, and acceptance criteria.
 - Approved by Kristian on 2026-12-24: SD-11 cross-distro native CLI installation with Flatpak fallback; implementation has not started.
+- Approved by Kristian on 2026-12-24: SD-12 reference-aligned dark design for the idle window, selection overlay, and editor, with unsupported reference controls omitted.
 - Repository: https://github.com/kristianism/snipdraft, default branch `main`, initial commit `b5203e7`, MIT license.
 - Project board: https://github.com/users/kristianism/projects/6.
 - Slices 0 through 7 are implemented: contract, Rust core, X11/portal capture, atomic storage, annotations, GTK selection/editor UI, local OCR, desktop metadata, and Debian packaging.
-- Interactive X11/Wayland desktop checks, real OCR execution, shortcut execution, privacy syscall trace, startup/RSS measurements, and native visual review are blocked on the headless engineering host and remain required manual evidence.
+- Interactive X11/Wayland desktop checks, real OCR execution, shortcut execution, privacy syscall trace, startup/RSS measurements, and native visual review are blocked on the headless engineering host and remain required manual evidence. SD-12 GTK renders were reviewed under Xvfb; they are development evidence, not real-desktop approval.
 - Slice issues: #1 through #8 on `kristianism/snipdraft`. SD-11 packaging slices are issues #19 through #24:
   - #19 Slice 8: release artifact workflow, Debian packages, and checksums.
   - #20 Slice 9: installer core and Debian-family native install.
@@ -80,5 +82,11 @@ The deferred scope above is tracked on GitHub Project #6, in the slice issues fo
   - #22 Slice 11: Arch Linux package, PKGBUILD, and pacman install.
   - #23 Slice 12: Flatpak bundle and installer fallback.
   - #24 Slice 13: cross-distro install verification, README, and release handoff.
+- SD-12 reference-design slices are issues #25 through #28:
+  - #25 Slice 14: reference dark theme, tokens, and app chrome foundation.
+  - #26 Slice 15: idle launch window and shortcut capture overlay.
+  - #27 Slice 16: captured editor and OCR panel reference redesign.
+  - #28 Slice 17: reference design visual verification and handoff.
+- SD-12 is implemented on branch `feat/reference-design`: shared dark theme and title bar, idle window with New, floating shortcut overlay toolbar, grouped editor toolbar, dark Read Text panel, responsive footer, and omitted-control boundaries. Xvfb renders reviewed for 600x330 idle, 1440x900 overlay, 640x480/1024x768/1100x750/1440x900 editor; real Mint desktop review remains required.
 
-Last reviewed: 2026-12-24 (SD-11 scope approved, implementation not started).
+Last reviewed: 2026-12-24 (SD-11 and SD-12 scope approved).

@@ -4,6 +4,7 @@ use crate::error::AppError;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
+    Application,
     CaptureRegion,
     Version,
     Help(String),
@@ -35,7 +36,8 @@ where
 {
     match Cli::try_parse_from(args) {
         Ok(cli) => match cli.command {
-            None | Some(CliSubcommand::Capture { .. }) => Ok(Command::CaptureRegion),
+            None => Ok(Command::Application),
+            Some(CliSubcommand::Capture { .. }) => Ok(Command::CaptureRegion),
         },
         Err(error) => match error.kind() {
             ErrorKind::DisplayVersion => Ok(Command::Version),
