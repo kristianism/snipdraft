@@ -1,15 +1,15 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gtk4::gdk;
 use gtk4::prelude::*;
 
-use crate::model::geometry::IntRect;
 use crate::ocr::OcrLine;
+use crate::ocr::selection::TextSelection;
 
 struct OcrRow {
     check: gtk4::CheckButton,
-    line: OcrLine,
+    index: usize,
 }
 
 fn panel_icon_button(icon_name: &str, label: &str) -> gtk4::Button {
@@ -27,11 +27,13 @@ pub struct OcrPanel {
     results: gtk4::Box,
     copy: gtk4::Button,
     rows: Rc<RefCell<Vec<OcrRow>>>,
-    on_highlight: Rc<dyn Fn(Option<IntRect>)>,
+    selection: Rc<RefCell<Option<TextSelection>>>,
+    syncing: Rc<Cell<bool>>,
+    on_change: Rc<dyn Fn()>,
 }
 
 impl OcrPanel {
-    pub fn new(on_highlight: Rc<dyn Fn(Option<IntRect>)>) -> Self {
+    pub fn new(selection: Rc<RefCell<Option<TextSelection>>>, on_change: Rc<dyn Fn()>) -> Self {
         let widget = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
         widget.set_width_request(320);
         widget.set_margin_top(12);
@@ -70,45 +72,74 @@ impl OcrPanel {
         widget.append(&buttons);
 
         let rows: Rc<RefCell<Vec<OcrRow>>> = Rc::new(RefCell::new(Vec::new()));
+        let syncing = Rc::new(Cell::new(false));
 
         {
+            let selection = selection.clone();
             let rows = rows.clone();
             let copy = copy.clone();
+            let syncing = syncing.clone();
+            let on_change = on_change.clone();
             select_all.connect_clicked(move |_| {
-                for row in rows.borrow().iter() {
-                    row.check.set_active(true);
+                let changed = {
+                    let mut state = selection.borrow_mut();
+                    if let Some(selection) = state.as_mut() {
+                        let before = selection.selected_text();
+                        selection.select_all();
+                        selection.selected_text() != before
+                    } else {
+                        false
+                    }
+                };
+                sync_rows(&rows, &selection, &syncing);
+                copy.set_sensitive(has_selection(&selection));
+                if changed {
+                    on_change();
                 }
-                copy.set_sensitive(!rows.borrow().is_empty());
             });
         }
         {
+            let selection = selection.clone();
             let rows = rows.clone();
             let copy = copy.clone();
+            let syncing = syncing.clone();
+            let on_change = on_change.clone();
             clear_selection.connect_clicked(move |_| {
-                for row in rows.borrow().iter() {
-                    row.check.set_active(false);
+                let changed = {
+                    let mut state = selection.borrow_mut();
+                    if let Some(selection) = state.as_mut() {
+                        let before = selection.selected_text();
+                        selection.clear();
+                        selection.selected_text() != before
+                    } else {
+                        false
+                    }
+                };
+                sync_rows(&rows, &selection, &syncing);
+                copy.set_sensitive(has_selection(&selection));
+                if changed {
+                    on_change();
                 }
-                copy.set_sensitive(false);
             });
         }
         {
-            let rows = rows.clone();
+            let selection = selection.clone();
             let status = status.clone();
             copy.connect_clicked(move |_| {
-                let selected: Vec<String> = rows
-                    .borrow()
-                    .iter()
-                    .filter(|row| row.check.is_active())
-                    .map(|row| row.line.text.clone())
-                    .collect();
-                if selected.is_empty() {
+                let (text, count) = {
+                    let state = selection.borrow();
+                    let Some(selection) = state.as_ref() else {
+                        return;
+                    };
+                    (selection.selected_text(), selection.selected_count())
+                };
+                if text.is_empty() {
                     return;
                 }
-                let text = selected.join("\n");
                 if let Some(display) = gdk::Display::default() {
                     display.clipboard().set_text(&text);
                 }
-                status.set_text(&format!("Copied {} line(s)", selected.len()));
+                status.set_text(&format!("Copied {count} line(s)"));
             });
         }
 
@@ -118,7 +149,9 @@ impl OcrPanel {
             results,
             copy,
             rows,
-            on_highlight,
+            selection,
+            syncing,
+            on_change,
         }
     }
 
@@ -128,11 +161,12 @@ impl OcrPanel {
         }
         self.rows.borrow_mut().clear();
         self.copy.set_sensitive(false);
-        (self.on_highlight)(None);
     }
 
     pub fn show_loading(&self) {
         self.clear_results();
+        *self.selection.borrow_mut() = None;
+        (self.on_change)();
         self.widget.set_visible(true);
         self.status.set_text("Reading text locally");
         let spinner = gtk4::Spinner::new();
@@ -143,6 +177,8 @@ impl OcrPanel {
 
     pub fn show_empty(&self) {
         self.clear_results();
+        *self.selection.borrow_mut() = None;
+        (self.on_change)();
         self.widget.set_visible(true);
         self.status
             .set_text("No text detected. Try a tighter crop with larger text.");
@@ -150,6 +186,8 @@ impl OcrPanel {
 
     pub fn show_error(&self, message: &str) {
         self.clear_results();
+        *self.selection.borrow_mut() = None;
+        (self.on_change)();
         self.widget.set_visible(true);
         self.status.set_text(message);
     }
@@ -158,55 +196,106 @@ impl OcrPanel {
         self.clear_results();
         self.widget.set_visible(true);
         self.status.set_text("");
-        for line in lines {
+        *self.selection.borrow_mut() = Some(TextSelection::new(lines));
+        let lines = self
+            .selection
+            .borrow()
+            .as_ref()
+            .map(|selection| selection.lines().to_vec())
+            .unwrap_or_default();
+        for (index, line) in lines.into_iter().enumerate() {
             let check = gtk4::CheckButton::with_label(&line.text);
             check.set_tooltip_text(Some(&line.text));
             check.set_margin_top(4);
             check.set_margin_bottom(4);
 
-            let bounds = line.bounds;
-            let on_highlight = self.on_highlight.clone();
-            let motion = gtk4::EventControllerMotion::new();
-            {
-                let on_highlight = on_highlight.clone();
-                motion.connect_enter(move |_, _, _| on_highlight(Some(bounds)));
-            }
-            {
-                let on_highlight = on_highlight.clone();
-                motion.connect_leave(move |_| on_highlight(None));
-            }
-            check.add_controller(motion);
-
-            let focus = gtk4::EventControllerFocus::new();
-            {
-                let on_highlight = on_highlight.clone();
-                focus.connect_enter(move |_| on_highlight(Some(bounds)));
-            }
-            {
-                let on_highlight = on_highlight.clone();
-                focus.connect_leave(move |_| on_highlight(None));
-            }
-            check.add_controller(focus);
-
-            let rows = self.rows.clone();
+            let selection = self.selection.clone();
             let copy = self.copy.clone();
-            check.connect_toggled(move |_| {
-                let any = rows.borrow().iter().any(|row| row.check.is_active());
-                copy.set_sensitive(any);
+            let syncing = self.syncing.clone();
+            let on_change = self.on_change.clone();
+            check.connect_toggled(move |check| {
+                if syncing.get() {
+                    return;
+                }
+                let changed = {
+                    let mut state = selection.borrow_mut();
+                    if let Some(selection) = state.as_mut() {
+                        selection.set_selected(index, check.is_active())
+                    } else {
+                        false
+                    }
+                };
+                copy.set_sensitive(has_selection(&selection));
+                if changed {
+                    on_change();
+                }
             });
 
             self.results.append(&check);
-            self.rows.borrow_mut().push(OcrRow { check, line });
+            self.rows.borrow_mut().push(OcrRow { check, index });
         }
+        (self.on_change)();
+    }
+
+    pub fn sync_from_selection(&self) {
+        let active: Vec<bool> = {
+            let state = self.selection.borrow();
+            state
+                .as_ref()
+                .map(|selection| {
+                    (0..selection.lines().len())
+                        .map(|index| selection.is_selected(index))
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        self.syncing.set(true);
+        for row in self.rows.borrow().iter() {
+            let selected = active.get(row.index).copied().unwrap_or(false);
+            row.check.set_active(selected);
+        }
+        self.syncing.set(false);
+        self.copy
+            .set_sensitive(active.iter().any(|selected| *selected));
     }
 
     pub fn selected_text(&self) -> String {
-        self.rows
+        self.selection
             .borrow()
-            .iter()
-            .filter(|row| row.check.is_active())
-            .map(|row| row.line.text.as_str())
-            .collect::<Vec<_>>()
-            .join("\n")
+            .as_ref()
+            .map(|selection| selection.selected_text())
+            .unwrap_or_default()
     }
+}
+
+fn has_selection(selection: &Rc<RefCell<Option<TextSelection>>>) -> bool {
+    selection
+        .borrow()
+        .as_ref()
+        .map(|selection| selection.selected_count() > 0)
+        .unwrap_or(false)
+}
+
+fn sync_rows(
+    rows: &Rc<RefCell<Vec<OcrRow>>>,
+    selection: &Rc<RefCell<Option<TextSelection>>>,
+    syncing: &Rc<Cell<bool>>,
+) {
+    let active: Vec<bool> = {
+        let state = selection.borrow();
+        state
+            .as_ref()
+            .map(|selection| {
+                (0..selection.lines().len())
+                    .map(|index| selection.is_selected(index))
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    syncing.set(true);
+    for row in rows.borrow().iter() {
+        let selected = active.get(row.index).copied().unwrap_or(false);
+        row.check.set_active(selected);
+    }
+    syncing.set(false);
 }

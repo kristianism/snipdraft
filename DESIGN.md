@@ -44,6 +44,7 @@ Only the OCR side panel may animate, with a 120 ms opacity transition. Selection
 - Every control must be reachable by keyboard in logical order; Escape cancels selection; Ctrl+Z undoes annotation; Ctrl+S saves.
 - Selection overlay instructions: `Drag to select. Esc to cancel.`
 - OCR states: `Reading text locally`; `No text detected. Try a tighter crop with larger text.`; explicit install/error guidance.
+- OCR runs only on explicit Read Text activation, never automatically after capture. Results enter a text-selection mode that highlights every recognized line on the canvas, with stronger treatment for selected lines; users can drag or click directly on the image and the result list stays synchronized.
 - Close confirmation order: `Save and Close`, `Discard Annotations`, `Cancel`, with initial focus on `Cancel`.
 - Destructive actions appear only in confirmation contexts.
 
