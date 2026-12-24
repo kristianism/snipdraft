@@ -1,3 +1,4 @@
+pub mod selection;
 pub mod tesseract;
 pub mod tsv;
 

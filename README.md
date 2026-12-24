@@ -36,7 +36,7 @@ snipdraft --version
 
 On X11, Snipdraft captures the desktop and shows a selection overlay on each monitor. On Wayland it uses the desktop's interactive screenshot portal. A successful capture is saved automatically under `${XDG_PICTURES_DIR:-$HOME/Pictures}/Snipdraft` before the editor opens.
 
-Editor tools: Pen, Rectangle, Arrow, Undo, Clear, Read Text, Copy, Save, and Close. Save writes an annotated copy; Copy copies the flattened image; Read Text runs local Tesseract and lets you select recognized lines to copy. Ctrl+S saves and Ctrl+Z undoes annotations.
+Editor tools: Pen, Rectangle, Arrow, Undo, Clear, Read Text, Copy, Save, and Close. Save writes an annotated copy; Copy copies the flattened image. Read Text is never automatic: it runs local Tesseract only after you click the Read Text button. OCR highlights every recognized line on the canvas; click or drag over text lines to select them, use Ctrl+A to select all and Escape to clear, then Copy Selected copies the chosen lines. Ctrl+S saves and Ctrl+Z undoes annotations.
 
 ### Cinnamon shortcut setup
 

@@ -9,7 +9,7 @@ use gtk4::prelude::*;
 use crate::error::AppError;
 use crate::model::annotation::Tool;
 use crate::model::document::Document;
-use crate::model::geometry::IntRect;
+use crate::ocr::selection::TextSelection;
 use crate::render::render_document;
 use crate::storage::{default_screenshot_dir, save_png_atomic};
 use crate::ui::canvas::build_canvas;
@@ -58,7 +58,9 @@ pub fn open_editor(app: &gtk4::Application, document: Document) {
     let tool = Rc::new(Cell::new(Tool::Pen));
     let force_close = Rc::new(Cell::new(false));
     let refresh_slot: RefreshSlot = Rc::new(RefCell::new(None));
-    let highlight: Rc<RefCell<Option<IntRect>>> = Rc::new(RefCell::new(None));
+    let text_selection: Rc<RefCell<Option<TextSelection>>> = Rc::new(RefCell::new(None));
+    let canvas_slot: Rc<RefCell<Option<gtk4::DrawingArea>>> = Rc::new(RefCell::new(None));
+    let panel_slot: Rc<RefCell<Option<OcrPanel>>> = Rc::new(RefCell::new(None));
 
     let status_label = gtk4::Label::new(Some(&format!(
         "Saved original: {}",
@@ -71,27 +73,30 @@ pub fn open_editor(app: &gtk4::Application, document: Document) {
     status_label.set_margin_end(18);
 
     let on_change: Rc<dyn Fn()> = Rc::new({
-        let slot = refresh_slot.clone();
+        let refresh_slot = refresh_slot.clone();
+        let canvas_slot = canvas_slot.clone();
+        let panel_slot = panel_slot.clone();
         move || {
-            if let Some(refresh) = slot.borrow().as_ref() {
+            if let Some(refresh) = refresh_slot.borrow().as_ref() {
                 refresh();
+            }
+            if let Some(canvas) = canvas_slot.borrow().as_ref() {
+                canvas.queue_draw();
+            }
+            if let Some(panel) = panel_slot.borrow().as_ref() {
+                panel.sync_from_selection();
             }
         }
     });
     let canvas = build_canvas(
         document.clone(),
         tool.clone(),
-        highlight.clone(),
+        text_selection.clone(),
         on_change.clone(),
     );
-    let panel = Rc::new(OcrPanel::new(Rc::new({
-        let canvas = canvas.clone();
-        let highlight = highlight.clone();
-        move |bounds| {
-            *highlight.borrow_mut() = bounds;
-            canvas.queue_draw();
-        }
-    })));
+    *canvas_slot.borrow_mut() = Some(canvas.clone());
+    let panel = Rc::new(OcrPanel::new(text_selection.clone(), on_change.clone()));
+    *panel_slot.borrow_mut() = Some((*panel).clone());
 
     let undo_callback: Rc<dyn Fn()> = Rc::new({
         let document = document.clone();
@@ -231,6 +236,8 @@ pub fn open_editor(app: &gtk4::Application, document: Document) {
     {
         let undo_callback = undo_callback.clone();
         let save_callback = save_callback.clone();
+        let text_selection = text_selection.clone();
+        let on_change = on_change.clone();
         keys.connect_key_pressed(move |_controller, key, _keycode, state| {
             let control = state.contains(gdk::ModifierType::CONTROL_MASK);
             if control && key == gdk::Key::z {
@@ -239,6 +246,38 @@ pub fn open_editor(app: &gtk4::Application, document: Document) {
             } else if control && key == gdk::Key::s {
                 save_callback();
                 gtk4::glib::Propagation::Stop
+            } else if control && key == gdk::Key::a {
+                let handled = {
+                    let mut state = text_selection.borrow_mut();
+                    if let Some(selection) = state.as_mut() {
+                        selection.select_all();
+                        true
+                    } else {
+                        false
+                    }
+                };
+                if handled {
+                    on_change();
+                    gtk4::glib::Propagation::Stop
+                } else {
+                    gtk4::glib::Propagation::Proceed
+                }
+            } else if !control && key == gdk::Key::Escape {
+                let handled = {
+                    let mut state = text_selection.borrow_mut();
+                    if let Some(selection) = state.as_mut() {
+                        selection.clear();
+                        true
+                    } else {
+                        false
+                    }
+                };
+                if handled {
+                    on_change();
+                    gtk4::glib::Propagation::Stop
+                } else {
+                    gtk4::glib::Propagation::Proceed
+                }
             } else {
                 gtk4::glib::Propagation::Proceed
             }
