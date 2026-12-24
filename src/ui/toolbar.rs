@@ -22,6 +22,24 @@ pub struct ToolbarHandles {
     pub read_text: gtk4::Button,
 }
 
+fn icon_button(icon_name: &str, label: &str) -> gtk4::Button {
+    let button = gtk4::Button::from_icon_name(icon_name);
+    button.set_tooltip_text(Some(label));
+    button.set_size_request(44, 44);
+    button.update_property(&[gtk4::accessible::Property::Label(label)]);
+    button
+}
+
+fn icon_toggle(icon_name: &str, label: &str) -> gtk4::ToggleButton {
+    let button = gtk4::ToggleButton::new();
+    let image = gtk4::Image::from_icon_name(icon_name);
+    button.set_child(Some(&image));
+    button.set_tooltip_text(Some(label));
+    button.set_size_request(44, 44);
+    button.update_property(&[gtk4::accessible::Property::Label(label)]);
+    button
+}
+
 pub fn build_toolbar(
     tool: Rc<Cell<Tool>>,
     callbacks: ToolbarCallbacks,
@@ -32,11 +50,11 @@ pub fn build_toolbar(
     bar.set_margin_start(18);
     bar.set_margin_end(18);
 
-    let pen = gtk4::ToggleButton::with_label("Pen");
+    let pen = icon_toggle("snipdraft-pen-symbolic", "Pen");
     pen.set_active(true);
-    let rectangle = gtk4::ToggleButton::with_label("Rectangle");
+    let rectangle = icon_toggle("snipdraft-rectangle-symbolic", "Rectangle");
     rectangle.set_group(Some(&pen));
-    let arrow = gtk4::ToggleButton::with_label("Arrow");
+    let arrow = icon_toggle("snipdraft-arrow-symbolic", "Arrow");
     arrow.set_group(Some(&pen));
 
     for (button, selected_tool) in [
@@ -53,34 +71,33 @@ pub fn build_toolbar(
         bar.append(button);
     }
 
-    let undo = gtk4::Button::with_label("Undo");
+    let undo = icon_button("snipdraft-undo-symbolic", "Undo (Ctrl+Z)");
     let undo_callback = callbacks.on_undo.clone();
     undo.connect_clicked(move |_| undo_callback());
     bar.append(&undo);
 
-    let clear = gtk4::Button::with_label("Clear");
+    let clear = icon_button("snipdraft-clear-symbolic", "Clear annotations");
     let clear_callback = callbacks.on_clear.clone();
     clear.connect_clicked(move |_| clear_callback());
     bar.append(&clear);
 
-    let read_text = gtk4::Button::with_label("Read Text");
-    read_text.set_tooltip_text(Some("Read text locally"));
+    let read_text = icon_button("snipdraft-read-text-symbolic", "Read Text");
     let read_callback = callbacks.on_read_text.clone();
     read_text.connect_clicked(move |_| read_callback());
     bar.append(&read_text);
 
-    let copy = gtk4::Button::with_label("Copy");
+    let copy = icon_button("snipdraft-copy-symbolic", "Copy flattened image");
     let copy_callback = callbacks.on_copy.clone();
     copy.connect_clicked(move |_| copy_callback());
     bar.append(&copy);
 
-    let save = gtk4::Button::with_label("Save");
+    let save = icon_button("snipdraft-save-symbolic", "Save annotated image (Ctrl+S)");
     save.add_css_class("suggested-action");
     let save_callback = callbacks.on_save.clone();
     save.connect_clicked(move |_| save_callback());
     bar.append(&save);
 
-    let close = gtk4::Button::with_label("Close");
+    let close = icon_button("snipdraft-close-symbolic", "Close");
     let close_callback = callbacks.on_close.clone();
     close.connect_clicked(move |_| close_callback());
     bar.append(&close);

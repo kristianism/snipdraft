@@ -12,6 +12,14 @@ struct OcrRow {
     line: OcrLine,
 }
 
+fn panel_icon_button(icon_name: &str, label: &str) -> gtk4::Button {
+    let button = gtk4::Button::from_icon_name(icon_name);
+    button.set_tooltip_text(Some(label));
+    button.set_size_request(36, 36);
+    button.update_property(&[gtk4::accessible::Property::Label(label)]);
+    button
+}
+
 #[derive(Clone)]
 pub struct OcrPanel {
     pub widget: gtk4::Box,
@@ -51,9 +59,10 @@ impl OcrPanel {
         widget.append(&scroller);
 
         let buttons = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-        let select_all = gtk4::Button::with_label("Select All");
-        let clear_selection = gtk4::Button::with_label("Clear Selection");
-        let copy = gtk4::Button::with_label("Copy Selected");
+        let select_all = panel_icon_button("snipdraft-select-all-symbolic", "Select All");
+        let clear_selection =
+            panel_icon_button("snipdraft-clear-selection-symbolic", "Clear Selection");
+        let copy = panel_icon_button("snipdraft-copy-selected-symbolic", "Copy Selected");
         copy.set_sensitive(false);
         buttons.append(&select_all);
         buttons.append(&clear_selection);

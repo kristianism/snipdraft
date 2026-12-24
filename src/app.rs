@@ -158,6 +158,13 @@ pub fn run_gtk() -> i32 {
         .application_id(APPLICATION_ID)
         .flags(gtk4::gio::ApplicationFlags::HANDLES_COMMAND_LINE)
         .build();
+    app.connect_startup(|_| {
+        if std::path::Path::new("assets/icons").is_dir()
+            && let Some(display) = gtk4::gdk::Display::default()
+        {
+            gtk4::IconTheme::for_display(&display).add_search_path("assets/icons");
+        }
+    });
     app.connect_command_line(|app, command_line| {
         let args = command_line.arguments();
         match crate::cli::parse_args(args) {
