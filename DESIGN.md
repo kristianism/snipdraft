@@ -9,7 +9,7 @@ Snipdraft borrows from Linux Mint's native Screenshot utility and restrained GTK
 - Use the system GTK font and theme for all application chrome. Do not ship a web font.
 - Type scale: 12 px caption/status, 14 px body and controls, 18 px window title. OCR text uses the system UI font, not a novelty face.
 - Spacing rhythm: 6 px, 12 px, and 18 px. Toolbar targets are at least 44x44 px.
-- Use plain text labels for primary actions; no emoji. Symbolic theme icons may accompany text where helpful.
+- Use icon-only toolbar actions with accessible labels and tooltips. Toolbar icons are the custom 16 px symbolic line set in `assets/icons/hicolor/scalable/actions/`; no emoji. OCR panel actions use the same icon-only treatment at 36 px.
 - Editor default window: 1100x750; minimum 640x480. The canvas fits images without enlarging them.
 
 ## Color and contrast tokens
