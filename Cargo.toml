@@ -12,7 +12,6 @@ autobins = true
 unused_dependencies = "allow"
 
 [dependencies]
-anyhow = "1.0.105"
 ashpd = { version = "0.14.3", default-features = false, features = ["tokio", "screenshot"] }
 async-channel = "2.5.0"
 cairo-rs = { version = "0.22.11", features = ["png"] }

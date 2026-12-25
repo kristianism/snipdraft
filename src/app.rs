@@ -18,37 +18,19 @@ fn set_exit_code(code: i32) {
     LAST_EXIT_CODE.store(code, Ordering::SeqCst);
 }
 
-impl From<CaptureError> for AppError {
-    fn from(error: CaptureError) -> Self {
-        match error {
-            CaptureError::Cancelled => Self::Cancelled,
-            other => Self::CaptureUnavailable(other.to_string()),
-        }
-    }
-}
-
 pub fn dispatch_capture<P, F>(port: &P, mut on_success: F) -> Result<CaptureResult, AppError>
 where
     P: CapturePort,
     F: FnMut(&CaptureResult) -> Result<(), AppError>,
 {
-    let result = port.capture_region().map_err(AppError::from)?;
+    let result = port.capture_region()?;
     on_success(&result)?;
     Ok(result)
 }
 
 pub fn capture_region_with_system_backend() -> Result<CaptureResult, AppError> {
-    let backend = detect_session(&SystemEnvironment)
-        .map_err(|error| AppError::CaptureUnavailable(error.to_string()))?;
-    capture_region(backend).map_err(AppError::from)
-}
-
-impl From<StorageError> for AppError {
-    fn from(error: StorageError) -> Self {
-        Self::Storage(format!(
-            "Could not save the capture. No screenshot file was created. {error}"
-        ))
-    }
+    let backend = detect_session(&SystemEnvironment)?;
+    Ok(capture_region(backend)?)
 }
 
 pub fn autosave_and_open_editor<S, O>(
@@ -60,7 +42,7 @@ where
     S: FnOnce(&cairo::ImageSurface) -> Result<PathBuf, StorageError>,
     O: FnOnce(&Document),
 {
-    let path = save(&surface).map_err(AppError::from)?;
+    let path = save(&surface)?;
     let document = Document::new(surface, path);
     open_editor(&document);
     Ok(document)
@@ -75,7 +57,7 @@ where
 
 pub fn capture_autosave_with_system_backend() -> Result<Document, AppError> {
     let result = capture_region_with_system_backend()?;
-    let directory = default_screenshot_dir().map_err(AppError::from)?;
+    let directory = default_screenshot_dir()?;
     autosave_capture(result.surface, |surface| {
         save_png_atomic(surface, &directory, Local::now(), false)
     })
@@ -85,7 +67,7 @@ fn open_after_autosave(
     app: &gtk4::Application,
     surface: cairo::ImageSurface,
 ) -> Result<(), AppError> {
-    let directory = default_screenshot_dir().map_err(AppError::from)?;
+    let directory = default_screenshot_dir()?;
     let document = autosave_capture(surface, |surface| {
         save_png_atomic(surface, &directory, Local::now(), false)
     })?;

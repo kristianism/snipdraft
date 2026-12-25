@@ -10,7 +10,7 @@ use crate::error::AppError;
 use crate::model::annotation::Tool;
 use crate::model::document::Document;
 use crate::ocr::selection::TextSelection;
-use crate::render::render_document;
+use crate::render::{RenderError, render_document};
 use crate::storage::{default_screenshot_dir, save_png_atomic};
 use crate::ui::canvas::build_canvas;
 use crate::ui::chrome;
@@ -19,9 +19,8 @@ use crate::ui::toolbar::{ToolbarCallbacks, build_toolbar};
 
 fn save_annotated(document: &mut Document) -> Result<PathBuf, AppError> {
     let flattened = render_document(document.surface(), document.annotations())?;
-    let directory = default_screenshot_dir().map_err(AppError::from)?;
-    let path =
-        save_png_atomic(&flattened, &directory, Local::now(), true).map_err(AppError::from)?;
+    let directory = default_screenshot_dir()?;
+    let path = save_png_atomic(&flattened, &directory, Local::now(), true)?;
     document.mark_saved();
     Ok(path)
 }
@@ -31,17 +30,15 @@ fn flatten_png(document: &Document) -> Result<Vec<u8>, AppError> {
     let mut png = Vec::new();
     flattened
         .write_to_png(&mut png)
-        .map_err(|error| AppError::Other(anyhow::anyhow!(error.to_string())))?;
+        .map_err(RenderError::Encode)?;
     Ok(png)
 }
 
 fn copy_document(document: &Document) -> Result<(), AppError> {
     let png = flatten_png(document)?;
     let bytes = gtk4::glib::Bytes::from_owned(png);
-    let texture = gdk::Texture::from_bytes(&bytes)
-        .map_err(|error| AppError::Other(anyhow::anyhow!(error.to_string())))?;
-    let display = gdk::Display::default()
-        .ok_or_else(|| AppError::Other(anyhow::anyhow!("no display available")))?;
+    let texture = gdk::Texture::from_bytes(&bytes)?;
+    let display = gdk::Display::default().ok_or(AppError::NoDisplay)?;
     display.clipboard().set_texture(&texture);
     Ok(())
 }
