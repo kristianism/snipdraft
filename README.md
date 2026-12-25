@@ -67,7 +67,13 @@ sh scripts/install.sh --release v0.1.0 --dry-run
 sh scripts/install.sh --uninstall
 ```
 
-It refuses to run as root, supports Debian-family distributions, Fedora, openSUSE, Arch, and Manjaro (Flatpak fallback follows in slice 12), and can be tested without root or network via `sh scripts/tests/install_test.sh`.
+It refuses to run as root, supports Debian-family distributions, Fedora, openSUSE, Arch, and Manjaro, and can be tested without root or network via `sh scripts/tests/install_test.sh`. On systems without a supported native package (including older glibc/GTK systems and immutable desktops), install Flatpak and explicitly request the verified Flatpak bundle:
+
+```bash
+sh scripts/install.sh --release v0.1.0 --fallback flatpak
+```
+
+The Flatpak fallback path requires `flatpak` to already be installed, verifies the bundle against `SHA256SUMS`, and runs `flatpak install --user --noninteractive <bundle>` without sudo. The installer never installs Flatpak or adds a remote itself. Remove the user bundle with `sh scripts/install.sh --uninstall --fallback flatpak` or `flatpak uninstall --user io.github.kristianism.Snipdraft`.
 
 ## Usage
 
@@ -123,6 +129,8 @@ The `.deb` installs `/usr/bin/snipdraft`, the desktop entry, AppStream metadata,
 RPM packaging lives in `packaging/rpm/snipdraft.spec` and `packaging/rpm/build-rpm.sh`; the package workflow builds for Fedora 45 and openSUSE Leap 16.0 and smoke-installs each RPM in a clean container. The installer selects the target-specific RPM by suffix (`-fedora-<arch>.rpm` or `-opensuse-<arch>.rpm`).
 
 Arch packaging lives in `packaging/arch/PKGBUILD` and `packaging/arch/build-arch.sh`; the workflow builds an x86_64 `snipdraft-<version>-<release>-x86_64.pkg.tar.zst` as a non-root `builder` in `archlinux:latest`, pins the source tarball SHA-256 through `SNIPDRAFT_SOURCE_SHA256`, and smoke-installs it in a clean Arch container.
+
+Flatpak packaging lives in `packaging/flatpak/io.github.kristianism.Snipdraft.yml` with offline Cargo sources generated from `Cargo.lock` in `packaging/flatpak/cargo-sources.json`. It pins the GNOME 51 runtime/SDK (based on freedesktop 26.08), the `org.freedesktop.Sdk.Extension.rust-stable` 26.08 extension (Rust 1.100.1, matching MSRV 1.100), Leptonica 1.85.0, Tesseract 5.5.2, and `tessdata_fast` English data. The workflow builds and checksums `snipdraft-<version>-x86_64.flatpak` and `snipdraft-<version>-aarch64.flatpak`, smoke-installs each bundle with `flatpak install --user --noninteractive`, checks that its permissions grant no network or host/home filesystem access, and runs `flatpak run --command=snipdraft io.github.kristianism.Snipdraft --version`.
 
 Validate desktop metadata with:
 

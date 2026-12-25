@@ -10,16 +10,20 @@ SUDO_CMD="${SNIPDRAFT_SUDO:-sudo}"
 RELEASE=""
 DRY_RUN=0
 UNINSTALL=0
+FALLBACK=""
 
 usage() {
     cat <<EOF
 Usage: $PROG [options]
 
-Install the latest Snipdraft release on Debian, Ubuntu, or Linux Mint.
+Install the latest Snipdraft release on Debian, Ubuntu, Linux Mint, Fedora,
+openSUSE, Arch, or Manjaro. On other systems pass --fallback flatpak to
+install the Flatpak bundle instead (requires Flatpak; no remote is added).
 Options:
   --release <tag>   install a specific release tag instead of latest
   --dry-run         print the resolved plan without downloading or root
   --uninstall       remove the installed snipdraft package
+  --fallback flatpak use the Flatpak bundle on unsupported systems (requires flatpak)
   --version         print installer version
   --help            show this help
 EOF
@@ -44,6 +48,12 @@ while [ "$#" -gt 0 ]; do
         --uninstall)
             UNINSTALL=1
             shift
+            ;;
+        --fallback)
+            [ "$#" -ge 2 ] || die "--fallback requires a value"
+            [ "$2" = "flatpak" ] || die "unsupported fallback: $2 (only flatpak is supported)"
+            FALLBACK=flatpak
+            shift 2
             ;;
         --help|-h)
             usage
@@ -84,27 +94,40 @@ esac
 DISTRO_ID=$(os_value ID)
 DISTRO_LIKE=$(os_value ID_LIKE)
 DISTRO_NAME=$(os_value PRETTY_NAME)
-case "$DISTRO_ID $DISTRO_LIKE" in
-    *debian*|*ubuntu*|*linuxmint*)
-        PACKAGE_FAMILY=debian
-        PACKAGE_SUFFIX="_${ARCH}.deb"
-        ;;
-    *fedora*|*rhel*|*centos*)
-        PACKAGE_FAMILY=dnf
-        PACKAGE_SUFFIX="-fedora-${RPM_ARCH}.rpm"
-        ;;
-    *opensuse*|*suse*|*leap*|*tumbleweed*)
-        PACKAGE_FAMILY=zypper
-        PACKAGE_SUFFIX="-opensuse-${RPM_ARCH}.rpm"
-        ;;
-    *arch*|*manjaro*)
-        PACKAGE_FAMILY=pacman
-        PACKAGE_SUFFIX="-${RPM_ARCH}.pkg.tar.zst"
-        ;;
-    *)
-        die "unsupported distribution '${DISTRO_ID:-unknown}'; this installer supports Debian, Ubuntu, Linux Mint, Fedora, openSUSE, Arch, and Manjaro. Flatpak fallback is not implemented in this release."
-        ;;
-esac
+if [ "$FALLBACK" = "flatpak" ]; then
+    PACKAGE_FAMILY=flatpak
+    PACKAGE_SUFFIX="-${RPM_ARCH}.flatpak"
+else
+    case "$DISTRO_ID $DISTRO_LIKE" in
+        *debian*|*ubuntu*|*linuxmint*)
+            PACKAGE_FAMILY=debian
+            PACKAGE_SUFFIX="_${ARCH}.deb"
+            ;;
+        *fedora*|*rhel*|*centos*)
+            PACKAGE_FAMILY=dnf
+            PACKAGE_SUFFIX="-fedora-${RPM_ARCH}.rpm"
+            ;;
+        *opensuse*|*suse*|*leap*|*tumbleweed*)
+            PACKAGE_FAMILY=zypper
+            PACKAGE_SUFFIX="-opensuse-${RPM_ARCH}.rpm"
+            ;;
+        *arch*|*manjaro*)
+            PACKAGE_FAMILY=pacman
+            PACKAGE_SUFFIX="-${RPM_ARCH}.pkg.tar.zst"
+            ;;
+        *)
+            case "$0" in
+                sh|-sh|bash|-bash) fallback_cmd="sh install.sh" ;;
+                *) fallback_cmd="sh $0" ;;
+            esac
+            if [ -n "$RELEASE" ]; then
+                fallback_cmd="$fallback_cmd --release $RELEASE"
+            fi
+            fallback_cmd="$fallback_cmd --fallback flatpak"
+            die "unsupported distribution '${DISTRO_ID:-unknown}'; this installer supports Debian, Ubuntu, Linux Mint, Fedora, openSUSE, Arch, and Manjaro. For other systems install flatpak and run: $fallback_cmd"
+            ;;
+    esac
+fi
 
 install_package() {
     case "$PACKAGE_FAMILY" in
@@ -112,6 +135,7 @@ install_package() {
         dnf) "$SUDO_CMD" dnf install -y "$1" ;;
         zypper) "$SUDO_CMD" zypper --non-interactive install "$1" ;;
         pacman) "$SUDO_CMD" pacman -U --noconfirm "$1" ;;
+        flatpak) flatpak install --user --noninteractive "$1" ;;
     esac
 }
 
@@ -121,6 +145,7 @@ remove_package() {
         dnf) "$SUDO_CMD" dnf remove -y snipdraft ;;
         zypper) "$SUDO_CMD" zypper --non-interactive remove snipdraft ;;
         pacman) "$SUDO_CMD" pacman -R --noconfirm snipdraft ;;
+        flatpak) flatpak uninstall --user --noninteractive io.github.kristianism.Snipdraft ;;
     esac
 }
 
@@ -130,6 +155,7 @@ remove_plan() {
         dnf) printf '%s dnf remove -y snipdraft\n' "$SUDO_CMD" ;;
         zypper) printf '%s zypper --non-interactive remove snipdraft\n' "$SUDO_CMD" ;;
         pacman) printf '%s pacman -R --noconfirm snipdraft\n' "$SUDO_CMD" ;;
+        flatpak) printf 'flatpak uninstall --user --noninteractive io.github.kristianism.Snipdraft\n' ;;
     esac
 }
 
@@ -165,12 +191,21 @@ if [ "$DRY_RUN" -eq 1 ]; then
                 printf 'Package: Arch package selected from %s/SHA256SUMS\n' "$RELEASE_URL"
                 printf 'Command: %s pacman -U --noconfirm <verified .pkg.tar.zst>\n' "$SUDO_CMD"
                 ;;
+            flatpak)
+                printf 'Package: Flatpak bundle selected from %s/SHA256SUMS\n' "$RELEASE_URL"
+                printf 'Command: flatpak install --user --noninteractive <verified .flatpak>\n'
+                ;;
         esac
     fi
     exit 0
 fi
 
-command -v "$SUDO_CMD" >/dev/null 2>&1 || die "sudo is required to install packages"
+if [ "$PACKAGE_FAMILY" = "flatpak" ]; then
+    command -v flatpak >/dev/null 2>&1 ||
+        die "flatpak is required for --fallback flatpak; install flatpak first"
+else
+    command -v "$SUDO_CMD" >/dev/null 2>&1 || die "sudo is required to install packages"
+fi
 
 if [ "$UNINSTALL" -eq 1 ]; then
     remove_package
@@ -193,6 +228,9 @@ for name in $(awk -v suffix="$PACKAGE_SUFFIX" 'NF >= 2 && $2 ~ suffix "$" {
     sub(/^\.\//, "", name)
     print name
 }' "$TMP_DIR/SHA256SUMS"); do
+    case "$name" in
+        ""|*/*|*..*|.*) die "invalid package name in SHA256SUMS: $name" ;;
+    esac
     [ -z "$PACKAGE_NAME" ] || die "multiple packages matched $PACKAGE_SUFFIX"
     PACKAGE_NAME=$name
 done
