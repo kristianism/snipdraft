@@ -1,3 +1,5 @@
+//! Tesseract TSV row parsing into grouped OCR lines.
+
 use std::collections::HashMap;
 
 use crate::model::geometry::IntRect;
@@ -11,6 +13,12 @@ struct LineKey {
     line: i32,
 }
 
+/// Parses Tesseract level-5 TSV rows into lines with union bounds and mean confidence.
+///
+/// # Errors
+///
+/// Returns [`OcrError::Parse`] when headers/columns are missing, a row has an
+/// invalid number, confidence, or bounds, or line aggregation overflows `i32`.
 pub fn parse_tsv(input: &str) -> Result<Vec<OcrLine>, OcrError> {
     let mut reader = csv::ReaderBuilder::new()
         .delimiter(b'\t')

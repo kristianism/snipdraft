@@ -1,3 +1,5 @@
+//! Local Tesseract process invocation and TSV decoding.
+
 use std::ffi::OsString;
 use std::process::Stdio;
 use std::time::Duration;
@@ -7,8 +9,10 @@ use tokio::io::AsyncWriteExt;
 use crate::ocr::tsv::parse_tsv;
 use crate::ocr::{OcrError, OcrLine};
 
+/// Fixed arguments passed to Tesseract for stdin-to-stdout TSV output.
 pub const TESSERACT_ARGS: [&str; 7] = ["stdin", "stdout", "-l", "eng", "--psm", "11", "tsv"];
 
+/// Local Tesseract executable configuration with a request timeout.
 #[derive(Debug, Clone)]
 pub struct Tesseract {
     program: OsString,
@@ -25,10 +29,12 @@ impl Default for Tesseract {
 }
 
 impl Tesseract {
+    /// Creates a Tesseract runner using `tesseract` on `PATH` and a 30-second timeout.
     pub fn new() -> Self {
         Self::default()
     }
 
+    /// Creates a Tesseract runner with an explicit executable and timeout.
     pub fn with_program(program: impl Into<OsString>, timeout: Duration) -> Self {
         Self {
             program: program.into(),
@@ -36,6 +42,14 @@ impl Tesseract {
         }
     }
 
+    /// Runs local Tesseract on PNG bytes and parses recognized OCR lines.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OcrError::NotInstalled`] when the binary is missing,
+    /// [`OcrError::Timeout`] when the child exceeds the configured timeout,
+    /// [`OcrError::Process`] on a non-zero exit, [`OcrError::EmptyOutput`] when
+    /// stdout is empty, or [`OcrError::Parse`] for invalid UTF-8/TSV.
     pub async fn recognize_png(&self, png: Vec<u8>) -> Result<Vec<OcrLine>, OcrError> {
         let mut command = tokio::process::Command::new(&self.program);
         command

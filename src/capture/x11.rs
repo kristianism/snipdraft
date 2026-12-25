@@ -1,8 +1,18 @@
+//! X11 root-window capture and BGRX-to-Cairo pixel conversion.
+
 use x11rb::connection::Connection;
 use x11rb::protocol::xproto::{ConnectionExt, ImageFormat};
 
 use crate::capture::CaptureError;
 
+/// Converts an X11 BGRX pixel buffer into Cairo-compatible ARGB32 bytes.
+///
+/// # Errors
+///
+/// Returns [`CaptureError::InvalidDimensions`] for zero or overflowing
+/// dimensions, [`CaptureError::UnsupportedFormat`] for unsupported depth or
+/// bits per pixel, and [`CaptureError::Image`] for a truncated source buffer or
+/// Cairo stride failure.
 pub fn convert_bgrx_to_argb(
     data: &[u8],
     width: u32,
@@ -57,6 +67,13 @@ pub fn convert_bgrx_to_argb(
     Ok(output)
 }
 
+/// Captures the full X11 root window as an opaque ARGB32 Cairo surface.
+///
+/// # Errors
+///
+/// Returns a [`CaptureError::X11`] error if the X11 connection or image request
+/// fails, or another [`CaptureError`] if the pixel format or dimensions are
+/// invalid.
 pub fn capture_root() -> Result<cairo::ImageSurface, CaptureError> {
     let (connection, screen_number) =
         x11rb::connect(None).map_err(|error| CaptureError::X11(error.to_string()))?;

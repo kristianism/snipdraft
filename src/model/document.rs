@@ -1,3 +1,5 @@
+//! Non-destructive captured document model with annotation history.
+
 use std::path::{Path, PathBuf};
 
 use cairo::ImageSurface;
@@ -24,6 +26,7 @@ impl std::fmt::Debug for Document {
     }
 }
 
+/// Captured image, its original file path, and undoable annotation history.
 pub struct Document {
     surface: ImageSurface,
     original_path: PathBuf,
@@ -34,6 +37,7 @@ pub struct Document {
 }
 
 impl Document {
+    /// Creates an empty document over a captured surface and its saved path.
     pub fn new(surface: ImageSurface, original_path: PathBuf) -> Self {
         Self {
             surface,
@@ -45,18 +49,22 @@ impl Document {
         }
     }
 
+    /// Returns the captured image surface.
     pub fn surface(&self) -> &ImageSurface {
         &self.surface
     }
 
+    /// Returns the path where the original capture was saved.
     pub fn original_path(&self) -> &Path {
         &self.original_path
     }
 
+    /// Returns the committed annotation list in drawing order.
     pub fn annotations(&self) -> &[Annotation] {
         &self.annotations
     }
 
+    /// Commits a validated annotation and records one undo entry.
     pub fn add_annotation(&mut self, annotation: Annotation) {
         self.history.push(HistoryEntry {
             annotations: self.annotations.clone(),
@@ -66,6 +74,7 @@ impl Document {
         self.revision += 1;
     }
 
+    /// Clears all annotations as one undoable action, if any are present.
     pub fn clear_annotations(&mut self) -> bool {
         if self.annotations.is_empty() {
             return false;
@@ -79,6 +88,7 @@ impl Document {
         true
     }
 
+    /// Restores the previous annotation state; returns false when history is empty.
     pub fn undo(&mut self) -> bool {
         let Some(entry) = self.history.pop() else {
             return false;
@@ -88,14 +98,17 @@ impl Document {
         true
     }
 
+    /// Returns whether another undo entry is available.
     pub fn can_undo(&self) -> bool {
         !self.history.is_empty()
     }
 
+    /// Marks the current revision as saved.
     pub fn mark_saved(&mut self) {
         self.saved_revision = self.revision;
     }
 
+    /// Returns whether annotations changed since the last save.
     pub fn is_dirty(&self) -> bool {
         self.revision != self.saved_revision
     }

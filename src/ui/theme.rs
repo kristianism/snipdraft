@@ -1,4 +1,4 @@
-pub const CSS: &str = include_str!("../../assets/snipdraft.css");
+const CSS: &str = include_str!("../../assets/snipdraft.css");
 
 pub fn install(display: &gtk4::gdk::Display) {
     if let Some(settings) = gtk4::Settings::default() {

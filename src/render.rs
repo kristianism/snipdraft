@@ -1,14 +1,20 @@
+//! Non-destructive Cairo rendering and region cropping for screenshots.
+
 use thiserror::Error;
 
 use crate::model::annotation::{Annotation, AnnotationKind, arrow_head_points};
 use crate::model::geometry::{GeometryError, IntRect};
 
+/// Failure while cropping, rendering annotations, or encoding PNG output.
 #[derive(Debug, Error)]
 pub enum RenderError {
+    /// The crop rectangle or geometry was invalid.
     #[error("{0}")]
     Geometry(#[from] GeometryError),
+    /// A Cairo drawing operation failed.
     #[error("Cairo operation failed: {0}")]
     Cairo(#[source] cairo::Error),
+    /// PNG encoding to a writer failed.
     #[error("PNG encoding failed: {0}")]
     Encode(#[source] cairo::IoError),
 }
@@ -19,6 +25,12 @@ impl From<cairo::Error> for RenderError {
     }
 }
 
+/// Crops an exact rectangle from a source image surface into a new surface.
+///
+/// # Errors
+///
+/// Returns [`RenderError::Geometry`] when the rectangle is outside the source
+/// image, or [`RenderError::Cairo`] when Cairo surface/context operations fail.
 pub fn crop_surface(
     src: &cairo::ImageSurface,
     rect: IntRect,
@@ -35,6 +47,12 @@ pub fn crop_surface(
     Ok(out)
 }
 
+/// Renders a copy of the original image with all annotations drawn on top.
+///
+/// # Errors
+///
+/// Returns [`RenderError::Cairo`] when Cairo surface creation, painting, or
+/// annotation drawing fails.
 pub fn render_document(
     original: &cairo::ImageSurface,
     annotations: &[Annotation],
@@ -52,7 +70,7 @@ pub fn render_document(
     Ok(out)
 }
 
-pub fn draw_annotations(
+pub(crate) fn draw_annotations(
     cr: &cairo::Context,
     annotations: &[Annotation],
 ) -> Result<(), RenderError> {
