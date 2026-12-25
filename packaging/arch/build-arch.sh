@@ -5,7 +5,9 @@ set -eu
 : "${VERSION:?VERSION is required}"
 : "${SOURCE_SHA256:?SOURCE_SHA256 is required}"
 
-pacman -Syu --noconfirm --needed base-devel gtk4 cairo tesseract tesseract-data-eng pkgconf
+pacman -Syu --noconfirm --needed base-devel rust gtk4 cairo tesseract tesseract-data-eng pkgconf
+rustc --version
+cargo --version
 id builder >/dev/null 2>&1 || useradd -m builder
 
 BUILD_ROOT="/tmp/snipdraft-build"
