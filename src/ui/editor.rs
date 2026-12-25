@@ -22,6 +22,7 @@ fn save_document(controller: &EditorController, status_label: &gtk4::Label) -> b
 }
 
 fn read_text(controller: &EditorController, panel: OcrPanel, status_label: gtk4::Label) {
+    let generation = controller.begin_ocr_request();
     panel.show_loading();
     let png = match controller.flatten_png() {
         Ok(png) => png,
@@ -32,21 +33,25 @@ fn read_text(controller: &EditorController, panel: OcrPanel, status_label: gtk4:
         }
     };
     let (sender, receiver) =
-        async_channel::unbounded::<Result<Vec<crate::ocr::OcrLine>, crate::ocr::OcrError>>();
-    crate::runtime::spawn(async move {
+        async_channel::unbounded::<(u64, Result<Vec<crate::ocr::OcrLine>, crate::ocr::OcrError>)>();
+    let task = crate::runtime::spawn(async move {
         let result = crate::ocr::tesseract::Tesseract::new()
             .recognize_png(png)
             .await;
-        let _ = sender.send(result).await;
+        let _ = sender.send((generation, result)).await;
     });
+    controller.set_ocr_task(task);
     let weak_controller = controller.downgrade();
     let panel_for_result = panel;
     let status_for_result = status_label;
     gtk4::glib::spawn_future_local(async move {
-        let Ok(result) = receiver.recv().await else {
+        let Ok((result_generation, result)) = receiver.recv().await else {
             return;
         };
-        if weak_controller.upgrade().is_none() {
+        let Some(controller) = weak_controller.upgrade() else {
+            return;
+        };
+        if !controller.is_current_ocr_request(result_generation) {
             return;
         }
         match result {
