@@ -1,0 +1,172 @@
+#!/bin/sh
+# Deterministic installer tests using PATH fakes. No root or network required.
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
+INSTALL="$ROOT/scripts/install.sh"
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/snipdraft-installer-test.XXXXXX")
+trap 'rm -rf "$TMP"' EXIT HUP INT TERM
+FAKES="$TMP/bin"
+mkdir -p "$FAKES"
+LOG="$TMP/commands.log"
+OS_DEBIAN="$TMP/debian-release"
+OS_FEDORA="$TMP/fedora-release"
+DEB="$TMP/fixture.deb"
+MANIFEST_GOOD="$TMP/SHA256SUMS.good"
+MANIFEST_BAD="$TMP/SHA256SUMS.bad"
+
+printf 'ID=linuxmint\nID_LIKE="ubuntu debian"\nPRETTY_NAME="Linux Mint 22"\n' > "$OS_DEBIAN"
+printf 'ID=fedora\nPRETTY_NAME="Fedora Test"\n' > "$OS_FEDORA"
+printf 'fixture package bytes\n' > "$DEB"
+HASH=$(sha256sum "$DEB" | awk '{print $1}')
+printf '%s  ./snipdraft_0.1.0-1_amd64.deb\n%s  ./snipdraft_0.1.0-1_arm64.deb\n' "$HASH" "$HASH" > "$MANIFEST_GOOD"
+printf '0000  ./snipdraft_0.1.0-1_amd64.deb\n' > "$MANIFEST_BAD"
+
+cat > "$FAKES/id" <<'EOF'
+#!/bin/sh
+if [ "$1" = "-u" ]; then
+    printf '%s\n' "${FAKE_UID:-1000}"
+else
+    /usr/bin/id "$@"
+fi
+EOF
+cat > "$FAKES/uname" <<'EOF'
+#!/bin/sh
+printf '%s\n' "${FAKE_ARCH:-x86_64}"
+EOF
+cat > "$FAKES/sudo" <<'EOF'
+#!/bin/sh
+printf 'sudo %s\n' "$*" >> "$FAKE_LOG"
+EOF
+cat > "$FAKES/apt-get" <<'EOF'
+#!/bin/sh
+printf 'apt-get %s\n' "$*" >> "$FAKE_LOG"
+EOF
+cat > "$FAKES/curl" <<'EOF'
+#!/bin/sh
+printf 'curl %s\n' "$*" >> "$FAKE_LOG"
+output=""
+url=""
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        -o)
+            output=$2
+            shift 2
+            ;;
+        -*)
+            shift
+            ;;
+        *)
+            url=$1
+            shift
+            ;;
+    esac
+done
+case "$url" in
+    */SHA256SUMS)
+        cp "$FAKE_MANIFEST" "$output"
+        ;;
+    *.deb)
+        cp "$FAKE_DEB" "$output"
+        ;;
+    *)
+        exit 22
+        ;;
+esac
+EOF
+chmod +x "$FAKES"/*
+
+run_install() {
+    PATH="$FAKES:$PATH" \
+    FAKE_LOG="$LOG" \
+    FAKE_MANIFEST="${FAKE_MANIFEST:-$MANIFEST_GOOD}" \
+    FAKE_DEB="$DEB" \
+    SNIPDRAFT_OS_RELEASE="${SNIPDRAFT_OS_RELEASE:-$OS_DEBIAN}" \
+    "$@"
+}
+
+pass=0
+fail=0
+check() {
+    if "$@"; then
+        pass=$((pass + 1))
+        printf 'ok %s\n' "$*"
+    else
+        fail=$((fail + 1))
+        printf 'not ok %s\n' "$*" >&2
+    fi
+}
+expect_fail() {
+    if "$@"; then
+        return 1
+    fi
+    return 0
+}
+
+# 1. Successful amd64 install with checksum verification.
+: > "$LOG"
+expect_ok=0
+if run_install sh "$INSTALL" --release v0.1.0 >/dev/null 2>&1; then expect_ok=1; fi
+check test "$expect_ok" -eq 1
+check grep -q "download/v0.1.0/SHA256SUMS" "$LOG"
+check grep -q "sudo apt-get install -y .*snipdraft_0.1.0-1_amd64.deb" "$LOG"
+
+# 2. arm64 selects the arm64 artifact.
+: > "$LOG"
+expect_ok=0
+if FAKE_ARCH=aarch64 PATH="$FAKES:$PATH" SNIPDRAFT_OS_RELEASE="$OS_DEBIAN" \
+    FAKE_LOG="$LOG" FAKE_DEB="$DEB" FAKE_MANIFEST="$MANIFEST_GOOD" \
+    sh "$INSTALL" --release v0.1.0 >/dev/null 2>&1; then expect_ok=1; fi
+check test "$expect_ok" -eq 1
+check grep -q "snipdraft_0.1.0-1_arm64.deb" "$LOG"
+
+# 3. Bad checksum aborts before install.
+: > "$LOG"
+check expect_fail env FAKE_MANIFEST="$MANIFEST_BAD" PATH="$FAKES:$PATH" \
+    SNIPDRAFT_OS_RELEASE="$OS_DEBIAN" FAKE_LOG="$LOG" FAKE_DEB="$DEB" \
+    sh "$INSTALL" --release v0.1.0
+if grep -q "apt-get install" "$LOG"; then check false; else check true; fi
+
+# 4. Unsupported distribution fails closed with Flatpak guidance.
+: > "$LOG"
+check expect_fail env PATH="$FAKES:$PATH" SNIPDRAFT_OS_RELEASE="$OS_FEDORA" \
+    FAKE_LOG="$LOG" FAKE_DEB="$DEB" FAKE_MANIFEST="$MANIFEST_GOOD" \
+    sh "$INSTALL" --release v0.1.0
+if grep -q "curl " "$LOG"; then check false; else check true; fi
+
+# 5. Dry-run performs no network or install actions.
+: > "$LOG"
+DRY=$(PATH="$FAKES:$PATH" SNIPDRAFT_OS_RELEASE="$OS_DEBIAN" FAKE_LOG="$LOG" \
+    FAKE_DEB="$DEB" FAKE_MANIFEST="$MANIFEST_GOOD" \
+    sh "$INSTALL" --release v0.1.0 --dry-run)
+check test -z "$(cat "$LOG")"
+if printf '%s\n' "$DRY" | grep -q "Package:" && printf '%s\n' "$DRY" | grep -q "apt-get install"; then
+    check true
+else
+    check false
+fi
+
+# 6. Uninstall uses apt-get remove without downloading.
+: > "$LOG"
+expect_ok=0
+if run_install sh "$INSTALL" --uninstall >/dev/null 2>&1; then expect_ok=1; fi
+check test "$expect_ok" -eq 1
+check grep -q "sudo apt-get remove -y snipdraft" "$LOG"
+if grep -q "curl " "$LOG"; then check false; else check true; fi
+
+# 7. Root refusal prevents all actions.
+: > "$LOG"
+check expect_fail env FAKE_UID=0 PATH="$FAKES:$PATH" SNIPDRAFT_OS_RELEASE="$OS_DEBIAN" \
+    FAKE_LOG="$LOG" FAKE_DEB="$DEB" FAKE_MANIFEST="$MANIFEST_GOOD" \
+    sh "$INSTALL" --release v0.1.0
+check test -z "$(cat "$LOG")"
+
+# 8. Missing sudo is rejected before downloads.
+: > "$LOG"
+check expect_fail env SNIPDRAFT_SUDO=nonexistent-sudo PATH="$FAKES:$PATH" \
+    SNIPDRAFT_OS_RELEASE="$OS_DEBIAN" FAKE_LOG="$LOG" FAKE_DEB="$DEB" \
+    FAKE_MANIFEST="$MANIFEST_GOOD" sh "$INSTALL" --release v0.1.0
+check test -z "$(cat "$LOG")"
+
+printf '%s passed, %s failed\n' "$pass" "$fail"
+[ "$fail" -eq 0 ]

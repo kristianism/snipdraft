@@ -57,6 +57,18 @@ command -v snipdraft
 
 `PREFIX` and `DESTDIR` can be overridden for packaging or user-local staging. Alternatively, `cargo deb` produces a `.deb` that installs the same files under `/usr`.
 
+### CLI installer
+
+Once release artifacts are published, the POSIX installer selects the matching Debian-family package, verifies its SHA-256 checksum, and installs through `apt-get`:
+
+```bash
+curl -fsSL https://github.com/kristianism/snipdraft/releases/latest/download/install.sh | sh
+sh scripts/install.sh --release v0.1.0 --dry-run
+sh scripts/install.sh --uninstall
+```
+
+It refuses to run as root, supports only Debian-family distributions in this slice (Fedora, openSUSE, Arch, and Flatpak follow in slices 10 through 12), and can be tested without root or network via `sh scripts/tests/install_test.sh`.
+
 ## Usage
 
 ```bash
