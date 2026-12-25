@@ -1,8 +1,8 @@
 # Snipdraft 0.1.0 release handoff
 
-Status: verification in progress, not released. No GitHub Release, tag, Flathub submission, or package repository publication has been performed. Publication requires Kristian's separate approval.
+Status: package workflow run `51746138075` on commit `55e5137` passed all jobs (checks, installer tests, Debian amd64/arm64, Fedora/openSUSE RPM, Arch, Flatpak x86_64/aarch64, and every smoke job); local Debian 13 arm64 installer and Debian 12 Flatpak-only checks passed. No GitHub Release, tag, Flathub submission, or package repository publication has been performed. Publication requires Kristian's separate approval.
 
-This document tracks the SD-11 install matrix, SD-09 metadata checks, SD-06 privacy evidence, skipped checks, and the approval gates for the first release. The exact artifact checksum manifest for the final `workflow_dispatch` run is collected in the engineering handoff record and in the workflow `SHA256SUMS` artifacts; it is intentionally not embedded here because committing it would change the source tarball checksums of the RPM and Arch artifacts.
+This document tracks the SD-11 install matrix, SD-09 metadata checks, SD-06 privacy evidence, skipped checks, and the approval gates for the first release. The checksum manifest below is the collected artifact manifest from the green package workflow run; it is recorded for handoff only and does not publish anything.
 
 ## Release artifacts
 
@@ -24,6 +24,23 @@ sha256sum ./*.deb ./*.rpm ./*.pkg.tar.zst ./*.flatpak > SHA256SUMS
 ```
 
 The Flatpak build jobs also record `runtime.txt`, `sdk.txt`, and `rust-extension.txt` with the pinned GNOME 51 runtime, GNOME 51 SDK (freedesktop 26.08 base), and `rust-stable` 26.08 / Rust 1.100.1 extension versions.
+
+## Release checksum manifest
+
+Collected for package workflow run [`51746138075`](https://github.com/kristianism/snipdraft/actions/runs/51746138075) at commit `55e5137` (green across all jobs). Artifact files are SHA-256 checksums of the exact workflow artifacts:
+
+```text
+9ec8a394b412d09d2ec367b3e05399b121d4a94831c388d4a9db2112d79df3b0  install.sh
+1122369b452485c6b6bf8318cc16a43b158f63bba284f06b672d9c1ca01d41dd  snipdraft_0.1.0-1_amd64.deb
+a4cef6f2762b719d9fe966a7c8781af43cdfd0d0000832a80c37a7fc41ed1fd3  snipdraft_0.1.0-1_arm64.deb
+11be87e5620e45002a38a6b4eeb8e25731a9e774acd9a47ea04c8411d400c7c3  snipdraft-0.1.0-1-x86_64.pkg.tar.zst
+c871c70ac7adce47291999510bd3bd1c3d39e2cf75d9c7a6eb4f7e1a7e5f6ba0  snipdraft-0.1.0-aarch64.flatpak
+d34e80b744f5c86d31d9824a0ae2903a4281233b62829d63c0defd6ad4e50ef9  snipdraft-0.1.0-fedora-x86_64.rpm
+644cb7b8496daec26d19c968ae2ff0f5b03e6aa11293402c233689dd1695a518  snipdraft-0.1.0-opensuse-x86_64.rpm
+8b51046b05184fb94526794a9e805d370ef932467012650a09787f03dbb0d481  snipdraft-0.1.0-x86_64.flatpak
+```
+
+Before publication, re-run the package workflow on the approved release commit, place `install.sh` and all packages in one directory, regenerate `SHA256SUMS` with `sha256sum * > SHA256SUMS`, and verify with `sha256sum -c SHA256SUMS`.
 
 ## Gates
 
