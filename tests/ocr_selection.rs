@@ -93,3 +93,20 @@ fn select_all_and_clear_cover_the_whole_result() {
     assert_eq!(selection.selected_count(), 0);
     assert!(!selection.toggle(99));
 }
+
+#[test]
+fn extreme_line_bounds_hit_test_without_overflow() {
+    let selection = TextSelection::new(vec![line(
+        0,
+        "edge",
+        IntRect::new(i32::MAX - 5, i32::MAX - 5, 100, 100).unwrap(),
+    )]);
+    assert_eq!(
+        selection.line_at(Point {
+            x: f64::from(i32::MAX) - 1.0,
+            y: f64::from(i32::MAX) - 1.0,
+        }),
+        Some(0)
+    );
+    assert_eq!(selection.line_at(Point { x: 1.0, y: 1.0 }), None);
+}

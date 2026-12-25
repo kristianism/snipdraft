@@ -31,6 +31,8 @@ install: build
 		command -v desktop-file-validate >/dev/null 2>&1 && desktop-file-validate $(PREFIX)/share/applications/io.github.kristianism.Snipdraft.desktop; \
 		command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q $(PREFIX)/share/applications || true; \
 		command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t $(PREFIX)/share/icons/hicolor || true; \
+		sh scripts/refresh-cinnamon-menu.sh || true; \
+		echo "Install complete. If Snipdraft is not in the menu, run 'sh scripts/refresh-cinnamon-menu.sh' or restart Cinnamon."; \
 	fi
 
 uninstall:
@@ -44,4 +46,5 @@ uninstall:
 	if [ -z "$(DESTDIR)" ]; then \
 		command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q $(PREFIX)/share/applications || true; \
 		command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t $(PREFIX)/share/icons/hicolor || true; \
+		sh scripts/refresh-cinnamon-menu.sh || true; \
 	fi

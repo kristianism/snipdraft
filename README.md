@@ -36,10 +36,23 @@ make
 sudo make install
 ```
 
-That installs under `/usr/local` and refreshes desktop/icon caches when the tools are available. `Snipdraft` then appears in the applications menu, and `snipdraft` is on `PATH`. Remove it with:
+That installs under `/usr/local`, refreshes desktop/icon caches when the tools are available, and tries to reload Cinnamon's application menu applet for the invoking desktop user. `Snipdraft` then appears in the applications menu, and `snipdraft` is on `PATH`. Remove it with:
 
 ```bash
 sudo make uninstall
+```
+
+Cinnamon caches desktop entries in its menu applet and does not always notice a new install immediately. If `Snipdraft` is missing after install, refresh it without changing settings:
+
+```bash
+sh scripts/refresh-cinnamon-menu.sh
+```
+
+If that does not update the menu, restart Cinnamon from Troubleshoot -> Restart Cinnamon or log out and back in. Confirm the installed entry and binary:
+
+```bash
+grep -n '^Exec=' /usr/local/share/applications/io.github.kristianism.Snipdraft.desktop
+command -v snipdraft
 ```
 
 `PREFIX` and `DESTDIR` can be overridden for packaging or user-local staging. Alternatively, `cargo deb` produces a `.deb` that installs the same files under `/usr`.

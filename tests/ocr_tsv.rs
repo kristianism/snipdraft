@@ -69,3 +69,11 @@ fn missing_column_is_an_error() {
         Err(OcrError::Parse(_))
     ));
 }
+
+#[test]
+fn overflowed_line_bounds_return_parse_error() {
+    let input = "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n\
+5\t1\t1\t1\t1\t1\t-10\t1\t20\t5\t90\tleft\n\
+5\t1\t1\t1\t1\t2\t2147483640\t1\t10\t5\t90\tright\n";
+    assert!(matches!(parse_tsv(input), Err(OcrError::Parse(_))));
+}
