@@ -97,8 +97,12 @@ case "$DISTRO_ID $DISTRO_LIKE" in
         PACKAGE_FAMILY=zypper
         PACKAGE_SUFFIX="-opensuse-${RPM_ARCH}.rpm"
         ;;
+    *arch*|*manjaro*)
+        PACKAGE_FAMILY=pacman
+        PACKAGE_SUFFIX="-${RPM_ARCH}.pkg.tar.zst"
+        ;;
     *)
-        die "unsupported distribution '${DISTRO_ID:-unknown}'; this installer supports Debian, Ubuntu, Linux Mint, Fedora, and openSUSE. Flatpak fallback is not implemented in this release."
+        die "unsupported distribution '${DISTRO_ID:-unknown}'; this installer supports Debian, Ubuntu, Linux Mint, Fedora, openSUSE, Arch, and Manjaro. Flatpak fallback is not implemented in this release."
         ;;
 esac
 
@@ -107,6 +111,7 @@ install_package() {
         debian) "$SUDO_CMD" apt-get install -y "$1" ;;
         dnf) "$SUDO_CMD" dnf install -y "$1" ;;
         zypper) "$SUDO_CMD" zypper --non-interactive install "$1" ;;
+        pacman) "$SUDO_CMD" pacman -U --noconfirm "$1" ;;
     esac
 }
 
@@ -115,6 +120,7 @@ remove_package() {
         debian) "$SUDO_CMD" apt-get remove -y snipdraft ;;
         dnf) "$SUDO_CMD" dnf remove -y snipdraft ;;
         zypper) "$SUDO_CMD" zypper --non-interactive remove snipdraft ;;
+        pacman) "$SUDO_CMD" pacman -R --noconfirm snipdraft ;;
     esac
 }
 
@@ -123,6 +129,7 @@ remove_plan() {
         debian) printf '%s apt-get remove -y snipdraft\n' "$SUDO_CMD" ;;
         dnf) printf '%s dnf remove -y snipdraft\n' "$SUDO_CMD" ;;
         zypper) printf '%s zypper --non-interactive remove snipdraft\n' "$SUDO_CMD" ;;
+        pacman) printf '%s pacman -R --noconfirm snipdraft\n' "$SUDO_CMD" ;;
     esac
 }
 
@@ -153,6 +160,10 @@ if [ "$DRY_RUN" -eq 1 ]; then
             zypper)
                 printf 'Package: openSUSE RPM selected from %s/SHA256SUMS\n' "$RELEASE_URL"
                 printf 'Command: %s zypper --non-interactive install <verified .rpm>\n' "$SUDO_CMD"
+                ;;
+            pacman)
+                printf 'Package: Arch package selected from %s/SHA256SUMS\n' "$RELEASE_URL"
+                printf 'Command: %s pacman -U --noconfirm <verified .pkg.tar.zst>\n' "$SUDO_CMD"
                 ;;
         esac
     fi

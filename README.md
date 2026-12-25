@@ -67,7 +67,7 @@ sh scripts/install.sh --release v0.1.0 --dry-run
 sh scripts/install.sh --uninstall
 ```
 
-It refuses to run as root, supports Debian-family distributions, Fedora, and openSUSE in this slice (Arch and Flatpak follow in slices 11 and 12), and can be tested without root or network via `sh scripts/tests/install_test.sh`.
+It refuses to run as root, supports Debian-family distributions, Fedora, openSUSE, Arch, and Manjaro (Flatpak fallback follows in slice 12), and can be tested without root or network via `sh scripts/tests/install_test.sh`.
 
 ## Usage
 
@@ -121,6 +121,8 @@ dpkg-deb --contents target/debian/snipdraft_*.deb
 The `.deb` installs `/usr/bin/snipdraft`, the desktop entry, AppStream metadata, the SVG icon, license/copyright files, and the action icons. Runtime dependencies include `tesseract-ocr` and `tesseract-ocr-eng`.
 
 RPM packaging lives in `packaging/rpm/snipdraft.spec` and `packaging/rpm/build-rpm.sh`; the package workflow builds for Fedora 45 and openSUSE Leap 16.0 and smoke-installs each RPM in a clean container. The installer selects the target-specific RPM by suffix (`-fedora-<arch>.rpm` or `-opensuse-<arch>.rpm`).
+
+Arch packaging lives in `packaging/arch/PKGBUILD` and `packaging/arch/build-arch.sh`; the workflow builds an x86_64 `snipdraft-<version>-<release>-x86_64.pkg.tar.zst` as a non-root `builder` in `archlinux:latest`, pins the source tarball SHA-256 through `SNIPDRAFT_SOURCE_SHA256`, and smoke-installs it in a clean Arch container.
 
 Validate desktop metadata with:
 

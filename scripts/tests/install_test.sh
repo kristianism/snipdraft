@@ -13,6 +13,7 @@ OS_DEBIAN="$TMP/debian-release"
 OS_FEDORA="$TMP/fedora-release"
 OS_OPENSUSE="$TMP/opensuse-release"
 OS_ALPINE="$TMP/alpine-release"
+OS_ARCH="$TMP/arch-release"
 DEB="$TMP/fixture.deb"
 MANIFEST_GOOD="$TMP/SHA256SUMS.good"
 MANIFEST_BAD="$TMP/SHA256SUMS.bad"
@@ -21,9 +22,10 @@ printf 'ID=linuxmint\nID_LIKE="ubuntu debian"\nPRETTY_NAME="Linux Mint 22"\n' > 
 printf 'ID=fedora\nPRETTY_NAME="Fedora Test"\n' > "$OS_FEDORA"
 printf 'ID="opensuse-leap"\nID_LIKE="suse opensuse"\nPRETTY_NAME="openSUSE Leap Test"\n' > "$OS_OPENSUSE"
 printf 'ID=alpine\nPRETTY_NAME="Alpine Test"\n' > "$OS_ALPINE"
+printf 'ID=arch\nPRETTY_NAME="Arch Test"\n' > "$OS_ARCH"
 printf 'fixture package bytes\n' > "$DEB"
 HASH=$(sha256sum "$DEB" | awk '{print $1}')
-printf '%s  ./snipdraft_0.1.0-1_amd64.deb\n%s  ./snipdraft_0.1.0-1_arm64.deb\n%s  ./snipdraft_0.1.0-fedora-x86_64.rpm\n%s  ./snipdraft_0.1.0-opensuse-x86_64.rpm\n' "$HASH" "$HASH" "$HASH" "$HASH" > "$MANIFEST_GOOD"
+printf '%s  ./snipdraft_0.1.0-1_amd64.deb\n%s  ./snipdraft_0.1.0-1_arm64.deb\n%s  ./snipdraft_0.1.0-fedora-x86_64.rpm\n%s  ./snipdraft_0.1.0-opensuse-x86_64.rpm\n%s  ./snipdraft-0.1.0-1-x86_64.pkg.tar.zst\n' "$HASH" "$HASH" "$HASH" "$HASH" "$HASH" > "$MANIFEST_GOOD"
 printf '0000  ./snipdraft_0.1.0-1_amd64.deb\n' > "$MANIFEST_BAD"
 
 cat > "$FAKES/id" <<'EOF'
@@ -54,6 +56,10 @@ cat > "$FAKES/zypper" <<'EOF'
 #!/bin/sh
 printf 'zypper %s\n' "$*" >> "$FAKE_LOG"
 EOF
+cat > "$FAKES/pacman" <<'EOF'
+#!/bin/sh
+printf 'pacman %s\n' "$*" >> "$FAKE_LOG"
+EOF
 cat > "$FAKES/curl" <<'EOF'
 #!/bin/sh
 printf 'curl %s\n' "$*" >> "$FAKE_LOG"
@@ -78,7 +84,7 @@ case "$url" in
     */SHA256SUMS)
         cp "$FAKE_MANIFEST" "$output"
         ;;
-    *.deb|*.rpm)
+    *.deb|*.rpm|*.pkg.tar.zst)
         cp "$FAKE_DEB" "$output"
         ;;
     *)
@@ -193,6 +199,13 @@ expect_ok=0
 if run_install env SNIPDRAFT_OS_RELEASE="$OS_OPENSUSE" sh "$INSTALL" --release v0.1.0 >/dev/null 2>&1; then expect_ok=1; fi
 check test "$expect_ok" -eq 1
 check grep -q "sudo zypper --non-interactive install .*snipdraft_0.1.0-opensuse-x86_64.rpm" "$LOG"
+
+# 11. Arch selects pacman and the Arch package.
+: > "$LOG"
+expect_ok=0
+if run_install env SNIPDRAFT_OS_RELEASE="$OS_ARCH" sh "$INSTALL" --release v0.1.0 >/dev/null 2>&1; then expect_ok=1; fi
+check test "$expect_ok" -eq 1
+check grep -q "sudo pacman -U --noconfirm .*snipdraft-0.1.0-1-x86_64.pkg.tar.zst" "$LOG"
 
 printf '%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

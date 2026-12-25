@@ -1,0 +1,51 @@
+pkgname=snipdraft
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Local-only native Linux screenshot capture, annotation, and OCR utility"
+arch=('x86_64')
+url="https://github.com/kristianism/snipdraft"
+license=('MIT')
+depends=('gtk4' 'cairo' 'tesseract' 'tesseract-data-eng')
+makedepends=('cargo' 'pkgconf')
+source=("snipdraft-${pkgver}.tar.gz")
+: "${SNIPDRAFT_SOURCE_SHA256:=SKIP}"
+sha256sums=("$SNIPDRAFT_SOURCE_SHA256")
+
+check() {
+    if command -v cargo-fmt >/dev/null 2>&1; then
+        cargo fmt --all -- --check
+    else
+        echo "cargo fmt unavailable in container; covered by the release checks job"
+    fi
+    if command -v cargo-clippy >/dev/null 2>&1; then
+        cargo clippy --all-targets --all-features --locked -- -D warnings
+    else
+        echo "cargo clippy unavailable in container; covered by the release checks job"
+    fi
+    cargo test --all-features --locked
+    cargo doc --no-deps --locked
+    if command -v cargo-audit >/dev/null 2>&1; then
+        cargo audit
+    else
+        echo "cargo audit unavailable in container; covered by the release checks job"
+    fi
+}
+
+build() {
+    cargo build --release --locked
+}
+
+package() {
+    install -Dm755 target/release/snipdraft "$pkgdir/usr/bin/snipdraft"
+    install -Dm644 assets/io.github.kristianism.Snipdraft.desktop \
+        "$pkgdir/usr/share/applications/io.github.kristianism.Snipdraft.desktop"
+    install -Dm644 assets/io.github.kristianism.Snipdraft.metainfo.xml \
+        "$pkgdir/usr/share/metainfo/io.github.kristianism.Snipdraft.metainfo.xml"
+    install -Dm644 assets/icons/hicolor/scalable/apps/io.github.kristianism.Snipdraft.svg \
+        "$pkgdir/usr/share/icons/hicolor/scalable/apps/io.github.kristianism.Snipdraft.svg"
+    install -d "$pkgdir/usr/share/icons/hicolor/scalable/actions"
+    install -m644 assets/icons/hicolor/scalable/actions/*.svg \
+        "$pkgdir/usr/share/icons/hicolor/scalable/actions/"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/snipdraft/LICENSE"
+    install -Dm644 packaging/copyright "$pkgdir/usr/share/doc/snipdraft/copyright"
+}
