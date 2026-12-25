@@ -53,5 +53,5 @@ install -m644 assets/icons/hicolor/scalable/actions/*.svg %{buildroot}%{_datadir
 %doc packaging/copyright
 
 %changelog
-* Thu Dec 25 2026 Kristian <kristianism@pm.me> - 0.1.0-1
+* Fri Dec 25 2026 Kristian <kristianism@pm.me> - 0.1.0-1
 - Initial RPM packaging

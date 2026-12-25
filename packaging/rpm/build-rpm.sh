@@ -46,6 +46,13 @@ rpmbuild -bb \
 
 ARCH=$(uname -m)
 OUT="/src/dist/rpm/${RPM_TARGET}/snipdraft-${VERSION}-${RPM_TARGET}-${ARCH}.rpm"
-for rpm in "$TOP"/RPMS/*/*.rpm; do
+FOUND=0
+for rpm in "$TOP"/RPMS/*/snipdraft-${VERSION}-*.rpm; do
+    [ -f "$rpm" ] || continue
     cp "$rpm" "$OUT"
+    FOUND=1
 done
+[ "$FOUND" -eq 1 ] || {
+    echo "main snipdraft RPM for ${RPM_TARGET}/${ARCH} was not produced" >&2
+    exit 1
+}

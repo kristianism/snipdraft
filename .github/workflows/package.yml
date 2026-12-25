@@ -291,7 +291,7 @@ jobs:
               dnf install -y --nogpgcheck /artifacts/*.rpm
             else
               zypper --non-interactive --gpg-auto-import-keys refresh
-              zypper --non-interactive --allow-unsigned-rpm install /artifacts/*.rpm
+              zypper --non-interactive install --allow-unsigned-rpm /artifacts/*.rpm
             fi
             snipdraft --version
             test -x /usr/bin/snipdraft
