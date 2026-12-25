@@ -11,6 +11,15 @@ use crate::render::RenderError;
 use crate::session::SessionError;
 use crate::storage::StorageError;
 
+/// Exit code for successful completion.
+pub const EXIT_SUCCESS: i32 = 0;
+/// Exit code for generic usage, storage, render, or clipboard failures.
+pub const EXIT_FAILURE: i32 = 1;
+/// Exit code for user cancellation; no diagnostic is printed.
+pub const EXIT_CANCELLED: i32 = 2;
+/// Exit code for unavailable capture backends or session failures.
+pub const EXIT_CAPTURE: i32 = 3;
+
 /// Top-level application failure with a typed source and CLI exit code.
 #[derive(Debug, Error)]
 pub enum AppError {
@@ -57,13 +66,13 @@ impl AppError {
     #[must_use]
     pub fn exit_code(&self) -> i32 {
         match self {
-            Self::Cancelled => 2,
-            Self::Capture(_) | Self::Session(_) => 3,
+            Self::Cancelled => EXIT_CANCELLED,
+            Self::Capture(_) | Self::Session(_) => EXIT_CAPTURE,
             Self::Usage(_)
             | Self::Storage(_)
             | Self::Render(_)
             | Self::Clipboard(_)
-            | Self::NoDisplay => 1,
+            | Self::NoDisplay => EXIT_FAILURE,
         }
     }
 

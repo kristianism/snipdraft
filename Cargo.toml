@@ -43,11 +43,6 @@ if_then_some_else_none = "warn"
 # Domain conversions replace low-level parser/X11 details with typed variants;
 # AppError retains subsystem sources (#36).
 map_err_ignore = "allow"
-# Cast checks are scheduled for numeric-cast hardening (#40); current values are
-# bounded by geometry/TSV validation.
-cast_possible_truncation = "allow"
-cast_precision_loss = "allow"
-cast_sign_loss = "allow"
 # Transitive GTK/ashpd dependencies pull duplicate Windows crates.
 multiple_crate_versions = "allow"
 # GTK setup and TSV parsing stay linear for ownership clarity.

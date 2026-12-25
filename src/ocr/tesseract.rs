@@ -9,8 +9,25 @@ use tokio::io::AsyncWriteExt;
 use crate::ocr::tsv::parse_tsv;
 use crate::ocr::{OcrError, OcrLine};
 
+/// Only bundled OCR language model; INTENT promises English initially.
+pub const OCR_LANGUAGE: &str = "eng";
+
+/// Tesseract page-segmentation mode 11 (sparse text) for isolated UI labels.
+pub const OCR_PSM_SPARSE_TEXT: &str = "11";
+
+/// Maximum time for one local OCR process before it is killed.
+pub const OCR_TIMEOUT: Duration = Duration::from_secs(30);
+
 /// Fixed arguments passed to Tesseract for stdin-to-stdout TSV output.
-pub const TESSERACT_ARGS: [&str; 7] = ["stdin", "stdout", "-l", "eng", "--psm", "11", "tsv"];
+pub const TESSERACT_ARGS: [&str; 7] = [
+    "stdin",
+    "stdout",
+    "-l",
+    OCR_LANGUAGE,
+    "--psm",
+    OCR_PSM_SPARSE_TEXT,
+    "tsv",
+];
 
 /// Local Tesseract executable configuration with a request timeout.
 #[derive(Debug, Clone)]
@@ -23,13 +40,13 @@ impl Default for Tesseract {
     fn default() -> Self {
         Self {
             program: OsString::from("tesseract"),
-            timeout: Duration::from_secs(30),
+            timeout: OCR_TIMEOUT,
         }
     }
 }
 
 impl Tesseract {
-    /// Creates a Tesseract runner using `tesseract` on `PATH` and a 30-second timeout.
+    /// Creates a Tesseract runner using `tesseract` on `PATH` and the default 30-second timeout.
     #[must_use]
     pub fn new() -> Self {
         Self::default()

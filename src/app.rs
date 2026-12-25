@@ -8,7 +8,7 @@ use chrono::Local;
 use gtk4::prelude::*;
 
 use crate::capture::{CaptureError, CapturePort, CaptureResult, capture_region};
-use crate::error::AppError;
+use crate::error::{AppError, EXIT_CANCELLED, EXIT_CAPTURE, EXIT_FAILURE, EXIT_SUCCESS};
 use crate::model::document::Document;
 use crate::session::{SessionBackend, SystemEnvironment, detect_session};
 use crate::storage::{StorageError, default_screenshot_dir, save_png_atomic};
@@ -85,7 +85,7 @@ fn start_capture(app: &gtk4::Application) {
         Ok(backend) => backend,
         Err(error) => {
             eprintln!("capture backend unavailable: {error}");
-            set_exit_code(3);
+            set_exit_code(EXIT_CAPTURE);
             return;
         }
     };
@@ -95,7 +95,7 @@ fn start_capture(app: &gtk4::Application) {
                 Ok(root) => root,
                 Err(error) => {
                     eprintln!("capture failed: {error}");
-                    set_exit_code(3);
+                    set_exit_code(EXIT_CAPTURE);
                     return;
                 }
             };
@@ -108,29 +108,29 @@ fn start_capture(app: &gtk4::Application) {
                         Ok(cropped) => cropped,
                         Err(error) => {
                             eprintln!("capture failed: {error}");
-                            set_exit_code(3);
+                            set_exit_code(EXIT_CAPTURE);
                             return;
                         }
                     };
                     if let Err(error) = open_after_autosave(&app_for_selection, cropped) {
                         eprintln!("{error}");
-                        set_exit_code(1);
+                        set_exit_code(EXIT_FAILURE);
                     }
                 },
-                || set_exit_code(2),
+                || set_exit_code(EXIT_CANCELLED),
             );
         }
         SessionBackend::Portal => match capture_region(SessionBackend::Portal) {
             Ok(result) => {
                 if let Err(error) = open_after_autosave(app, result.surface) {
                     eprintln!("{error}");
-                    set_exit_code(1);
+                    set_exit_code(EXIT_FAILURE);
                 }
             }
-            Err(CaptureError::Cancelled) => set_exit_code(2),
+            Err(CaptureError::Cancelled) => set_exit_code(EXIT_CANCELLED),
             Err(error) => {
                 eprintln!("capture failed: {error}");
-                set_exit_code(3);
+                set_exit_code(EXIT_CAPTURE);
             }
         },
     }
@@ -218,10 +218,10 @@ where
 /// command line. A missing capture backend returns exit code 3 before presenting
 /// any window.
 pub fn run_gtk() -> i32 {
-    set_exit_code(0);
+    set_exit_code(EXIT_SUCCESS);
     if let Err(error) = detect_session(&SystemEnvironment) {
         eprintln!("capture backend unavailable: {error}");
-        return 3;
+        return EXIT_CAPTURE;
     }
     let app = gtk4::Application::builder()
         .application_id(APPLICATION_ID)
@@ -279,7 +279,8 @@ pub fn run_gtk() -> i32 {
                     eprintln!("{error}");
                 }
                 set_exit_code(error.exit_code());
-                gtk4::glib::ExitCode::from(error.exit_code() as u8)
+                gtk4::glib::ExitCode::try_from(error.exit_code())
+                    .unwrap_or(gtk4::glib::ExitCode::FAILURE)
             }
         }
     });

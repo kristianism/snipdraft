@@ -23,13 +23,18 @@ fn quadrant_surface() -> ImageSurface {
     surface
 }
 
+fn channel(pixel: u32, shift: u32) -> u8 {
+    u8::try_from((pixel >> shift) & 0xFF).expect("masked channel fits u8")
+}
+
 fn pixel(surface: &mut ImageSurface, x: i32, y: i32) -> (u8, u8, u8, u8) {
     surface.flush();
-    let stride = surface.stride() as usize;
+    let stride = usize::try_from(surface.stride()).expect("surface stride is non-negative");
     let mut value = None;
     surface
         .with_data(|data| {
-            let offset = y as usize * stride + x as usize * 4;
+            let offset = usize::try_from(y).expect("test y is non-negative") * stride
+                + usize::try_from(x).expect("test x is non-negative") * 4;
             let pixel = u32::from_ne_bytes([
                 data[offset],
                 data[offset + 1],
@@ -37,10 +42,10 @@ fn pixel(surface: &mut ImageSurface, x: i32, y: i32) -> (u8, u8, u8, u8) {
                 data[offset + 3],
             ]);
             value = Some((
-                (pixel >> 16) as u8,
-                (pixel >> 8) as u8,
-                pixel as u8,
-                (pixel >> 24) as u8,
+                channel(pixel, 16),
+                channel(pixel, 8),
+                channel(pixel, 0),
+                channel(pixel, 24),
             ));
         })
         .unwrap();

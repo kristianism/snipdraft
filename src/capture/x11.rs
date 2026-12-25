@@ -5,6 +5,13 @@ use x11rb::protocol::xproto::{ConnectionExt, ImageFormat};
 
 use crate::capture::CaptureError;
 
+// X11 BGRX/ARGB32 format constants and Cairo buffer layout.
+const BYTES_PER_PIXEL: usize = 4;
+const X11_DEPTH_24: u8 = 24;
+const X11_DEPTH_32: u8 = 32;
+const X11_BITS_PER_PIXEL: u8 = 32;
+const OPAQUE_ALPHA: u8 = u8::MAX;
+
 /// Converts an X11 BGRX pixel buffer into Cairo-compatible ARGB32 bytes.
 ///
 /// # Errors
@@ -23,7 +30,7 @@ pub fn convert_bgrx_to_argb(
     if width == 0 || height == 0 {
         return Err(CaptureError::InvalidDimensions { width, height });
     }
-    if !(depth == 24 || depth == 32) || bits_per_pixel != 32 {
+    if !(depth == X11_DEPTH_24 || depth == X11_DEPTH_32) || bits_per_pixel != X11_BITS_PER_PIXEL {
         return Err(CaptureError::UnsupportedFormat {
             depth,
             bits_per_pixel,
@@ -32,10 +39,10 @@ pub fn convert_bgrx_to_argb(
     let pixel_count = width
         .checked_mul(height)
         .ok_or(CaptureError::InvalidDimensions { width, height })?;
-    let expected_source_len = pixel_count
-        .checked_mul(4)
-        .ok_or(CaptureError::InvalidDimensions { width, height })?
-        as usize;
+    let expected_source_len = usize::try_from(pixel_count)
+        .map_err(|_| CaptureError::InvalidDimensions { width, height })?
+        .checked_mul(BYTES_PER_PIXEL)
+        .ok_or(CaptureError::InvalidDimensions { width, height })?;
     if data.len() < expected_source_len {
         return Err(CaptureError::Image(format!(
             "X11 image buffer is too short: expected {expected_source_len} bytes, got {}",
@@ -45,23 +52,38 @@ pub fn convert_bgrx_to_argb(
 
     let cairo_height =
         i32::try_from(height).map_err(|_| CaptureError::InvalidDimensions { width, height })?;
-    let cairo_stride = cairo::Format::ARgb32
-        .stride_for_width(width)
-        .map_err(|error| CaptureError::Image(error.to_string()))? as usize;
+    let cairo_stride = usize::try_from(
+        cairo::Format::ARgb32
+            .stride_for_width(width)
+            .map_err(|error| CaptureError::Image(error.to_string()))?,
+    )
+    .map_err(|error| CaptureError::Image(error.to_string()))?;
+    let cairo_height_usize =
+        usize::try_from(cairo_height).map_err(|error| CaptureError::Image(error.to_string()))?;
     let output_len = cairo_stride
-        .checked_mul(cairo_height as usize)
+        .checked_mul(cairo_height_usize)
         .ok_or(CaptureError::InvalidDimensions { width, height })?;
     let mut output = vec![0_u8; output_len];
-    let source_stride = (width as usize) * 4;
+    let width_usize =
+        usize::try_from(width).map_err(|_| CaptureError::InvalidDimensions { width, height })?;
+    let height_usize =
+        usize::try_from(height).map_err(|_| CaptureError::InvalidDimensions { width, height })?;
+    let source_stride = width_usize
+        .checked_mul(BYTES_PER_PIXEL)
+        .ok_or(CaptureError::InvalidDimensions { width, height })?;
 
-    for y in 0..(height as usize) {
-        for x in 0..(width as usize) {
-            let src = y * source_stride + x * 4;
-            let dst = y * cairo_stride + x * 4;
+    for y in 0..height_usize {
+        for x in 0..width_usize {
+            let src = y * source_stride + x * BYTES_PER_PIXEL;
+            let dst = y * cairo_stride + x * BYTES_PER_PIXEL;
             output[dst] = data[src];
             output[dst + 1] = data[src + 1];
             output[dst + 2] = data[src + 2];
-            output[dst + 3] = if depth == 24 { 255 } else { data[src + 3] };
+            output[dst + 3] = if depth == X11_DEPTH_24 {
+                OPAQUE_ALPHA
+            } else {
+                data[src + 3]
+            };
         }
     }
     Ok(output)

@@ -130,6 +130,9 @@ pub(crate) enum AnnotationKind {
 }
 
 impl Annotation {
+    /// Default annotation stroke width in image pixels.
+    pub const DEFAULT_WIDTH: f64 = 3.0;
+
     /// Creates a freehand stroke annotation from at least two finite points.
     ///
     /// # Errors

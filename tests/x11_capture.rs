@@ -18,6 +18,15 @@ fn invalid_pixel_format_is_rejected() {
 }
 
 #[test]
+fn huge_dimensions_are_rejected_without_overflow() {
+    let error = convert_bgrx_to_argb(&[], u32::MAX, u32::MAX, 24, 32).unwrap_err();
+    assert!(matches!(
+        error,
+        snipdraft::capture::CaptureError::InvalidDimensions { .. }
+    ));
+}
+
+#[test]
 #[ignore = "requires an X server; run under xvfb-run"]
 fn capture_root_has_expected_dimensions() {
     let surface = capture_root().expect("Xvfb root capture should succeed");
