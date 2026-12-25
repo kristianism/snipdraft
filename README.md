@@ -59,21 +59,45 @@ command -v snipdraft
 
 ### CLI installer
 
-Once release artifacts are published, the POSIX installer selects the matching Debian-family package, verifies its SHA-256 checksum, and installs through `apt-get`:
+The package workflow builds native artifacts for Debian, Ubuntu, Linux Mint (`snipdraft_<version>-1_amd64.deb` and `_arm64.deb`), Fedora (`snipdraft-<version>-fedora-x86_64.rpm`), openSUSE (`snipdraft-<version>-opensuse-x86_64.rpm`), Arch/Manjaro (`snipdraft-<version>-1-x86_64.pkg.tar.zst`), and Flatpak (`snipdraft-<version>-x86_64.flatpak` and `-aarch64.flatpak`). A release bundles `install.sh` and `SHA256SUMS`; after a release is approved and published, the POSIX installer detects `/etc/os-release` and architecture, verifies the selected artifact's SHA-256 checksum, and installs through the distribution package manager:
 
 ```bash
 curl -fsSL https://github.com/kristianism/snipdraft/releases/latest/download/install.sh | sh
 sh scripts/install.sh --release v0.1.0 --dry-run
+sh scripts/install.sh --release v0.1.0
 sh scripts/install.sh --uninstall
 ```
 
-It refuses to run as root, supports Debian-family distributions, Fedora, openSUSE, Arch, and Manjaro, and can be tested without root or network via `sh scripts/tests/install_test.sh`. On systems without a supported native package (including older glibc/GTK systems and immutable desktops), install Flatpak and explicitly request the verified Flatpak bundle:
+It refuses to run as root, never edits shortcuts, and supports:
+
+- Debian, Ubuntu, Linux Mint: `apt-get install -y <verified .deb>`
+- Fedora: `dnf install -y <verified .rpm>`
+- openSUSE: `zypper --non-interactive install <verified .rpm>`
+- Arch, Manjaro: `pacman -U --noconfirm <verified .pkg.tar.zst>`
+- Flatpak fallback on other systems: `--fallback flatpak`
+
+On systems without a supported native package (including older glibc/GTK systems and immutable desktops), install Flatpak and explicitly request the verified Flatpak bundle:
 
 ```bash
+curl -fsSL https://github.com/kristianism/snipdraft/releases/latest/download/install.sh | sh -s -- --fallback flatpak
 sh scripts/install.sh --release v0.1.0 --fallback flatpak
 ```
 
-The Flatpak fallback path requires `flatpak` to already be installed, verifies the bundle against `SHA256SUMS`, and runs `flatpak install --user --noninteractive <bundle>` without sudo. The installer never installs Flatpak or adds a remote itself. Remove the user bundle with `sh scripts/install.sh --uninstall --fallback flatpak` or `flatpak uninstall --user io.github.kristianism.Snipdraft`.
+The Flatpak fallback path requires `flatpak` to already be installed, verifies the bundle against `SHA256SUMS`, and runs `flatpak install --user --noninteractive <bundle>` without sudo. The installer never installs Flatpak or adds a remote itself. To upgrade, re-run the install command for the newer release tag; package managers replace the installed package and the Flatpak bundle installs the updated user build.
+
+Uninstall with the installer or the desktop's package manager:
+
+```bash
+sh scripts/install.sh --uninstall
+sh scripts/install.sh --uninstall --fallback flatpak
+sudo apt-get remove snipdraft        # Debian, Ubuntu, Linux Mint
+sudo dnf remove snipdraft            # Fedora
+sudo zypper remove snipdraft         # openSUSE
+sudo pacman -R snipdraft             # Arch, Manjaro
+flatpak uninstall --user io.github.kristianism.Snipdraft  # Flatpak
+```
+
+The installer can be tested without root or network via `sh scripts/tests/install_test.sh`. See `docs/release-handoff.md` for the recorded verification matrix, artifact checksums, and release approval checklist.
 
 ## Usage
 
@@ -111,6 +135,18 @@ done
 ```
 
 Snipdraft never edits shortcut settings itself; these steps are manual.
+
+### Other desktop shortcut setup
+
+Every desktop uses the same command, `snipdraft capture --region`. For a Flatpak install use `flatpak run --command=snipdraft io.github.kristianism.Snipdraft capture --region`. Avoid Print-based shortcuts where the desktop intercepts them; `Ctrl+Alt+S` is the recommended binding. Menu names vary slightly by desktop version:
+
+- GNOME: Settings -> Keyboard -> View and Customize Shortcuts -> Custom Shortcuts -> add `Snipdraft Region` with the command and bind `Ctrl+Alt+S`.
+- KDE Plasma: System Settings -> Keyboard -> Shortcuts -> Custom -> Add New -> Command or Action, enter the command, and assign `Ctrl+Alt+S`.
+- XFCE: Settings -> Keyboard -> Application Shortcuts -> Add, enter the command, and press `Ctrl+Alt+S`.
+- MATE: System Settings -> Keyboard -> Shortcuts -> Custom Shortcuts -> Add, enter the command, and bind `Ctrl+Alt+S`.
+- Budgie: Settings -> Keyboard -> Custom Shortcuts -> add the command and bind `Ctrl+Alt+S`.
+
+On Wayland, the desktop portal may show its own confirmation dialog for each capture; that is expected.
 
 ## Privacy
 

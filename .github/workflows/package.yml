@@ -111,6 +111,7 @@ jobs:
           VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
           docker run --rm -e "VERSION=${VERSION}" -e "RPM_TARGET=${TARGET}" \
             -v "$PWD:/src" -w /src "$IMAGE" sh /src/packaging/rpm/build-rpm.sh
+          sudo chown -R "$(id -u):$(id -g)" "dist/rpm/${TARGET}"
           cd "dist/rpm/${TARGET}"
           sha256sum ./*.rpm > SHA256SUMS
           test -s SHA256SUMS
@@ -243,6 +244,7 @@ jobs:
           SHA=$(sha256sum "target/arch/snipdraft-${VERSION}.tar.gz" | awk '{print $1}')
           docker run --rm -e "VERSION=${VERSION}" -e "SOURCE_SHA256=${SHA}" \
             -v "$PWD:/src" -w /src archlinux:latest bash /src/packaging/arch/build-arch.sh
+          sudo chown -R "$(id -u):$(id -g)" dist/arch
           cd dist/arch
           sha256sum ./*.pkg.tar.zst > SHA256SUMS
           test -s SHA256SUMS
@@ -289,7 +291,7 @@ jobs:
               dnf install -y --nogpgcheck /artifacts/*.rpm
             else
               zypper --non-interactive --gpg-auto-import-keys refresh
-              zypper --non-interactive --allow-unsigned-rpm install /artifacts/*.rpm
+              zypper --non-interactive install --allow-unsigned-rpm /artifacts/*.rpm
             fi
             snipdraft --version
             test -x /usr/bin/snipdraft

@@ -3,6 +3,7 @@ pkgver=0.1.0
 pkgrel=1
 pkgdesc="Local-only native Linux screenshot capture, annotation, and OCR utility"
 arch=('x86_64')
+options=('!debug')
 url="https://github.com/kristianism/snipdraft"
 license=('MIT')
 depends=('gtk4' 'cairo' 'tesseract' 'tesseract-data-eng')
@@ -12,6 +13,7 @@ source=("snipdraft-${pkgver}.tar.gz")
 sha256sums=("$SNIPDRAFT_SOURCE_SHA256")
 
 check() {
+    cd "$pkgname-$pkgver"
     if command -v cargo-fmt >/dev/null 2>&1; then
         cargo fmt --all -- --check
     else
@@ -32,10 +34,12 @@ check() {
 }
 
 build() {
+    cd "$pkgname-$pkgver"
     cargo build --release --locked
 }
 
 package() {
+    cd "$pkgname-$pkgver"
     install -Dm755 target/release/snipdraft "$pkgdir/usr/bin/snipdraft"
     install -Dm644 assets/io.github.kristianism.Snipdraft.desktop \
         "$pkgdir/usr/share/applications/io.github.kristianism.Snipdraft.desktop"

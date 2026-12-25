@@ -76,6 +76,7 @@ The deferred scope above is tracked on GitHub Project #6, in the slice issues fo
 - Repository: https://github.com/kristianism/snipdraft, default branch `main`, initial commit `b5203e7`, MIT license.
 - Project board: https://github.com/users/kristianism/projects/6.
 - Slices 0 through 7 are implemented: contract, Rust core, X11/portal capture, atomic storage, annotations, GTK selection/editor UI, local OCR, desktop metadata, and Debian packaging.
+- SD-11 slices 8 through 12 are implemented: release package workflow and checksums, checksum-verified native installer, Debian/RPM/Arch packages, and Flatpak bundle with explicit `--fallback flatpak`. Slice 13 verification is recorded in `docs/release-handoff.md`: Debian 13 arm64 installer install/uninstall and Debian 12 Flatpak-only fallback passed locally; Linux Mint 22 x86_64, real desktop capture, shortcut execution, and syscall network trace remain blocked manual evidence. No release, tag, or package repository publication has occurred.
 - Interactive X11/Wayland desktop checks, real OCR execution, shortcut execution, privacy syscall trace, startup/RSS measurements, and native visual review are blocked on the headless engineering host and remain required manual evidence. SD-12 GTK renders were reviewed under Xvfb; they are development evidence, not real-desktop approval.
 - Slice issues: #1 through #8 on `kristianism/snipdraft`. SD-11 packaging slices are issues #19 through #24:
   - #19 Slice 8: release artifact workflow, Debian packages, and checksums.
@@ -101,4 +102,4 @@ The deferred scope above is tracked on GitHub Project #6, in the slice issues fo
   - #42 Slice 28: refresh Cinnamon application menu after `make install`.
 - SD-12 is implemented on main at 8f4ffff and 22bf8a4: shared dark theme and title bar, idle window with New, floating shortcut overlay toolbar, grouped editor toolbar, responsive footer, and omitted-control boundaries. Mint follow-up #30 adds draggable window handles, removes the OCR sidebar in favor of on-canvas selection with a compact floating action bar, documents `Ctrl+Alt+S` shortcut setup, and adds a menu-visible `make install` target. Xvfb renders reviewed for idle 600x330, overlay 1440x900, editor 640x480/1024x768/1100x750/1440x900, and OCR floating bar; real Mint desktop review remains required.
 
-Last reviewed: 2026-12-25 (Rust guideline audit follow-ups opened as #34 through #42).
+Last reviewed: 2026-12-25 (SD-11 slice 13 verification record and packaging workflow fixes; Rust guideline audit follow-ups opened as #34 through #42).
