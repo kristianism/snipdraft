@@ -119,6 +119,33 @@ jobs:
           name: snipdraft-rpm-${{ matrix.target }}
           path: dist/rpm/${{ matrix.target }}/
 
+  build-arch:
+    needs: checks
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Prepare source tarball
+        run: |
+          set -eu
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          mkdir -p target/arch
+          git archive --format=tar.gz --prefix="snipdraft-${VERSION}/" \
+            -o "target/arch/snipdraft-${VERSION}.tar.gz" HEAD
+      - name: Build Arch package in container
+        run: |
+          set -eu
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          SHA=$(sha256sum "target/arch/snipdraft-${VERSION}.tar.gz" | awk '{print $1}')
+          docker run --rm -e "VERSION=${VERSION}" -e "SOURCE_SHA256=${SHA}" \
+            -v "$PWD:/src" -w /src archlinux:latest bash /src/packaging/arch/build-arch.sh
+          cd dist/arch
+          sha256sum ./*.pkg.tar.zst > SHA256SUMS
+          test -s SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snipdraft-arch
+          path: dist/arch/
+
   installer-tests:
     runs-on: ubuntu-24.04
     steps:
@@ -166,6 +193,31 @@ jobs:
             test -f /usr/share/icons/hicolor/scalable/apps/io.github.kristianism.Snipdraft.svg
             test -f /usr/share/icons/hicolor/scalable/actions/snipdraft-pen-symbolic.svg
             rpm -q snipdraft
+          '
+
+  smoke-arch:
+    needs: build-arch
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: snipdraft-arch
+          path: artifacts
+      - name: Verify checksum and smoke-install Arch package
+        run: |
+          set -eu
+          (cd artifacts && sha256sum -c SHA256SUMS)
+          docker run --rm -v "$PWD/artifacts:/artifacts:ro" archlinux:latest bash -lc '
+            set -eu
+            pacman -Syu --noconfirm --needed gtk4 cairo tesseract tesseract-data-eng
+            pacman -U --noconfirm /artifacts/*.pkg.tar.zst
+            snipdraft --version
+            test -x /usr/bin/snipdraft
+            test -f /usr/share/applications/io.github.kristianism.Snipdraft.desktop
+            test -f /usr/share/metainfo/io.github.kristianism.Snipdraft.metainfo.xml
+            test -f /usr/share/icons/hicolor/scalable/apps/io.github.kristianism.Snipdraft.svg
+            test -f /usr/share/icons/hicolor/scalable/actions/snipdraft-pen-symbolic.svg
+            pacman -Q snipdraft
           '
 
   smoke-deb:
