@@ -2,6 +2,7 @@
 
 pub(crate) mod canvas;
 pub(crate) mod chrome;
+pub(crate) mod controller;
 pub(crate) mod editor;
 pub(crate) mod home;
 pub(crate) mod ocr_panel;

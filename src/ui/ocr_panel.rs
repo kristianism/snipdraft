@@ -1,11 +1,9 @@
-use std::cell::RefCell;
-use std::rc::Rc;
-
 use gtk4::gdk;
 use gtk4::prelude::*;
 
 use crate::ocr::OcrLine;
 use crate::ocr::selection::TextSelection;
+use crate::ui::controller::{ControllerWeak, EditorController};
 
 fn bar_icon_button(icon_name: &str, label: &str) -> gtk4::Button {
     let button = gtk4::Button::from_icon_name(icon_name);
@@ -21,12 +19,12 @@ pub struct OcrPanel {
     pub widget: gtk4::Box,
     status: gtk4::Label,
     copy: gtk4::Button,
-    selection: Rc<RefCell<Option<TextSelection>>>,
-    on_change: Rc<dyn Fn()>,
+    controller: ControllerWeak,
 }
 
 impl OcrPanel {
-    pub fn new(selection: Rc<RefCell<Option<TextSelection>>>, on_change: Rc<dyn Fn()>) -> Self {
+    pub fn new(controller: EditorController) -> Self {
+        let weak = controller.downgrade();
         let widget = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
         widget.add_css_class("ocr-bar");
         widget.set_visible(false);
@@ -48,58 +46,41 @@ impl OcrPanel {
         widget.append(&copy);
 
         {
-            let selection = selection.clone();
+            let weak = weak.clone();
             let copy = copy.clone();
-            let on_change = on_change.clone();
             select_all.connect_clicked(move |_| {
-                let changed = {
-                    let mut state = selection.borrow_mut();
-                    if let Some(selection) = state.as_mut() {
-                        let before = selection.selected_text();
-                        selection.select_all();
-                        selection.selected_text() != before
-                    } else {
-                        false
-                    }
+                let Some(controller) = weak.upgrade() else {
+                    return;
                 };
-                copy.set_sensitive(has_selection(&selection));
+                let changed = controller.select_all_text();
+                copy.set_sensitive(controller.selected_count() > 0);
                 if changed {
-                    on_change();
+                    controller.notify_changed();
                 }
             });
         }
         {
-            let selection = selection.clone();
+            let weak = weak.clone();
             let copy = copy.clone();
-            let on_change = on_change.clone();
             clear_selection.connect_clicked(move |_| {
-                let changed = {
-                    let mut state = selection.borrow_mut();
-                    if let Some(selection) = state.as_mut() {
-                        let before = selection.selected_text();
-                        selection.clear();
-                        selection.selected_text() != before
-                    } else {
-                        false
-                    }
+                let Some(controller) = weak.upgrade() else {
+                    return;
                 };
+                let changed = controller.clear_text_selection();
                 copy.set_sensitive(false);
                 if changed {
-                    on_change();
+                    controller.notify_changed();
                 }
             });
         }
         {
-            let selection = selection.clone();
+            let weak = weak.clone();
             let status = status.clone();
             copy.connect_clicked(move |_| {
-                let (text, count) = {
-                    let state = selection.borrow();
-                    let Some(selection) = state.as_ref() else {
-                        return;
-                    };
-                    (selection.selected_text(), selection.selected_count())
+                let Some(controller) = weak.upgrade() else {
+                    return;
                 };
+                let (text, count) = controller.selected_text_and_count();
                 if text.is_empty() {
                     return;
                 }
@@ -114,13 +95,14 @@ impl OcrPanel {
             widget,
             status,
             copy,
-            selection,
-            on_change,
+            controller: weak,
         }
     }
 
     fn clear_results(&self) {
-        *self.selection.borrow_mut() = None;
+        if let Some(controller) = self.controller.upgrade() {
+            controller.set_text_selection(None);
+        }
         self.copy.set_sensitive(false);
     }
 
@@ -128,7 +110,9 @@ impl OcrPanel {
         self.clear_results();
         self.widget.set_visible(true);
         self.status.set_text("Reading text locally");
-        (self.on_change)();
+        if let Some(controller) = self.controller.upgrade() {
+            controller.notify_changed();
+        }
     }
 
     pub fn show_empty(&self) {
@@ -136,35 +120,40 @@ impl OcrPanel {
         self.widget.set_visible(true);
         self.status
             .set_text("No text detected. Try a tighter crop with larger text.");
-        (self.on_change)();
+        if let Some(controller) = self.controller.upgrade() {
+            controller.notify_changed();
+        }
     }
 
     pub fn show_error(&self, message: &str) {
         self.clear_results();
         self.widget.set_visible(true);
         self.status.set_text(message);
-        (self.on_change)();
+        if let Some(controller) = self.controller.upgrade() {
+            controller.notify_changed();
+        }
     }
 
     pub fn show_lines(&self, lines: Vec<OcrLine>) {
         let count = lines.len();
-        *self.selection.borrow_mut() = Some(TextSelection::new(lines));
+        if let Some(controller) = self.controller.upgrade() {
+            controller.set_text_selection(Some(TextSelection::new(lines)));
+        }
         self.copy.set_sensitive(false);
         self.widget.set_visible(true);
         self.status
             .set_text(&format!("Read {count} line(s) · click or drag to select"));
-        (self.on_change)();
+        if let Some(controller) = self.controller.upgrade() {
+            controller.notify_changed();
+        }
     }
 
     pub fn sync_from_selection(&self) {
-        self.copy.set_sensitive(has_selection(&self.selection));
+        let selected = self
+            .controller
+            .upgrade()
+            .map(|controller| controller.selected_count() > 0)
+            .unwrap_or(false);
+        self.copy.set_sensitive(selected);
     }
-}
-
-fn has_selection(selection: &Rc<RefCell<Option<TextSelection>>>) -> bool {
-    selection
-        .borrow()
-        .as_ref()
-        .map(|selection| selection.selected_count() > 0)
-        .unwrap_or(false)
 }

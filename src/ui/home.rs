@@ -31,17 +31,14 @@ pub fn open_home(app: &gtk4::Application) {
             window.set_visible(false);
             let app_capture = app.clone();
             let window_done = window.clone();
-            crate::app::schedule_capture_for_ui(
-                &app_capture,
-                Rc::new(move |success| {
-                    if success {
-                        window_done.close();
-                    } else {
-                        window_done.set_visible(true);
-                        window_done.present();
-                    }
-                }),
-            );
+            crate::app::schedule_capture_for_ui(&app_capture, move |success| {
+                if success {
+                    window_done.close();
+                } else {
+                    window_done.set_visible(true);
+                    window_done.present();
+                }
+            });
         }
     });
 

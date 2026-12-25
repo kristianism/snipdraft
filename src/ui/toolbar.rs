@@ -1,20 +1,17 @@
-use std::cell::Cell;
-use std::rc::Rc;
-
 use gtk4::prelude::*;
 
 use crate::model::annotation::Tool;
 use crate::ui::chrome;
+use crate::ui::controller::EditorController;
 
-#[derive(Clone)]
 pub struct ToolbarCallbacks {
-    pub on_new: Rc<dyn Fn()>,
-    pub on_undo: Rc<dyn Fn()>,
-    pub on_clear: Rc<dyn Fn()>,
-    pub on_read_text: Rc<dyn Fn()>,
-    pub on_copy: Rc<dyn Fn()>,
-    pub on_save: Rc<dyn Fn()>,
-    pub on_close: Rc<dyn Fn()>,
+    pub on_new: Box<dyn Fn()>,
+    pub on_undo: Box<dyn Fn()>,
+    pub on_clear: Box<dyn Fn()>,
+    pub on_read_text: Box<dyn Fn()>,
+    pub on_copy: Box<dyn Fn()>,
+    pub on_save: Box<dyn Fn()>,
+    pub on_close: Box<dyn Fn()>,
 }
 
 pub struct ToolbarHandles {
@@ -46,7 +43,7 @@ fn icon_toggle(icon_name: &str, label: &str) -> gtk4::ToggleButton {
 }
 
 pub fn build_toolbar(
-    tool: Rc<Cell<Tool>>,
+    controller: EditorController,
     callbacks: ToolbarCallbacks,
 ) -> (gtk4::Box, ToolbarHandles) {
     let bar = gtk4::Box::new(gtk4::Orientation::Horizontal, 4);
@@ -54,7 +51,7 @@ pub fn build_toolbar(
     bar.set_hexpand(true);
 
     let new = chrome::new_button("New");
-    let new_callback = callbacks.on_new.clone();
+    let new_callback = callbacks.on_new;
     new.connect_clicked(move |_| new_callback());
     bar.append(&new);
 
@@ -72,10 +69,10 @@ pub fn build_toolbar(
         (&rectangle, Tool::Rectangle),
         (&arrow, Tool::Arrow),
     ] {
-        let tool_state = tool.clone();
+        let controller = controller.clone();
         button.connect_toggled(move |toggle| {
             if toggle.is_active() {
-                tool_state.set(selected_tool);
+                controller.set_tool(selected_tool);
             }
         });
         bar.append(button);
@@ -84,17 +81,17 @@ pub fn build_toolbar(
     bar.append(&chrome::separator());
 
     let read_text = icon_button("snipdraft-read-text-symbolic", "Read Text");
-    let read_callback = callbacks.on_read_text.clone();
+    let read_callback = callbacks.on_read_text;
     read_text.connect_clicked(move |_| read_callback());
     bar.append(&read_text);
 
     let undo = icon_button("snipdraft-undo-symbolic", "Undo (Ctrl+Z)");
-    let undo_callback = callbacks.on_undo.clone();
+    let undo_callback = callbacks.on_undo;
     undo.connect_clicked(move |_| undo_callback());
     bar.append(&undo);
 
     let clear = icon_button("snipdraft-clear-symbolic", "Clear annotations");
-    let clear_callback = callbacks.on_clear.clone();
+    let clear_callback = callbacks.on_clear;
     clear.connect_clicked(move |_| clear_callback());
     bar.append(&clear);
 
@@ -103,17 +100,17 @@ pub fn build_toolbar(
     bar.append(&spacer);
 
     let copy = icon_button("snipdraft-copy-symbolic", "Copy flattened image");
-    let copy_callback = callbacks.on_copy.clone();
+    let copy_callback = callbacks.on_copy;
     copy.connect_clicked(move |_| copy_callback());
     bar.append(&copy);
 
     let save = icon_button("snipdraft-save-symbolic", "Save annotated image (Ctrl+S)");
-    let save_callback = callbacks.on_save.clone();
+    let save_callback = callbacks.on_save;
     save.connect_clicked(move |_| save_callback());
     bar.append(&save);
 
     let close = icon_button("snipdraft-close-symbolic", "Close");
-    let close_callback = callbacks.on_close.clone();
+    let close_callback = callbacks.on_close;
     close.connect_clicked(move |_| close_callback());
     bar.append(&close);
 
