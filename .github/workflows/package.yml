@@ -1,0 +1,112 @@
+name: Package
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config libgtk-4-dev libcairo2-dev tesseract-ocr tesseract-ocr-eng
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --all-targets --all-features -- -D warnings
+      - run: cargo test --all-features
+      - run: cargo doc --no-deps
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      - run: cargo audit
+
+  build-deb:
+    needs: checks
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config libgtk-4-dev libcairo2-dev \
+            desktop-file-utils appstream
+      - uses: dtolnay/rust-toolchain@1.100.0
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deb
+      - name: Build release binary and Debian package
+        run: |
+          cargo build --release --locked
+          cargo deb --locked
+      - name: Validate package metadata
+        run: |
+          dpkg-deb --info target/debian/snipdraft_*.deb
+          dpkg-deb --contents target/debian/snipdraft_*.deb
+          desktop-file-validate assets/io.github.kristianism.Snipdraft.desktop
+          appstreamcli validate assets/io.github.kristianism.Snipdraft.metainfo.xml
+      - name: Write checksum manifest
+        run: |
+          mkdir -p dist
+          cp target/debian/snipdraft_*.deb dist/
+          cd dist
+          sha256sum ./*.deb > SHA256SUMS
+          test -s SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snipdraft-deb-${{ matrix.arch }}
+          path: dist/
+
+  smoke-deb:
+    needs: build-deb
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - ubuntu:24.04
+          - debian:13
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: snipdraft-deb-amd64
+          path: artifacts
+      - name: Verify checksum and smoke-install package
+        env:
+          SMOKE_IMAGE: ${{ matrix.image }}
+        run: |
+          set -eu
+          (cd artifacts && sha256sum -c SHA256SUMS)
+          docker run --rm -v "$PWD/artifacts:/artifacts:ro" "$SMOKE_IMAGE" bash -lc '
+            set -eu
+            apt-get update
+            apt-get install -y --no-install-recommends ca-certificates
+            apt-get install -y /artifacts/snipdraft_*_amd64.deb
+            snipdraft --version
+            test -x /usr/bin/snipdraft
+            test -f /usr/share/applications/io.github.kristianism.Snipdraft.desktop
+            test -f /usr/share/metainfo/io.github.kristianism.Snipdraft.metainfo.xml
+            test -f /usr/share/icons/hicolor/scalable/apps/io.github.kristianism.Snipdraft.svg
+            test -f /usr/share/icons/hicolor/scalable/actions/snipdraft-pen-symbolic.svg
+          '
