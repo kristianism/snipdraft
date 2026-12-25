@@ -119,6 +119,111 @@ jobs:
           name: snipdraft-rpm-${{ matrix.target }}
           path: dist/rpm/${{ matrix.target }}/
 
+  build-flatpak:
+    needs: checks
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Install Flatpak builder
+        run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder elfutils librsvg2-common
+      - name: Install pinned runtime, SDK, and Rust extension
+        run: |
+          set -eu
+          flatpak remote-add --user --if-not-exists flathub \
+            https://flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user --noninteractive -y flathub \
+            org.gnome.Platform//51 org.gnome.Sdk//51 \
+            org.freedesktop.Sdk.Extension.rust-stable//26.08
+      - name: Record pinned build versions
+        run: |
+          set -eu
+          mkdir -p dist/flatpak
+          flatpak info org.gnome.Platform//51 > dist/flatpak/runtime.txt
+          flatpak info org.gnome.Sdk//51 > dist/flatpak/sdk.txt
+          flatpak info org.freedesktop.Sdk.Extension.rust-stable//26.08 > dist/flatpak/rust-extension.txt
+          grep -E '^ *(Ref|Arch|Branch|Version):' \
+            dist/flatpak/runtime.txt dist/flatpak/sdk.txt dist/flatpak/rust-extension.txt
+      - name: Build Flatpak bundle
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -eu
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          flatpak-builder --user --repo=target/flatpak/repo --force-clean \
+            --disable-rofiles-fuse target/flatpak/build \
+            packaging/flatpak/io.github.kristianism.Snipdraft.yml
+          flatpak build-bundle target/flatpak/repo \
+            "dist/flatpak/snipdraft-${VERSION}-${ARCH}.flatpak" \
+            io.github.kristianism.Snipdraft
+          (cd dist/flatpak && sha256sum ./*.flatpak > SHA256SUMS)
+          test -s dist/flatpak/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snipdraft-flatpak-${{ matrix.arch }}
+          path: dist/flatpak/
+
+  smoke-flatpak:
+    needs: build-flatpak
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: snipdraft-flatpak-${{ matrix.arch }}
+          path: artifacts
+      - name: Install Flatpak and pinned runtime
+        run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends flatpak
+          flatpak remote-add --user --if-not-exists flathub \
+            https://flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user --noninteractive -y flathub org.gnome.Platform//51
+      - name: Verify checksum, install bundle, and smoke-run
+        run: |
+          set -eu
+          sudo systemctl start dbus || true
+          (cd artifacts && sha256sum -c SHA256SUMS)
+          flatpak install --user --noninteractive -y artifacts/snipdraft-*.flatpak
+          PERMISSIONS=$(flatpak info --show-permissions io.github.kristianism.Snipdraft)
+          printf '%s\n' "$PERMISSIONS"
+          if printf '%s\n' "$PERMISSIONS" | grep -q 'network'; then
+            echo "Flatpak permissions unexpectedly grant network access" >&2
+            exit 1
+          fi
+          if printf '%s\n' "$PERMISSIONS" | grep -Eq '^filesystems=.*(host|home)'; then
+            echo "Flatpak permissions unexpectedly grant host/home filesystem access" >&2
+            exit 1
+          fi
+          LOCATION=$(flatpak info --show-location io.github.kristianism.Snipdraft)
+          test -x "$LOCATION/files/bin/snipdraft"
+          test -f "$LOCATION/files/share/applications/io.github.kristianism.Snipdraft.desktop"
+          test -f "$LOCATION/files/share/metainfo/io.github.kristianism.Snipdraft.metainfo.xml"
+          test -f "$LOCATION/files/share/icons/hicolor/scalable/apps/io.github.kristianism.Snipdraft.svg"
+          test "$(find "$LOCATION/files/share/icons/hicolor/scalable/actions" -name '*.svg' | wc -l)" -ge 12
+          dbus-run-session -- flatpak run --command=snipdraft io.github.kristianism.Snipdraft --version
+          LANGS=$(dbus-run-session -- flatpak run --command=tesseract io.github.kristianism.Snipdraft --list-langs 2>/dev/null)
+          printf '%s\n' "$LANGS"
+          printf '%s\n' "$LANGS" | grep -qx eng
+
   build-arch:
     needs: checks
     runs-on: ubuntu-24.04
