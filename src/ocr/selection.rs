@@ -1,6 +1,9 @@
+//! Selectable OCR line state and hit-testing helpers.
+
 use crate::model::geometry::{IntRect, Point};
 use crate::ocr::OcrLine;
 
+/// OCR lines paired with per-line selection flags.
 #[derive(Debug, Clone)]
 pub struct TextSelection {
     lines: Vec<OcrLine>,
@@ -8,23 +11,28 @@ pub struct TextSelection {
 }
 
 impl TextSelection {
+    /// Creates a selection over OCR lines with nothing selected.
     pub fn new(lines: Vec<OcrLine>) -> Self {
         let selected = vec![false; lines.len()];
         Self { lines, selected }
     }
 
+    /// Returns the OCR lines in display order.
     pub fn lines(&self) -> &[OcrLine] {
         &self.lines
     }
 
+    /// Returns whether the line at `index` is selected.
     pub fn is_selected(&self, index: usize) -> bool {
         self.selected.get(index).copied().unwrap_or(false)
     }
 
+    /// Returns the number of selected lines.
     pub fn selected_count(&self) -> usize {
         self.selected.iter().filter(|selected| **selected).count()
     }
 
+    /// Joins selected line texts with newline separators.
     pub fn selected_text(&self) -> String {
         self.lines
             .iter()
@@ -35,14 +43,17 @@ impl TextSelection {
             .join("\n")
     }
 
+    /// Selects every OCR line.
     pub fn select_all(&mut self) {
         self.selected.fill(true);
     }
 
+    /// Clears the selection for every OCR line.
     pub fn clear(&mut self) {
         self.selected.fill(false);
     }
 
+    /// Sets the selection state for one line and returns whether it changed.
     pub fn set_selected(&mut self, index: usize, selected: bool) -> bool {
         let Some(slot) = self.selected.get_mut(index) else {
             return false;
@@ -52,6 +63,7 @@ impl TextSelection {
         changed
     }
 
+    /// Toggles one line's selection and returns the new state.
     pub fn toggle(&mut self, index: usize) -> bool {
         let Some(slot) = self.selected.get_mut(index) else {
             return false;
@@ -60,6 +72,7 @@ impl TextSelection {
         *slot
     }
 
+    /// Selects lines intersecting `rect` and returns whether any state changed.
     pub fn select_intersecting(&mut self, rect: IntRect) -> bool {
         let mut changed = false;
         for (line, slot) in self.lines.iter().zip(self.selected.iter_mut()) {
@@ -72,6 +85,7 @@ impl TextSelection {
         changed
     }
 
+    /// Returns the index of the first line whose bounds contain `point`.
     pub fn line_at(&self, point: Point) -> Option<usize> {
         self.lines.iter().position(|line| {
             let bounds = line.bounds;

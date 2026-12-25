@@ -1,3 +1,5 @@
+//! Application lifecycle, capture orchestration, and autosave handoff.
+
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicI32, Ordering};
@@ -11,6 +13,7 @@ use crate::model::document::Document;
 use crate::session::{SessionBackend, SystemEnvironment, detect_session};
 use crate::storage::{StorageError, default_screenshot_dir, save_png_atomic};
 
+/// Reverse-DNS application identifier shared by GTK and desktop metadata.
 pub const APPLICATION_ID: &str = "io.github.kristianism.Snipdraft";
 static LAST_EXIT_CODE: AtomicI32 = AtomicI32::new(0);
 
@@ -18,6 +21,12 @@ fn set_exit_code(code: i32) {
     LAST_EXIT_CODE.store(code, Ordering::SeqCst);
 }
 
+/// Captures one region through a capture port and forwards success to a handler.
+///
+/// # Errors
+///
+/// Returns [`AppError::Cancelled`] when the capture is cancelled, or a capture
+/// failure when the port or the success handler fails.
 pub fn dispatch_capture<P, F>(port: &P, mut on_success: F) -> Result<CaptureResult, AppError>
 where
     P: CapturePort,
@@ -28,11 +37,12 @@ where
     Ok(result)
 }
 
-pub fn capture_region_with_system_backend() -> Result<CaptureResult, AppError> {
-    let backend = detect_session(&SystemEnvironment)?;
-    Ok(capture_region(backend)?)
-}
-
+/// Saves a captured surface atomically, then constructs a document and opens the editor.
+///
+/// # Errors
+///
+/// Returns a storage error when the original capture cannot be saved; the editor
+/// callback is not invoked in that case.
 pub fn autosave_and_open_editor<S, O>(
     surface: cairo::ImageSurface,
     save: S,
@@ -48,19 +58,14 @@ where
     Ok(document)
 }
 
-pub fn autosave_capture<S>(surface: cairo::ImageSurface, save: S) -> Result<Document, AppError>
+pub(crate) fn autosave_capture<S>(
+    surface: cairo::ImageSurface,
+    save: S,
+) -> Result<Document, AppError>
 where
     S: FnOnce(&cairo::ImageSurface) -> Result<PathBuf, StorageError>,
 {
     autosave_and_open_editor(surface, save, |_document| {})
-}
-
-pub fn capture_autosave_with_system_backend() -> Result<Document, AppError> {
-    let result = capture_region_with_system_backend()?;
-    let directory = default_screenshot_dir()?;
-    autosave_capture(result.surface, |surface| {
-        save_png_atomic(surface, &directory, Local::now(), false)
-    })
 }
 
 fn open_after_autosave(
@@ -131,7 +136,7 @@ fn start_capture(app: &gtk4::Application) {
     }
 }
 
-pub fn capture_for_ui(app: &gtk4::Application, on_done: Rc<dyn Fn(bool)>) {
+pub(crate) fn capture_for_ui(app: &gtk4::Application, on_done: Rc<dyn Fn(bool)>) {
     let backend = match detect_session(&SystemEnvironment) {
         Ok(backend) => backend,
         Err(error) => {
@@ -193,13 +198,18 @@ pub fn capture_for_ui(app: &gtk4::Application, on_done: Rc<dyn Fn(bool)>) {
     }
 }
 
-pub fn schedule_capture_for_ui(app: &gtk4::Application, on_done: Rc<dyn Fn(bool)>) {
+pub(crate) fn schedule_capture_for_ui(app: &gtk4::Application, on_done: Rc<dyn Fn(bool)>) {
     let app = app.clone();
     gtk4::glib::timeout_add_local_once(std::time::Duration::from_millis(80), move || {
         capture_for_ui(&app, on_done);
     });
 }
 
+/// Runs the GTK application loop and returns its process exit code.
+///
+/// The argument parser and capture commands are handled through the application
+/// command line. A missing capture backend returns exit code 3 before presenting
+/// any window.
 pub fn run_gtk() -> i32 {
     set_exit_code(0);
     if let Err(error) = detect_session(&SystemEnvironment) {

@@ -1,8 +1,10 @@
-pub mod canvas;
-pub mod chrome;
-pub mod editor;
-pub mod home;
-pub mod ocr_panel;
-pub mod selection;
-pub mod theme;
-pub mod toolbar;
+//! Crate-internal GTK widget implementation.
+
+pub(crate) mod canvas;
+pub(crate) mod chrome;
+pub(crate) mod editor;
+pub(crate) mod home;
+pub(crate) mod ocr_panel;
+pub(crate) mod selection;
+pub(crate) mod theme;
+pub(crate) mod toolbar;

@@ -1,4 +1,4 @@
-use snipdraft::ui::theme::CSS;
+const CSS: &str = include_str!("../assets/snipdraft.css");
 
 #[test]
 fn reference_tokens_are_present_in_css_and_design_doc() {

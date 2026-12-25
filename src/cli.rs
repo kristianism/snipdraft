@@ -1,12 +1,19 @@
+//! Command-line parsing for the application and capture entry points.
+
 use clap::{Parser, Subcommand, error::ErrorKind};
 
 use crate::error::AppError;
 
+/// Parsed user-facing command.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
+    /// Open the idle application window.
     Application,
+    /// Start an interactive region capture.
     CaptureRegion,
+    /// Print the package version.
     Version,
+    /// Print the rendered help text.
     Help(String),
 }
 
@@ -29,6 +36,12 @@ enum CliSubcommand {
     },
 }
 
+/// Parses command-line arguments into a [`Command`].
+///
+/// # Errors
+///
+/// Returns [`AppError::Usage`] with clap's diagnostic for an unknown option or
+/// invalid subcommand. `--help` and `--version` are returned as commands.
 pub fn parse_args<I, T>(args: I) -> Result<Command, AppError>
 where
     I: IntoIterator<Item = T>,

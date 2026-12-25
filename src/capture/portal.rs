@@ -1,3 +1,5 @@
+//! XDG desktop portal interactive screenshot capture.
+
 use ashpd::desktop::ResponseError;
 use ashpd::desktop::screenshot::Screenshot;
 

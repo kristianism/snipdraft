@@ -159,14 +159,6 @@ impl OcrPanel {
     pub fn sync_from_selection(&self) {
         self.copy.set_sensitive(has_selection(&self.selection));
     }
-
-    pub fn selected_text(&self) -> String {
-        self.selection
-            .borrow()
-            .as_ref()
-            .map(|selection| selection.selected_text())
-            .unwrap_or_default()
-    }
 }
 
 fn has_selection(selection: &Rc<RefCell<Option<TextSelection>>>) -> bool {

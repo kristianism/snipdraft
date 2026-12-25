@@ -1,30 +1,43 @@
+//! Drawing tools, colors, annotations, and their validation errors.
+
 use std::f64::consts::PI;
 
 use thiserror::Error;
 
 use crate::model::geometry::{IntRect, Point};
 
+/// Annotation tool selected in the editor toolbar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tool {
+    /// Freehand stroke.
     Pen,
+    /// Rectangle outline.
     Rectangle,
+    /// Straight arrow with a two-segment head.
     Arrow,
 }
 
+/// Failure to construct a valid color or annotation.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum AnnotationError {
+    /// A color component was non-finite or outside `0..=1`.
     #[error("color components must be finite and in the range 0..=1")]
     InvalidColor,
+    /// Annotation width was non-finite or not positive.
     #[error("annotation width must be finite and positive")]
     InvalidWidth,
+    /// One or more annotation coordinates were non-finite.
     #[error("annotation points must be finite")]
     NonFinitePoint,
+    /// A stroke had fewer than two points.
     #[error("a stroke needs at least two points")]
     TooFewPoints,
+    /// An arrow had identical endpoints.
     #[error("an arrow needs two distinct endpoints")]
     ZeroLengthArrow,
 }
 
+/// Validated RGBA color with finite components in `0..=1`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Color {
     r: f64,
@@ -34,6 +47,7 @@ pub struct Color {
 }
 
 impl Color {
+    /// Default red annotation color.
     pub const RED: Self = Self {
         r: 217.0 / 255.0,
         g: 48.0 / 255.0,
@@ -41,6 +55,12 @@ impl Color {
         a: 1.0,
     };
 
+    /// Creates a color from finite red, green, blue, and alpha components.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AnnotationError::InvalidColor`] when any component is
+    /// non-finite or outside `0..=1`.
     pub fn new(r: f64, g: f64, b: f64, a: f64) -> Result<Self, AnnotationError> {
         if [r, g, b, a]
             .iter()
@@ -52,18 +72,22 @@ impl Color {
         }
     }
 
+    /// Returns the red component.
     pub fn r(&self) -> f64 {
         self.r
     }
 
+    /// Returns the green component.
     pub fn g(&self) -> f64 {
         self.g
     }
 
+    /// Returns the blue component.
     pub fn b(&self) -> f64 {
         self.b
     }
 
+    /// Returns the alpha component.
     pub fn a(&self) -> f64 {
         self.a
     }
@@ -75,6 +99,7 @@ impl Default for Color {
     }
 }
 
+/// Validated, immutable annotation ready for rendering or commit.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Annotation {
     kind: AnnotationKind,
@@ -101,6 +126,13 @@ pub(crate) enum AnnotationKind {
 }
 
 impl Annotation {
+    /// Creates a freehand stroke annotation from at least two finite points.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AnnotationError::TooFewPoints`] for fewer than two points,
+    /// [`AnnotationError::NonFinitePoint`] for non-finite coordinates, or
+    /// [`AnnotationError::InvalidWidth`] for a non-positive or non-finite width.
     pub fn stroke(points: Vec<Point>, color: Color, width: f64) -> Result<Self, AnnotationError> {
         if points.len() < 2 {
             return Err(AnnotationError::TooFewPoints);
@@ -121,6 +153,12 @@ impl Annotation {
         })
     }
 
+    /// Creates a rectangle annotation for an already validated rectangle.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AnnotationError::InvalidWidth`] for a non-positive or
+    /// non-finite width.
     pub fn rectangle(rect: IntRect, color: Color, width: f64) -> Result<Self, AnnotationError> {
         validate_width(width)?;
         Ok(Self {
@@ -128,6 +166,13 @@ impl Annotation {
         })
     }
 
+    /// Creates an arrow annotation with distinct finite endpoints.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AnnotationError::InvalidWidth`] for an invalid width,
+    /// [`AnnotationError::NonFinitePoint`] for non-finite coordinates, or
+    /// [`AnnotationError::ZeroLengthArrow`] for identical endpoints.
     pub fn arrow(
         start: Point,
         end: Point,
@@ -167,6 +212,10 @@ fn validate_width(width: f64) -> Result<(), AnnotationError> {
     }
 }
 
+/// Returns the two arrow-head wing endpoints for an arrow from `start` to `end`.
+///
+/// A zero-length arrow returns the same endpoint twice, and `stroke_width`
+/// controls the minimum head length.
 pub fn arrow_head_points(start: Point, end: Point, stroke_width: f64) -> [Point; 2] {
     let dx = end.x - start.x;
     let dy = end.y - start.y;

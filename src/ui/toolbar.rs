@@ -21,7 +21,6 @@ pub struct ToolbarHandles {
     pub save: gtk4::Button,
     pub undo: gtk4::Button,
     pub clear: gtk4::Button,
-    pub read_text: gtk4::Button,
 }
 
 fn icon_button(icon_name: &str, label: &str) -> gtk4::Button {
@@ -118,13 +117,5 @@ pub fn build_toolbar(
     close.connect_clicked(move |_| close_callback());
     bar.append(&close);
 
-    (
-        bar,
-        ToolbarHandles {
-            save,
-            undo,
-            clear,
-            read_text,
-        },
-    )
+    (bar, ToolbarHandles { save, undo, clear })
 }
