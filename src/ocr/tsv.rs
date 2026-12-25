@@ -102,10 +102,10 @@ pub fn parse_tsv(input: &str) -> Result<Vec<OcrLine>, OcrError> {
         let mut max_y = i64::MIN;
         let mut confidence_sum = 0.0_f32;
         for word in &words {
-            let left = i64::from(word.bounds.x);
-            let top = i64::from(word.bounds.y);
-            let right = left + i64::from(word.bounds.width);
-            let bottom = top + i64::from(word.bounds.height);
+            let left = i64::from(word.bounds.x());
+            let top = i64::from(word.bounds.y());
+            let right = left + i64::from(word.bounds.width());
+            let bottom = top + i64::from(word.bounds.height());
             min_x = min_x.min(left);
             min_y = min_y.min(top);
             max_x = max_x.max(right);

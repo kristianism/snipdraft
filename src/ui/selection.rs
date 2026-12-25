@@ -59,8 +59,8 @@ struct SelectionDrag {
 
 fn draw_surface(cr: &cairo::Context, surface: &ImageSurface, transform: CanvasTransform) {
     let _ = cr.save();
-    cr.translate(transform.offset_x, transform.offset_y);
-    cr.scale(transform.scale, transform.scale);
+    cr.translate(transform.offset_x(), transform.offset_y());
+    cr.scale(transform.scale(), transform.scale());
     let _ = cr.set_source_surface(surface, 0.0, 0.0);
     let _ = cr.paint();
     let _ = cr.restore();
@@ -114,8 +114,8 @@ pub fn start_selection<F, G>(
             continue;
         };
         let Ok(mapping) = MonitorMapping::new(
-            f64::from(crop_rect.x),
-            f64::from(crop_rect.y),
+            f64::from(crop_rect.x()),
+            f64::from(crop_rect.y()),
             scale.max(1.0),
         ) else {
             continue;
@@ -181,8 +181,8 @@ pub fn start_selection<F, G>(
                         cr.rectangle(x, y, w, h);
                         let _ = cr.stroke();
 
-                        let physical_w = (w * mapping.scale).round() as i32;
-                        let physical_h = (h * mapping.scale).round() as i32;
+                        let physical_w = (w * mapping.scale()).round() as i32;
+                        let physical_h = (h * mapping.scale()).round() as i32;
                         let label = format!("{physical_w} x {physical_h}");
                         cr.set_source_rgb(1.0, 1.0, 1.0);
                         cr.set_font_size(14.0);
@@ -281,8 +281,8 @@ pub fn start_selection<F, G>(
                 if let (Ok(root_start), Ok(root_end)) =
                     (mapping.local_to_root(start), mapping.local_to_root(current))
                     && let Ok(rect) = IntRect::from_drag(root_start, root_end)
-                    && rect.width >= 4
-                    && rect.height >= 4
+                    && rect.width() >= 4
+                    && rect.height() >= 4
                 {
                     controller.complete(rect);
                     return;

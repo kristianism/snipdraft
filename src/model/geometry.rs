@@ -8,10 +8,10 @@ pub struct Point {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct IntRect {
-    pub x: i32,
-    pub y: i32,
-    pub width: i32,
-    pub height: i32,
+    x: i32,
+    y: i32,
+    width: i32,
+    height: i32,
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -31,6 +31,8 @@ impl IntRect {
         if width <= 0 || height <= 0 {
             return Err(GeometryError::Empty);
         }
+        x.checked_add(width).ok_or(GeometryError::OutOfBounds)?;
+        y.checked_add(height).ok_or(GeometryError::OutOfBounds)?;
         Ok(Self {
             x,
             y,
@@ -54,10 +56,25 @@ impl IntRect {
         let height = i64::from(y2) - i64::from(y1);
         let width = width.abs();
         let height = height.abs();
-        if width > i64::from(i32::MAX) || height > i64::from(i32::MAX) {
-            return Err(GeometryError::OutOfBounds);
-        }
-        Self::new(x, y, width as i32, height as i32)
+        let width = i32::try_from(width).map_err(|_| GeometryError::OutOfBounds)?;
+        let height = i32::try_from(height).map_err(|_| GeometryError::OutOfBounds)?;
+        Self::new(x, y, width, height)
+    }
+
+    pub fn x(&self) -> i32 {
+        self.x
+    }
+
+    pub fn y(&self) -> i32 {
+        self.y
+    }
+
+    pub fn width(&self) -> i32 {
+        self.width
+    }
+
+    pub fn height(&self) -> i32 {
+        self.height
     }
 
     pub fn clamp_inside(self, max_width: i32, max_height: i32) -> Result<Self, GeometryError> {
@@ -74,12 +91,11 @@ impl IntRect {
         if x2 <= x1 || y2 <= y1 {
             return Err(GeometryError::OutOfBounds);
         }
-        Ok(Self {
-            x: x1 as i32,
-            y: y1 as i32,
-            width: (x2 - x1) as i32,
-            height: (y2 - y1) as i32,
-        })
+        let x = i32::try_from(x1).map_err(|_| GeometryError::OutOfBounds)?;
+        let y = i32::try_from(y1).map_err(|_| GeometryError::OutOfBounds)?;
+        let width = i32::try_from(x2 - x1).map_err(|_| GeometryError::OutOfBounds)?;
+        let height = i32::try_from(y2 - y1).map_err(|_| GeometryError::OutOfBounds)?;
+        Self::new(x, y, width, height)
     }
 
     pub fn ensure_inside(self, image_width: i32, image_height: i32) -> Result<(), GeometryError> {
@@ -102,6 +118,9 @@ impl IntRect {
 }
 
 fn rounded_coordinate(value: f64) -> Result<i32, GeometryError> {
+    if !value.is_finite() {
+        return Err(GeometryError::NonFinite);
+    }
     let rounded = value.round();
     if rounded < f64::from(i32::MIN) || rounded > f64::from(i32::MAX) {
         return Err(GeometryError::OutOfBounds);
@@ -111,9 +130,9 @@ fn rounded_coordinate(value: f64) -> Result<i32, GeometryError> {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MonitorMapping {
-    pub origin_x: f64,
-    pub origin_y: f64,
-    pub scale: f64,
+    origin_x: f64,
+    origin_y: f64,
+    scale: f64,
 }
 
 impl MonitorMapping {
@@ -128,25 +147,50 @@ impl MonitorMapping {
         })
     }
 
+    pub fn origin_x(&self) -> f64 {
+        self.origin_x
+    }
+
+    pub fn origin_y(&self) -> f64 {
+        self.origin_y
+    }
+
+    pub fn scale(&self) -> f64 {
+        self.scale
+    }
+
     pub fn local_to_root(&self, point: Point) -> Result<Point, GeometryError> {
         if !point.x.is_finite() || !point.y.is_finite() {
             return Err(GeometryError::NonFinite);
         }
-        Ok(Point {
-            x: self.origin_x + point.x * self.scale,
-            y: self.origin_y + point.y * self.scale,
-        })
+        let x = self.origin_x + point.x * self.scale;
+        let y = self.origin_y + point.y * self.scale;
+        if !x.is_finite() || !y.is_finite() {
+            return Err(GeometryError::NonFinite);
+        }
+        Ok(Point { x, y })
     }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CanvasTransform {
-    pub scale: f64,
-    pub offset_x: f64,
-    pub offset_y: f64,
+    scale: f64,
+    offset_x: f64,
+    offset_y: f64,
 }
 
 impl CanvasTransform {
+    pub fn new(scale: f64, offset_x: f64, offset_y: f64) -> Result<Self, GeometryError> {
+        if !scale.is_finite() || !offset_x.is_finite() || !offset_y.is_finite() || scale <= 0.0 {
+            return Err(GeometryError::InvalidDimensions);
+        }
+        Ok(Self {
+            scale,
+            offset_x,
+            offset_y,
+        })
+    }
+
     pub fn fit(
         image_width: f64,
         image_height: f64,
@@ -169,37 +213,42 @@ impl CanvasTransform {
             .min(1.0);
         let offset_x = (widget_width - image_width * scale) / 2.0;
         let offset_y = (widget_height - image_height * scale) / 2.0;
-        Ok(Self {
-            scale,
-            offset_x,
-            offset_y,
-        })
+        Self::new(scale, offset_x, offset_y)
+    }
+
+    pub fn scale(&self) -> f64 {
+        self.scale
+    }
+
+    pub fn offset_x(&self) -> f64 {
+        self.offset_x
+    }
+
+    pub fn offset_y(&self) -> f64 {
+        self.offset_y
     }
 
     pub fn widget_to_image(&self, point: Point) -> Result<Point, GeometryError> {
-        self.validate(point)?;
-        Ok(Point {
-            x: (point.x - self.offset_x) / self.scale,
-            y: (point.y - self.offset_y) / self.scale,
-        })
+        self.validate_point(point)?;
+        let x = (point.x - self.offset_x) / self.scale;
+        let y = (point.y - self.offset_y) / self.scale;
+        if !x.is_finite() || !y.is_finite() {
+            return Err(GeometryError::NonFinite);
+        }
+        Ok(Point { x, y })
     }
 
     pub fn image_to_widget(&self, point: Point) -> Result<Point, GeometryError> {
-        self.validate(point)?;
-        Ok(Point {
-            x: point.x * self.scale + self.offset_x,
-            y: point.y * self.scale + self.offset_y,
-        })
+        self.validate_point(point)?;
+        let x = point.x * self.scale + self.offset_x;
+        let y = point.y * self.scale + self.offset_y;
+        if !x.is_finite() || !y.is_finite() {
+            return Err(GeometryError::NonFinite);
+        }
+        Ok(Point { x, y })
     }
 
-    fn validate(&self, point: Point) -> Result<(), GeometryError> {
-        if !self.scale.is_finite()
-            || !self.offset_x.is_finite()
-            || !self.offset_y.is_finite()
-            || self.scale <= 0.0
-        {
-            return Err(GeometryError::InvalidDimensions);
-        }
+    fn validate_point(&self, point: Point) -> Result<(), GeometryError> {
         if !point.x.is_finite() || !point.y.is_finite() {
             return Err(GeometryError::NonFinite);
         }
