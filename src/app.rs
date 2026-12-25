@@ -136,7 +136,11 @@ fn start_capture(app: &gtk4::Application) {
     }
 }
 
-pub(crate) fn capture_for_ui(app: &gtk4::Application, on_done: Rc<dyn Fn(bool)>) {
+pub(crate) fn capture_for_ui<F>(app: &gtk4::Application, on_done: F)
+where
+    F: Fn(bool) + 'static,
+{
+    let on_done: Rc<dyn Fn(bool)> = Rc::new(on_done);
     let backend = match detect_session(&SystemEnvironment) {
         Ok(backend) => backend,
         Err(error) => {
@@ -198,7 +202,10 @@ pub(crate) fn capture_for_ui(app: &gtk4::Application, on_done: Rc<dyn Fn(bool)>)
     }
 }
 
-pub(crate) fn schedule_capture_for_ui(app: &gtk4::Application, on_done: Rc<dyn Fn(bool)>) {
+pub(crate) fn schedule_capture_for_ui<F>(app: &gtk4::Application, on_done: F)
+where
+    F: Fn(bool) + 'static,
+{
     let app = app.clone();
     gtk4::glib::timeout_add_local_once(std::time::Duration::from_millis(80), move || {
         capture_for_ui(&app, on_done);
@@ -240,22 +247,19 @@ pub fn run_gtk() -> i32 {
                 if had_windows {
                     let hidden_home = crate::ui::home::hide_home_windows(app);
                     if hidden_home.is_empty() {
-                        capture_for_ui(app, Rc::new(|_| {}));
+                        capture_for_ui(app, |_| {});
                     } else {
                         let hidden_for_done = hidden_home.clone();
-                        schedule_capture_for_ui(
-                            app,
-                            Rc::new(move |success| {
-                                for window in &hidden_for_done {
-                                    if success {
-                                        window.close();
-                                    } else {
-                                        window.set_visible(true);
-                                        window.present();
-                                    }
+                        schedule_capture_for_ui(app, move |success| {
+                            for window in &hidden_for_done {
+                                if success {
+                                    window.close();
+                                } else {
+                                    window.set_visible(true);
+                                    window.present();
                                 }
-                            }),
-                        );
+                            }
+                        });
                     }
                 } else {
                     start_capture(app);
