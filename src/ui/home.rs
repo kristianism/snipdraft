@@ -93,7 +93,9 @@ pub fn open_home(app: &gtk4::Application) {
     body.set_hexpand(true);
     body.set_vexpand(true);
 
-    let hint = gtk4::Label::new(Some("Press <b>Shift</b> + <b>Print</b> to start a snip"));
+    let hint = gtk4::Label::new(Some(
+        "Press <b>Ctrl</b> + <b>Alt</b> + <b>S</b> to start a snip",
+    ));
     hint.set_use_markup(true);
     hint.add_css_class("home-hint");
     hint.set_halign(gtk4::Align::Center);
@@ -101,7 +103,7 @@ pub fn open_home(app: &gtk4::Application) {
     hint.set_hexpand(true);
     hint.set_vexpand(true);
     hint.update_property(&[gtk4::accessible::Property::Label(
-        "Press Shift + Print to start a snip",
+        "Press Ctrl + Alt + S to start a snip",
     )]);
     body.append(&hint);
 

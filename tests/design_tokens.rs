@@ -14,6 +14,22 @@ fn reference_tokens_are_present_in_css_and_design_doc() {
 }
 
 #[test]
+fn ocr_uses_floating_action_bar_without_sidebar() {
+    assert!(CSS.contains("box.ocr-bar"));
+    assert!(!CSS.contains("ocr-panel"));
+    assert!(!CSS.contains("ocr-row"));
+    assert!(include_str!("../DESIGN.md").contains("no sidebar"));
+}
+
+#[test]
+fn titlebar_is_full_width_with_flush_outer_frame() {
+    assert!(CSS.contains("window.snipdraft-window.solid-csd"));
+    assert!(CSS.contains("windowhandle.snipdraft-titlebar"));
+    assert!(CSS.contains("border-bottom: 1px solid #2e2e2e"));
+    assert!(!CSS.contains("border-bottom: 1px solid #2b2b2b"));
+}
+
+#[test]
 fn reference_icons_exist_for_every_new_toolbar_control() {
     for path in [
         "assets/icons/hicolor/scalable/actions/snipdraft-new-symbolic.svg",

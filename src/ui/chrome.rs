@@ -1,8 +1,11 @@
 use gtk4::prelude::*;
 
-pub fn title_bar(title: &str) -> gtk4::Box {
+pub fn title_bar(title: &str) -> gtk4::WindowHandle {
+    let handle = gtk4::WindowHandle::new();
+    handle.add_css_class("snipdraft-titlebar");
     let bar = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
     bar.add_css_class("snipdraft-header");
+    bar.set_hexpand(true);
 
     let left = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
     left.set_hexpand(true);
@@ -19,7 +22,8 @@ pub fn title_bar(title: &str) -> gtk4::Box {
     let controls = gtk4::WindowControls::new(gtk4::PackType::End);
     bar.append(&left);
     bar.append(&controls);
-    bar
+    handle.set_child(Some(&bar));
+    handle
 }
 
 pub fn new_button(label: &str) -> gtk4::Button {

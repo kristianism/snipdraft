@@ -296,12 +296,25 @@ pub fn open_editor(app: &gtk4::Application, document: Document) {
     }
     window.add_controller(keys);
 
+    let canvas_overlay = gtk4::Overlay::new();
+    canvas_overlay.set_hexpand(true);
+    canvas_overlay.set_vexpand(true);
+    canvas_overlay.add_css_class("editor-canvas");
+    canvas_overlay.set_child(Some(&canvas));
+
+    let panel_widget = panel.widget.clone();
+    panel_widget.set_halign(gtk4::Align::Center);
+    panel_widget.set_valign(gtk4::Align::End);
+    panel_widget.set_margin_bottom(16);
+    panel_widget.set_margin_start(12);
+    panel_widget.set_margin_end(12);
+    canvas_overlay.add_overlay(&panel_widget);
+
     let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
     content.set_hexpand(true);
     content.set_vexpand(true);
     content.add_css_class("editor-content");
-    content.append(&canvas);
-    content.append(&panel.widget);
+    content.append(&canvas_overlay);
 
     let footer = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
     footer.add_css_class("snipdraft-footer");
