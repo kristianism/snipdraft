@@ -55,7 +55,7 @@ pub fn open_editor(app: &gtk4::Application, document: Document) {
     window.set_title(Some("Snipdraft"));
     window.set_default_size(1100, 750);
     window.set_size_request(640, 480);
-    window.set_titlebar(Some(&chrome::title_bar("Snipdraft")));
+    window.set_titlebar(Some(&chrome::title_bar(&window, "Snipdraft")));
 
     let document = Rc::new(RefCell::new(document));
     let tool = Rc::new(Cell::new(Tool::Pen));
