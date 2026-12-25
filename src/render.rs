@@ -1,4 +1,4 @@
-use crate::model::annotation::{Annotation, arrow_head_points};
+use crate::model::annotation::{Annotation, AnnotationKind, arrow_head_points};
 use crate::model::geometry::IntRect;
 
 pub fn crop_surface(
@@ -7,10 +7,10 @@ pub fn crop_surface(
 ) -> anyhow::Result<cairo::ImageSurface> {
     rect.ensure_inside(src.width(), src.height())?;
     src.flush();
-    let out = cairo::ImageSurface::create(cairo::Format::ARgb32, rect.width, rect.height)?;
+    let out = cairo::ImageSurface::create(cairo::Format::ARgb32, rect.width(), rect.height())?;
     {
         let cr = cairo::Context::new(&out)?;
-        cr.set_source_surface(src, -f64::from(rect.x), -f64::from(rect.y))?;
+        cr.set_source_surface(src, -f64::from(rect.x()), -f64::from(rect.y()))?;
         cr.paint()?;
     }
     out.flush();
@@ -42,8 +42,8 @@ pub fn draw_annotations(cr: &cairo::Context, annotations: &[Annotation]) -> anyh
 }
 
 fn draw_annotation(cr: &cairo::Context, annotation: &Annotation) -> anyhow::Result<()> {
-    match annotation {
-        Annotation::Stroke {
+    match annotation.kind() {
+        AnnotationKind::Stroke {
             points,
             color,
             width,
@@ -51,7 +51,7 @@ fn draw_annotation(cr: &cairo::Context, annotation: &Annotation) -> anyhow::Resu
             if points.len() < 2 {
                 return Ok(());
             }
-            cr.set_source_rgba(color.r, color.g, color.b, color.a);
+            cr.set_source_rgba(color.r(), color.g(), color.b(), color.a());
             cr.set_line_width(*width);
             cr.set_line_cap(cairo::LineCap::Round);
             cr.set_line_join(cairo::LineJoin::Round);
@@ -61,28 +61,25 @@ fn draw_annotation(cr: &cairo::Context, annotation: &Annotation) -> anyhow::Resu
             }
             cr.stroke()?;
         }
-        Annotation::Rectangle { rect, color, width } => {
-            cr.set_source_rgba(color.r, color.g, color.b, color.a);
+        AnnotationKind::Rectangle { rect, color, width } => {
+            cr.set_source_rgba(color.r(), color.g(), color.b(), color.a());
             cr.set_line_width(*width);
             cr.set_line_join(cairo::LineJoin::Round);
             cr.rectangle(
-                f64::from(rect.x),
-                f64::from(rect.y),
-                f64::from(rect.width),
-                f64::from(rect.height),
+                f64::from(rect.x()),
+                f64::from(rect.y()),
+                f64::from(rect.width()),
+                f64::from(rect.height()),
             );
             cr.stroke()?;
         }
-        Annotation::Arrow {
+        AnnotationKind::Arrow {
             start,
             end,
             color,
             width,
         } => {
-            if !annotation.is_committable() {
-                return Ok(());
-            }
-            cr.set_source_rgba(color.r, color.g, color.b, color.a);
+            cr.set_source_rgba(color.r(), color.g(), color.b(), color.a());
             cr.set_line_width(*width);
             cr.set_line_cap(cairo::LineCap::Round);
             cr.set_line_join(cairo::LineJoin::Round);

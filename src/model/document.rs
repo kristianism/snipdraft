@@ -57,17 +57,13 @@ impl Document {
         &self.annotations
     }
 
-    pub fn add_annotation(&mut self, annotation: Annotation) -> bool {
-        if !annotation.is_committable() {
-            return false;
-        }
+    pub fn add_annotation(&mut self, annotation: Annotation) {
         self.history.push(HistoryEntry {
             annotations: self.annotations.clone(),
             revision: self.revision,
         });
         self.annotations.push(annotation);
         self.revision += 1;
-        true
     }
 
     pub fn clear_annotations(&mut self) -> bool {

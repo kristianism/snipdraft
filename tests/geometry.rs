@@ -6,12 +6,7 @@ fn normalizing_a_reverse_drag_produces_a_positive_rect() {
         .expect("reverse drag should normalize");
     assert_eq!(
         rect,
-        IntRect {
-            x: 20,
-            y: 10,
-            width: 80,
-            height: 70
-        }
+        IntRect::new(20, 10, 80, 70).expect("normalized rectangle")
     );
 }
 
@@ -43,24 +38,14 @@ fn rectangles_are_clamped_to_image_bounds_including_edges() {
         .expect("rectangle intersects image");
     assert_eq!(
         clamped,
-        IntRect {
-            x: 0,
-            y: 0,
-            width: 30,
-            height: 25
-        }
+        IntRect::new(0, 0, 30, 25).expect("clamped rectangle")
     );
     assert_eq!(
         IntRect::new(29, 24, 1, 1)
             .unwrap()
             .clamp_inside(30, 25)
             .unwrap(),
-        IntRect {
-            x: 29,
-            y: 24,
-            width: 1,
-            height: 1
-        }
+        IntRect::new(29, 24, 1, 1).unwrap()
     );
     assert!(
         IntRect::new(30, 25, 1, 1)
@@ -73,21 +58,17 @@ fn rectangles_are_clamped_to_image_bounds_including_edges() {
 #[test]
 fn fit_centers_a_wide_image_without_upscaling() {
     let transform = CanvasTransform::fit(2000.0, 500.0, 1000.0, 1000.0).unwrap();
-    assert!((transform.scale - 0.5).abs() < 0.0001);
-    assert!(transform.offset_x.abs() < 0.0001);
-    assert!((transform.offset_y - 375.0).abs() < 0.0001);
+    assert!((transform.scale() - 0.5).abs() < 0.0001);
+    assert!(transform.offset_x().abs() < 0.0001);
+    assert!((transform.offset_y() - 375.0).abs() < 0.0001);
 
     let small = CanvasTransform::fit(100.0, 100.0, 500.0, 500.0).unwrap();
-    assert!((small.scale - 1.0).abs() < 0.0001);
+    assert!((small.scale() - 1.0).abs() < 0.0001);
 }
 
 #[test]
 fn round_trip_coordinates_include_monitor_offset_and_scale() {
-    let transform = CanvasTransform {
-        scale: 2.0,
-        offset_x: 1920.0,
-        offset_y: 100.0,
-    };
+    let transform = CanvasTransform::new(2.0, 1920.0, 100.0).unwrap();
     let image_point = Point { x: 10.0, y: 20.0 };
     let widget = transform.image_to_widget(image_point).unwrap();
     assert_eq!(

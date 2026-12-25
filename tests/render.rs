@@ -50,16 +50,7 @@ fn pixel(surface: &mut ImageSurface, x: i32, y: i32) -> (u8, u8, u8, u8) {
 #[test]
 fn crop_returns_the_requested_pixels_not_the_source_origin() {
     let source = quadrant_surface();
-    let mut cropped = crop_surface(
-        &source,
-        IntRect {
-            x: 2,
-            y: 2,
-            width: 2,
-            height: 2,
-        },
-    )
-    .unwrap();
+    let mut cropped = crop_surface(&source, IntRect::new(2, 2, 2, 2).expect("valid crop")).unwrap();
     assert_eq!((cropped.width(), cropped.height()), (2, 2));
     for y in 0..2 {
         for x in 0..2 {
@@ -71,30 +62,8 @@ fn crop_returns_the_requested_pixels_not_the_source_origin() {
 #[test]
 fn crop_rejects_out_of_bounds_and_empty_rectangles() {
     let source = quadrant_surface();
-    assert!(
-        crop_surface(
-            &source,
-            IntRect {
-                x: 3,
-                y: 3,
-                width: 2,
-                height: 2
-            }
-        )
-        .is_err()
-    );
-    assert!(
-        crop_surface(
-            &source,
-            IntRect {
-                x: 0,
-                y: 0,
-                width: 0,
-                height: 0
-            }
-        )
-        .is_err()
-    );
+    assert!(crop_surface(&source, IntRect::new(3, 3, 2, 2).expect("valid rectangle")).is_err());
+    assert!(IntRect::new(0, 0, 0, 0).is_err());
 }
 
 fn solid_surface(width: i32, height: i32, color: (f64, f64, f64)) -> ImageSurface {
@@ -111,11 +80,14 @@ fn solid_surface(width: i32, height: i32, color: (f64, f64, f64)) -> ImageSurfac
 #[test]
 fn flatten_changes_only_pixels_inside_the_annotation_bounds() {
     let original = solid_surface(24, 24, (0.2, 0.4, 0.6));
-    let annotations = vec![Annotation::Stroke {
-        points: vec![Point { x: 8.0, y: 12.0 }, Point { x: 16.0, y: 12.0 }],
-        color: Color::RED,
-        width: 4.0,
-    }];
+    let annotations = vec![
+        Annotation::stroke(
+            vec![Point { x: 8.0, y: 12.0 }, Point { x: 16.0, y: 12.0 }],
+            Color::RED,
+            4.0,
+        )
+        .expect("valid stroke"),
+    ];
     let mut flattened = render_document(&original, &annotations).unwrap();
     let mut unchanged_source = solid_surface(24, 24, (0.2, 0.4, 0.6));
     assert_eq!(
@@ -136,27 +108,25 @@ fn flatten_changes_only_pixels_inside_the_annotation_bounds() {
 fn flatten_renders_all_annotation_kinds_without_resizing() {
     let original = solid_surface(40, 40, (0.2, 0.4, 0.6));
     let annotations = vec![
-        Annotation::Stroke {
-            points: vec![Point { x: 5.0, y: 5.0 }, Point { x: 15.0, y: 5.0 }],
-            color: Color::RED,
-            width: 3.0,
-        },
-        Annotation::Rectangle {
-            rect: IntRect {
-                x: 15,
-                y: 15,
-                width: 10,
-                height: 10,
-            },
-            color: Color::RED,
-            width: 2.0,
-        },
-        Annotation::Arrow {
-            start: Point { x: 5.0, y: 30.0 },
-            end: Point { x: 30.0, y: 30.0 },
-            color: Color::RED,
-            width: 3.0,
-        },
+        Annotation::stroke(
+            vec![Point { x: 5.0, y: 5.0 }, Point { x: 15.0, y: 5.0 }],
+            Color::RED,
+            3.0,
+        )
+        .expect("valid stroke"),
+        Annotation::rectangle(
+            IntRect::new(15, 15, 10, 10).expect("valid rectangle"),
+            Color::RED,
+            2.0,
+        )
+        .expect("valid annotation rectangle"),
+        Annotation::arrow(
+            Point { x: 5.0, y: 30.0 },
+            Point { x: 30.0, y: 30.0 },
+            Color::RED,
+            3.0,
+        )
+        .expect("valid arrow"),
     ];
     let flattened = render_document(&original, &annotations).unwrap();
     assert_eq!((flattened.width(), flattened.height()), (40, 40));

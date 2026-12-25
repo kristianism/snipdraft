@@ -34,38 +34,11 @@ impl EditorDrag {
         let start = self.start_image?;
         let end = self.current_image.unwrap_or(start);
         match tool {
-            Tool::Pen => {
-                if self.points.len() < 2 {
-                    return None;
-                }
-                Some(Annotation::Stroke {
-                    points: self.points.clone(),
-                    color: Color::RED,
-                    width: 3.0,
-                })
-            }
-            Tool::Rectangle => {
-                IntRect::from_drag(start, end)
-                    .ok()
-                    .map(|rect| Annotation::Rectangle {
-                        rect,
-                        color: Color::RED,
-                        width: 3.0,
-                    })
-            }
-            Tool::Arrow => {
-                let dx = end.x - start.x;
-                let dy = end.y - start.y;
-                if dx.hypot(dy) <= f64::EPSILON {
-                    return None;
-                }
-                Some(Annotation::Arrow {
-                    start,
-                    end,
-                    color: Color::RED,
-                    width: 3.0,
-                })
-            }
+            Tool::Pen => Annotation::stroke(self.points.clone(), Color::RED, 3.0).ok(),
+            Tool::Rectangle => IntRect::from_drag(start, end)
+                .ok()
+                .and_then(|rect| Annotation::rectangle(rect, Color::RED, 3.0).ok()),
+            Tool::Arrow => Annotation::arrow(start, end, Color::RED, 3.0).ok(),
         }
     }
 }
@@ -121,8 +94,8 @@ pub fn build_canvas(
             cr.set_source_rgb(32.0 / 255.0, 32.0 / 255.0, 32.0 / 255.0);
             let _ = cr.paint();
             let _ = cr.save();
-            cr.translate(transform.offset_x, transform.offset_y);
-            cr.scale(transform.scale, transform.scale);
+            cr.translate(transform.offset_x(), transform.offset_y());
+            cr.scale(transform.scale(), transform.scale());
             let _ = cr.set_source_surface(image, 0.0, 0.0);
             let _ = cr.paint();
             let mut annotations = document.annotations().to_vec();
@@ -141,19 +114,19 @@ pub fn build_canvas(
                     };
                     cr.set_source_rgba(76.0 / 255.0, 194.0 / 255.0, 1.0, fill_alpha);
                     cr.rectangle(
-                        f64::from(rect.x),
-                        f64::from(rect.y),
-                        f64::from(rect.width),
-                        f64::from(rect.height),
+                        f64::from(rect.x()),
+                        f64::from(rect.y()),
+                        f64::from(rect.width()),
+                        f64::from(rect.height()),
                     );
                     let _ = cr.fill();
                     cr.set_source_rgba(76.0 / 255.0, 194.0 / 255.0, 1.0, stroke_alpha);
                     cr.set_line_width(line_width);
                     cr.rectangle(
-                        f64::from(rect.x),
-                        f64::from(rect.y),
-                        f64::from(rect.width),
-                        f64::from(rect.height),
+                        f64::from(rect.x()),
+                        f64::from(rect.y()),
+                        f64::from(rect.width()),
+                        f64::from(rect.height()),
                     );
                     let _ = cr.stroke();
                 }

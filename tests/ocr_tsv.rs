@@ -10,15 +10,7 @@ fn tsv_words_become_copyable_lines_with_union_bounds() {
     assert_eq!(lines.len(), 2);
     assert_eq!(lines[0].id, 0);
     assert_eq!(lines[0].text, "Hello world");
-    assert_eq!(
-        lines[0].bounds,
-        IntRect {
-            x: 10,
-            y: 20,
-            width: 55,
-            height: 14
-        }
-    );
+    assert_eq!(lines[0].bounds, IntRect::new(10, 20, 55, 14).unwrap());
     assert!((lines[0].confidence - 94.75).abs() < 0.001);
     assert_eq!(lines[1].id, 1);
     assert_eq!(lines[1].text, "Second,line ok");

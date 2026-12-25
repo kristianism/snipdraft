@@ -14,36 +14,9 @@ fn line(id: u64, text: &str, bounds: IntRect) -> OcrLine {
 
 fn sample_lines() -> Vec<OcrLine> {
     vec![
-        line(
-            0,
-            "Hello world",
-            IntRect {
-                x: 10,
-                y: 20,
-                width: 55,
-                height: 14,
-            },
-        ),
-        line(
-            1,
-            "Second line",
-            IntRect {
-                x: 10,
-                y: 50,
-                width: 70,
-                height: 14,
-            },
-        ),
-        line(
-            2,
-            "Third line",
-            IntRect {
-                x: 10,
-                y: 80,
-                width: 60,
-                height: 14,
-            },
-        ),
+        line(0, "Hello world", IntRect::new(10, 20, 55, 14).unwrap()),
+        line(1, "Second line", IntRect::new(10, 50, 70, 14).unwrap()),
+        line(2, "Third line", IntRect::new(10, 80, 60, 14).unwrap()),
     ]
 }
 
@@ -67,12 +40,7 @@ fn toggle_and_selected_text_use_one_newline_between_lines() {
 #[test]
 fn select_intersecting_selects_only_touched_lines() {
     let mut selection = TextSelection::new(sample_lines());
-    let changed = selection.select_intersecting(IntRect {
-        x: 0,
-        y: 45,
-        width: 100,
-        height: 25,
-    });
+    let changed = selection.select_intersecting(IntRect::new(0, 45, 100, 25).unwrap());
     assert!(changed);
     assert!(!selection.is_selected(0));
     assert!(selection.is_selected(1));
@@ -99,7 +67,7 @@ fn extreme_line_bounds_hit_test_without_overflow() {
     let selection = TextSelection::new(vec![line(
         0,
         "edge",
-        IntRect::new(i32::MAX - 5, i32::MAX - 5, 100, 100).unwrap(),
+        IntRect::new(i32::MAX - 100, i32::MAX - 100, 100, 100).unwrap(),
     )]);
     assert_eq!(
         selection.line_at(Point {

@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use cairo::{Format, ImageSurface};
-use snipdraft::model::annotation::{Annotation, Color, arrow_head_points};
+use snipdraft::model::annotation::{Annotation, AnnotationError, Color, arrow_head_points};
 use snipdraft::model::document::Document;
 use snipdraft::model::geometry::{IntRect, Point};
 
@@ -13,41 +13,39 @@ fn document() -> Document {
 }
 
 fn stroke() -> Annotation {
-    Annotation::Stroke {
-        points: vec![Point { x: 5.0, y: 5.0 }, Point { x: 15.0, y: 5.0 }],
-        color: Color::RED,
-        width: 3.0,
-    }
+    Annotation::stroke(
+        vec![Point { x: 5.0, y: 5.0 }, Point { x: 15.0, y: 5.0 }],
+        Color::RED,
+        3.0,
+    )
+    .expect("valid stroke")
 }
 
 fn rectangle() -> Annotation {
-    Annotation::Rectangle {
-        rect: IntRect {
-            x: 10,
-            y: 10,
-            width: 15,
-            height: 12,
-        },
-        color: Color::RED,
-        width: 3.0,
-    }
+    Annotation::rectangle(
+        IntRect::new(10, 10, 15, 12).expect("valid rectangle"),
+        Color::RED,
+        3.0,
+    )
+    .expect("valid annotation rectangle")
 }
 
 fn arrow() -> Annotation {
-    Annotation::Arrow {
-        start: Point { x: 5.0, y: 20.0 },
-        end: Point { x: 25.0, y: 20.0 },
-        color: Color::RED,
-        width: 3.0,
-    }
+    Annotation::arrow(
+        Point { x: 5.0, y: 20.0 },
+        Point { x: 25.0, y: 20.0 },
+        Color::RED,
+        3.0,
+    )
+    .expect("valid arrow")
 }
 
 #[test]
 fn undo_removes_only_the_last_completed_annotation() {
     let mut doc = document();
-    assert!(doc.add_annotation(rectangle()));
-    assert!(doc.add_annotation(stroke()));
-    assert!(doc.add_annotation(arrow()));
+    doc.add_annotation(rectangle());
+    doc.add_annotation(stroke());
+    doc.add_annotation(arrow());
     assert_eq!(doc.annotations().len(), 3);
     assert!(doc.undo());
     assert_eq!(doc.annotations().len(), 2);
@@ -58,8 +56,8 @@ fn undo_removes_only_the_last_completed_annotation() {
 #[test]
 fn clear_removes_all_annotations_as_one_undoable_action() {
     let mut doc = document();
-    assert!(doc.add_annotation(rectangle()));
-    assert!(doc.add_annotation(stroke()));
+    doc.add_annotation(rectangle());
+    doc.add_annotation(stroke());
     doc.mark_saved();
     assert!(!doc.is_dirty());
 
@@ -91,17 +89,15 @@ fn arrow_head_points_follow_a_reversed_arrow() {
 }
 
 #[test]
-fn zero_length_arrow_is_not_committed() {
-    let mut doc = document();
-    let annotation = Annotation::Arrow {
-        start: Point { x: 8.0, y: 8.0 },
-        end: Point { x: 8.0, y: 8.0 },
-        color: Color::RED,
-        width: 3.0,
-    };
-    assert!(!doc.add_annotation(annotation));
-    assert!(doc.annotations().is_empty());
-    assert!(!doc.undo());
+fn zero_length_arrow_is_rejected() {
+    let error = Annotation::arrow(
+        Point { x: 8.0, y: 8.0 },
+        Point { x: 8.0, y: 8.0 },
+        Color::RED,
+        3.0,
+    )
+    .unwrap_err();
+    assert_eq!(error, AnnotationError::ZeroLengthArrow);
     let points = arrow_head_points(Point { x: 8.0, y: 8.0 }, Point { x: 8.0, y: 8.0 }, 3.0);
     assert!(
         points
@@ -112,28 +108,29 @@ fn zero_length_arrow_is_not_committed() {
 
 #[test]
 fn non_positive_or_non_finite_width_is_rejected() {
-    let mut doc = document();
     for width in [0.0, -1.0, f64::INFINITY, f64::NAN] {
-        let annotation = Annotation::Arrow {
-            start: Point { x: 1.0, y: 1.0 },
-            end: Point { x: 10.0, y: 1.0 },
-            color: Color::RED,
-            width,
-        };
-        assert!(!doc.add_annotation(annotation));
+        assert_eq!(
+            Annotation::arrow(
+                Point { x: 1.0, y: 1.0 },
+                Point { x: 10.0, y: 1.0 },
+                Color::RED,
+                width,
+            )
+            .unwrap_err(),
+            AnnotationError::InvalidWidth
+        );
     }
-    assert!(doc.annotations().is_empty());
 }
 
 #[test]
 fn undo_back_to_the_saved_revision_clears_the_dirty_flag() {
     let mut doc = document();
     assert!(!doc.is_dirty());
-    assert!(doc.add_annotation(rectangle()));
+    doc.add_annotation(rectangle());
     assert!(doc.is_dirty());
     doc.mark_saved();
     assert!(!doc.is_dirty());
-    assert!(doc.add_annotation(stroke()));
+    doc.add_annotation(stroke());
     assert!(doc.is_dirty());
     assert!(doc.undo());
     assert!(!doc.is_dirty());

@@ -75,18 +75,18 @@ impl TextSelection {
     pub fn line_at(&self, point: Point) -> Option<usize> {
         self.lines.iter().position(|line| {
             let bounds = line.bounds;
-            let left = f64::from(bounds.x);
-            let top = f64::from(bounds.y);
-            let right = left + f64::from(bounds.width);
-            let bottom = top + f64::from(bounds.height);
+            let left = f64::from(bounds.x());
+            let top = f64::from(bounds.y());
+            let right = left + f64::from(bounds.width());
+            let bottom = top + f64::from(bounds.height());
             point.x >= left && point.x < right && point.y >= top && point.y < bottom
         })
     }
 }
 
 fn rects_intersect(a: IntRect, b: IntRect) -> bool {
-    i64::from(a.x) < i64::from(b.x) + i64::from(b.width)
-        && i64::from(b.x) < i64::from(a.x) + i64::from(a.width)
-        && i64::from(a.y) < i64::from(b.y) + i64::from(b.height)
-        && i64::from(b.y) < i64::from(a.y) + i64::from(a.height)
+    i64::from(a.x()) < i64::from(b.x()) + i64::from(b.width())
+        && i64::from(b.x()) < i64::from(a.x()) + i64::from(a.width())
+        && i64::from(a.y()) < i64::from(b.y()) + i64::from(b.height())
+        && i64::from(b.y()) < i64::from(a.y()) + i64::from(a.height())
 }
