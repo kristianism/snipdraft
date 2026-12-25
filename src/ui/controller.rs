@@ -24,6 +24,8 @@ struct EditorState {
     refresh: RefCell<Option<Rc<dyn Fn()>>>,
     canvas: RefCell<Option<gtk4::DrawingArea>>,
     panel: RefCell<Option<OcrPanel>>,
+    ocr_generation: Cell<u64>,
+    ocr_task: RefCell<Option<tokio::task::JoinHandle<()>>>,
 }
 
 /// Shared editor state passed as a concrete handle to UI components.
@@ -49,6 +51,8 @@ impl EditorController {
                 refresh: RefCell::new(None),
                 canvas: RefCell::new(None),
                 panel: RefCell::new(None),
+                ocr_generation: Cell::new(0),
+                ocr_task: RefCell::new(None),
             }),
         }
     }
@@ -213,6 +217,26 @@ impl EditorController {
         *self.inner.panel.borrow_mut() = Some(panel);
     }
 
+    /// Starts a new OCR request generation and aborts any previous task.
+    pub(crate) fn begin_ocr_request(&self) -> u64 {
+        let generation = self.inner.ocr_generation.get().wrapping_add(1);
+        self.inner.ocr_generation.set(generation);
+        if let Some(task) = self.inner.ocr_task.borrow_mut().take() {
+            task.abort();
+        }
+        generation
+    }
+
+    /// Returns whether an OCR result still belongs to the active request.
+    #[must_use]
+    pub(crate) fn is_current_ocr_request(&self, generation: u64) -> bool {
+        self.inner.ocr_generation.get() == generation
+    }
+
+    pub(crate) fn set_ocr_task(&self, task: tokio::task::JoinHandle<()>) {
+        *self.inner.ocr_task.borrow_mut() = Some(task);
+    }
+
     /// Notifies refresh, canvas, and panel observers without holding state borrows.
     ///
     /// Callbacks may read controller state or replace observers through `set_refresh`
@@ -315,6 +339,17 @@ mod tests {
         controller.notify_changed();
         assert_eq!(calls.get(), 1);
         assert_eq!(replacement.get(), 1);
+    }
+
+    #[test]
+    fn ocr_request_generations_ignore_stale_results() {
+        let controller = controller();
+        let first = controller.begin_ocr_request();
+        assert!(controller.is_current_ocr_request(first));
+        let second = controller.begin_ocr_request();
+        assert_ne!(first, second);
+        assert!(!controller.is_current_ocr_request(first));
+        assert!(controller.is_current_ocr_request(second));
     }
 
     #[test]
