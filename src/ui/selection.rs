@@ -5,11 +5,27 @@ use cairo::ImageSurface;
 use gtk4::gdk;
 use gtk4::prelude::*;
 
-use crate::model::geometry::{CanvasTransform, IntRect, MonitorMapping, Point};
+use crate::model::geometry::{CanvasTransform, IntRect, MonitorMapping, Point, rounded_i32};
 use crate::render::crop_surface;
 
 type SelectedCallback = Box<dyn Fn(Rc<ImageSurface>, IntRect)>;
 type CancelCallback = Box<dyn Fn()>;
+
+// Selection overlay dimming and border geometry from DESIGN.md.
+const SELECTION_SHADE_ALPHA: f64 = 0.55;
+const SELECTION_BORDER_SHADOW_ALPHA: f64 = 0.65;
+const SELECTION_BORDER_OUTER_WIDTH: f64 = 4.0;
+const SELECTION_BORDER_INNER_WIDTH: f64 = 2.0;
+// Sub-pixel drags do not render a selection rectangle.
+const SELECTION_MIN_DRAG_EXTENT: f64 = 0.5;
+// Pixel-size label placement matches the selection overlay reference.
+const SELECTION_LABEL_FONT_SIZE: f64 = 14.0;
+const SELECTION_LABEL_ABOVE_THRESHOLD: f64 = 22.0;
+const SELECTION_LABEL_ABOVE_OFFSET: f64 = 8.0;
+const SELECTION_LABEL_BELOW_OFFSET: f64 = 20.0;
+const SELECTION_LABEL_HORIZONTAL_PADDING: f64 = 6.0;
+// Tiny drags are treated as cancelled rather than producing unusable crops.
+const MIN_SELECTION_PIXELS: i32 = 4;
 
 struct SelectionController {
     root: Rc<ImageSurface>,
@@ -99,10 +115,14 @@ pub fn start_selection<F, G>(
         };
         let geometry = monitor.geometry();
         let scale = f64::from(monitor.scale_factor());
-        let origin_x = (f64::from(geometry.x()) * scale).round() as i32;
-        let origin_y = (f64::from(geometry.y()) * scale).round() as i32;
-        let width = (f64::from(geometry.width()) * scale).round() as i32;
-        let height = (f64::from(geometry.height()) * scale).round() as i32;
+        let (Ok(origin_x), Ok(origin_y), Ok(width), Ok(height)) = (
+            rounded_i32(f64::from(geometry.x()) * scale),
+            rounded_i32(f64::from(geometry.y()) * scale),
+            rounded_i32(f64::from(geometry.width()) * scale),
+            rounded_i32(f64::from(geometry.height()) * scale),
+        ) else {
+            continue;
+        };
         let Some(crop_rect) = IntRect::new(origin_x, origin_y, width, height)
             .and_then(|rect| rect.clamp_inside(controller.root.width(), controller.root.height()))
             .ok()
@@ -152,7 +172,7 @@ pub fn start_selection<F, G>(
                     return;
                 };
                 draw_surface(cr, &image, transform);
-                cr.set_source_rgba(0.0, 0.0, 0.0, 0.55);
+                cr.set_source_rgba(0.0, 0.0, 0.0, SELECTION_SHADE_ALPHA);
                 let _ = cr.paint();
 
                 let selection = {
@@ -164,29 +184,37 @@ pub fn start_selection<F, G>(
                     let y = start.y.min(current.y);
                     let w = (start.x - current.x).abs();
                     let h = (start.y - current.y).abs();
-                    if w >= 0.5 && h >= 0.5 {
+                    if w >= SELECTION_MIN_DRAG_EXTENT && h >= SELECTION_MIN_DRAG_EXTENT {
                         let _ = cr.save();
                         cr.rectangle(x, y, w, h);
                         cr.clip();
                         draw_surface(cr, &image, transform);
                         let _ = cr.restore();
 
-                        cr.set_source_rgba(0.0, 0.0, 0.0, 0.65);
-                        cr.set_line_width(4.0);
+                        cr.set_source_rgba(0.0, 0.0, 0.0, SELECTION_BORDER_SHADOW_ALPHA);
+                        cr.set_line_width(SELECTION_BORDER_OUTER_WIDTH);
                         cr.rectangle(x, y, w, h);
                         let _ = cr.stroke();
                         cr.set_source_rgb(1.0, 1.0, 1.0);
-                        cr.set_line_width(2.0);
+                        cr.set_line_width(SELECTION_BORDER_INNER_WIDTH);
                         cr.rectangle(x, y, w, h);
                         let _ = cr.stroke();
 
-                        let physical_w = (w * mapping.scale()).round() as i32;
-                        let physical_h = (h * mapping.scale()).round() as i32;
+                        let Ok(physical_w) = rounded_i32(w * mapping.scale()) else {
+                            return;
+                        };
+                        let Ok(physical_h) = rounded_i32(h * mapping.scale()) else {
+                            return;
+                        };
                         let label = format!("{physical_w} x {physical_h}");
                         cr.set_source_rgb(1.0, 1.0, 1.0);
-                        cr.set_font_size(14.0);
-                        let text_y = if y >= 22.0 { y - 8.0 } else { y + 20.0 };
-                        cr.move_to(x + 6.0, text_y);
+                        cr.set_font_size(SELECTION_LABEL_FONT_SIZE);
+                        let text_y = if y >= SELECTION_LABEL_ABOVE_THRESHOLD {
+                            y - SELECTION_LABEL_ABOVE_OFFSET
+                        } else {
+                            y + SELECTION_LABEL_BELOW_OFFSET
+                        };
+                        cr.move_to(x + SELECTION_LABEL_HORIZONTAL_PADDING, text_y);
                         let _ = cr.show_text(&label);
                     }
                 }
@@ -280,8 +308,8 @@ pub fn start_selection<F, G>(
                 if let (Ok(root_start), Ok(root_end)) =
                     (mapping.local_to_root(start), mapping.local_to_root(current))
                     && let Ok(rect) = IntRect::from_drag(root_start, root_end)
-                    && rect.width() >= 4
-                    && rect.height() >= 4
+                    && rect.width() >= MIN_SELECTION_PIXELS
+                    && rect.height() >= MIN_SELECTION_PIXELS
                 {
                     controller.complete(rect);
                     return;

@@ -9,6 +9,19 @@ use crate::model::geometry::{CanvasTransform, IntRect, Point};
 use crate::render::draw_annotations;
 use crate::ui::controller::EditorController;
 
+// Backdrop matches the DESIGN.md dark canvas surface outside the image.
+const CANVAS_BACKDROP_RGB: (f64, f64, f64) = (32.0 / 255.0, 32.0 / 255.0, 32.0 / 255.0);
+// OCR highlight palette and selected/idle stroke weights from DESIGN.md.
+const OCR_HIGHLIGHT_RGB: (f64, f64, f64) = (76.0 / 255.0, 194.0 / 255.0, 1.0);
+const OCR_HIGHLIGHT_FILL_ALPHA: f64 = 0.32;
+const OCR_HIGHLIGHT_STROKE_ALPHA: f64 = 0.95;
+const OCR_HIGHLIGHT_WIDTH: f64 = 2.0;
+const OCR_HIGHLIGHT_IDLE_FILL_ALPHA: f64 = 0.10;
+const OCR_HIGHLIGHT_IDLE_STROKE_ALPHA: f64 = 0.55;
+const OCR_HIGHLIGHT_IDLE_WIDTH: f64 = 1.0;
+// Pointer jitter below this image-pixel distance counts as a click, not a drag.
+const CLICK_DRAG_TOLERANCE_PIXELS: f64 = 3.0;
+
 #[derive(Default)]
 struct EditorDrag {
     start_widget: Option<Point>,
@@ -34,11 +47,15 @@ impl EditorDrag {
         let start = self.start_image?;
         let end = self.current_image.unwrap_or(start);
         match tool {
-            Tool::Pen => Annotation::stroke(self.points.clone(), Color::RED, 3.0).ok(),
-            Tool::Rectangle => IntRect::from_drag(start, end)
-                .ok()
-                .and_then(|rect| Annotation::rectangle(rect, Color::RED, 3.0).ok()),
-            Tool::Arrow => Annotation::arrow(start, end, Color::RED, 3.0).ok(),
+            Tool::Pen => {
+                Annotation::stroke(self.points.clone(), Color::RED, Annotation::DEFAULT_WIDTH).ok()
+            }
+            Tool::Rectangle => IntRect::from_drag(start, end).ok().and_then(|rect| {
+                Annotation::rectangle(rect, Color::RED, Annotation::DEFAULT_WIDTH).ok()
+            }),
+            Tool::Arrow => {
+                Annotation::arrow(start, end, Color::RED, Annotation::DEFAULT_WIDTH).ok()
+            }
         }
     }
 }
@@ -102,7 +119,8 @@ pub fn build_canvas(controller: &EditorController) -> gtk4::DrawingArea {
                 ) else {
                     return;
                 };
-                cr.set_source_rgb(32.0 / 255.0, 32.0 / 255.0, 32.0 / 255.0);
+                let (backdrop_r, backdrop_g, backdrop_b) = CANVAS_BACKDROP_RGB;
+                cr.set_source_rgb(backdrop_r, backdrop_g, backdrop_b);
                 let _ = cr.paint();
                 let _ = cr.save();
                 cr.translate(transform.offset_x(), transform.offset_y());
@@ -120,11 +138,20 @@ pub fn build_canvas(controller: &EditorController) -> gtk4::DrawingArea {
                             let rect = line.bounds;
                             let selected = selection.is_selected(index);
                             let (fill_alpha, stroke_alpha, line_width) = if selected {
-                                (0.32, 0.95, 2.0)
+                                (
+                                    OCR_HIGHLIGHT_FILL_ALPHA,
+                                    OCR_HIGHLIGHT_STROKE_ALPHA,
+                                    OCR_HIGHLIGHT_WIDTH,
+                                )
                             } else {
-                                (0.10, 0.55, 1.0)
+                                (
+                                    OCR_HIGHLIGHT_IDLE_FILL_ALPHA,
+                                    OCR_HIGHLIGHT_IDLE_STROKE_ALPHA,
+                                    OCR_HIGHLIGHT_IDLE_WIDTH,
+                                )
                             };
-                            cr.set_source_rgba(76.0 / 255.0, 194.0 / 255.0, 1.0, fill_alpha);
+                            let (highlight_r, highlight_g, highlight_b) = OCR_HIGHLIGHT_RGB;
+                            cr.set_source_rgba(highlight_r, highlight_g, highlight_b, fill_alpha);
                             cr.rectangle(
                                 f64::from(rect.x()),
                                 f64::from(rect.y()),
@@ -132,7 +159,7 @@ pub fn build_canvas(controller: &EditorController) -> gtk4::DrawingArea {
                                 f64::from(rect.height()),
                             );
                             let _ = cr.fill();
-                            cr.set_source_rgba(76.0 / 255.0, 194.0 / 255.0, 1.0, stroke_alpha);
+                            cr.set_source_rgba(highlight_r, highlight_g, highlight_b, stroke_alpha);
                             cr.set_line_width(line_width);
                             cr.rectangle(
                                 f64::from(rect.x()),
@@ -248,7 +275,9 @@ pub fn build_canvas(controller: &EditorController) -> gtk4::DrawingArea {
                         let Some(selection) = state else {
                             return false;
                         };
-                        if (end.x - start.x).abs() < 3.0 && (end.y - start.y).abs() < 3.0 {
+                        if (end.x - start.x).abs() < CLICK_DRAG_TOLERANCE_PIXELS
+                            && (end.y - start.y).abs() < CLICK_DRAG_TOLERANCE_PIXELS
+                        {
                             if let Some(index) = selection.line_at(end) {
                                 selection.toggle(index);
                                 true

@@ -86,6 +86,9 @@ pub fn save_png_atomic(
     })
 }
 
+/// Maximum number of timestamp-collision filename attempts before giving up.
+pub const MAX_FILENAME_SEQUENCE: u32 = 100;
+
 /// Encodes a surface through a supplied callback and persists it without clobbering.
 ///
 /// # Errors
@@ -103,7 +106,7 @@ where
     F: FnMut(&ImageSurface, &mut NamedTempFile) -> Result<(), StorageError>,
 {
     fs::create_dir_all(dir)?;
-    for sequence in 0..100 {
+    for sequence in 0..MAX_FILENAME_SEQUENCE {
         let path = dir.join(filename_for(&now, sequence, annotated));
         let mut temp = NamedTempFile::new_in(dir)?;
         encode(surface, &mut temp)?;

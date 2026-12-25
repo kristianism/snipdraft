@@ -1,4 +1,6 @@
-use snipdraft::model::geometry::{CanvasTransform, IntRect, MonitorMapping, Point};
+use snipdraft::model::geometry::{
+    CanvasTransform, GeometryError, IntRect, MonitorMapping, Point, rounded_i32,
+};
 
 #[test]
 fn normalizing_a_reverse_drag_produces_a_positive_rect() {
@@ -104,4 +106,26 @@ fn transforms_reject_non_finite_and_invalid_dimensions() {
             y: 0.0,
         })
         .unwrap_err();
+}
+
+#[test]
+fn rounded_i32_rejects_non_finite_and_out_of_range_values() {
+    assert_eq!(rounded_i32(1.4).unwrap(), 1);
+    assert_eq!(rounded_i32(1.5).unwrap(), 2);
+    assert_eq!(rounded_i32(-1.5).unwrap(), -2);
+    assert_eq!(rounded_i32(f64::from(i32::MAX)).unwrap(), i32::MAX);
+    assert_eq!(rounded_i32(f64::from(i32::MIN)).unwrap(), i32::MIN);
+    assert_eq!(rounded_i32(f64::NAN).unwrap_err(), GeometryError::NonFinite);
+    assert_eq!(
+        rounded_i32(f64::INFINITY).unwrap_err(),
+        GeometryError::NonFinite
+    );
+    assert_eq!(
+        rounded_i32(f64::from(i32::MAX) + 0.6).unwrap_err(),
+        GeometryError::OutOfBounds
+    );
+    assert_eq!(
+        rounded_i32(f64::from(i32::MIN) - 0.6).unwrap_err(),
+        GeometryError::OutOfBounds
+    );
 }

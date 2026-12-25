@@ -146,11 +146,17 @@ pub fn parse_tsv(input: &str) -> Result<Vec<OcrLine>, OcrError> {
             .map(|word| word.text.as_str())
             .collect::<Vec<_>>()
             .join(" ");
+        let id = u64::try_from(index)
+            .map_err(|_| OcrError::Parse("OCR line id overflow while parsing".to_string()))?;
+        let word_count = u16::try_from(words.len()).map_err(|_| {
+            OcrError::Parse("OCR line has too many words while parsing".to_string())
+        })?;
+        let confidence = confidence_sum / f32::from(word_count);
         lines.push(OcrLine {
-            id: index as u64,
+            id,
             text: joined,
             bounds,
-            confidence: confidence_sum / (words.len() as f32),
+            confidence,
             words,
         });
     }

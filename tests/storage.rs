@@ -1,3 +1,4 @@
+use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -7,7 +8,8 @@ use tempfile::tempdir;
 
 use snipdraft::app::autosave_and_open_editor;
 use snipdraft::storage::{
-    StorageError, filename_for, save_png_atomic, save_png_atomic_with, screenshot_dir_from,
+    MAX_FILENAME_SEQUENCE, StorageError, filename_for, save_png_atomic, save_png_atomic_with,
+    screenshot_dir_from,
 };
 
 fn empty_surface() -> ImageSurface {
@@ -118,4 +120,25 @@ fn editor_is_opened_after_original_autosave_succeeds() {
     .unwrap();
     assert_eq!(document.original_path(), path);
     assert_eq!(opened_path.as_deref(), Some(path.as_path()));
+}
+
+#[test]
+fn exhausted_sequence_returns_error_without_overwriting_existing_files() {
+    let dir = tempdir().unwrap();
+    let surface = empty_surface();
+    let now = Local
+        .with_ymd_and_hms(2026, 12, 23, 12, 0, 0)
+        .single()
+        .unwrap();
+    for sequence in 0..MAX_FILENAME_SEQUENCE {
+        fs::write(
+            dir.path().join(filename_for(&now, sequence, false)),
+            b"keep",
+        )
+        .unwrap();
+    }
+    let result = save_png_atomic(&surface, dir.path(), now, false);
+    assert!(matches!(result, Err(StorageError::Exhausted(_))));
+    let first = dir.path().join(filename_for(&now, 0, false));
+    assert_eq!(fs::read(first).unwrap(), b"keep");
 }

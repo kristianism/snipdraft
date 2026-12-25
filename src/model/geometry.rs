@@ -71,10 +71,10 @@ impl IntRect {
         {
             return Err(GeometryError::NonFinite);
         }
-        let x1 = rounded_coordinate(start.x)?;
-        let y1 = rounded_coordinate(start.y)?;
-        let x2 = rounded_coordinate(end.x)?;
-        let y2 = rounded_coordinate(end.y)?;
+        let x1 = rounded_i32(start.x)?;
+        let y1 = rounded_i32(start.y)?;
+        let x2 = rounded_i32(end.x)?;
+        let y2 = rounded_i32(end.y)?;
         let x = x1.min(x2);
         let y = y1.min(y2);
         let width = i64::from(x2) - i64::from(x1);
@@ -163,7 +163,17 @@ impl IntRect {
     }
 }
 
-fn rounded_coordinate(value: f64) -> Result<i32, GeometryError> {
+/// Rounds a finite coordinate to the nearest `i32`, rejecting non-finite or out-of-range values.
+///
+/// # Errors
+///
+/// Returns [`GeometryError::NonFinite`] for NaN/infinity or
+/// [`GeometryError::OutOfBounds`] when the rounded value does not fit `i32`.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the rounded value is range-checked against i32 bounds before conversion"
+)]
+pub fn rounded_i32(value: f64) -> Result<i32, GeometryError> {
     if !value.is_finite() {
         return Err(GeometryError::NonFinite);
     }
