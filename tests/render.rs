@@ -62,8 +62,8 @@ fn crop_returns_the_requested_pixels_not_the_source_origin() {
 #[test]
 fn crop_rejects_out_of_bounds_and_empty_rectangles() {
     let source = quadrant_surface();
-    assert!(crop_surface(&source, IntRect::new(3, 3, 2, 2).expect("valid rectangle")).is_err());
-    assert!(IntRect::new(0, 0, 0, 0).is_err());
+    crop_surface(&source, IntRect::new(3, 3, 2, 2).expect("valid rectangle")).unwrap_err();
+    IntRect::new(0, 0, 0, 0).unwrap_err();
 }
 
 fn solid_surface(width: i32, height: i32, color: (f64, f64, f64)) -> ImageSurface {
@@ -72,7 +72,7 @@ fn solid_surface(width: i32, height: i32, color: (f64, f64, f64)) -> ImageSurfac
         let cr = Context::new(&surface).unwrap();
         cr.set_source_rgb(color.0, color.1, color.2);
         cr.paint().unwrap();
-    }
+    };
     surface.flush();
     surface
 }

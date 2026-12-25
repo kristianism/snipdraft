@@ -57,6 +57,7 @@ pub(crate) fn default_screenshot_dir() -> Result<PathBuf, StorageError> {
 }
 
 /// Formats a timestamped screenshot filename with sequence and optional suffix.
+#[must_use]
 pub fn filename_for(now: &DateTime<Local>, sequence: u32, annotated: bool) -> String {
     let suffix = if annotated { "-annotated" } else { "" };
     format!(
@@ -109,7 +110,7 @@ where
         temp.as_file().sync_all()?;
         match temp.persist_noclobber(&path) {
             Ok(_) => return Ok(path),
-            Err(error) if error.error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(error) if error.error.kind() == std::io::ErrorKind::AlreadyExists => {}
             Err(error) => return Err(StorageError::Io(error.error)),
         }
     }

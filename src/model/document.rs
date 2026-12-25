@@ -20,6 +20,7 @@ impl std::fmt::Debug for Document {
             )
             .field("original_path", &self.original_path)
             .field("annotations", &self.annotations.len())
+            .field("history", &self.history.len())
             .field("revision", &self.revision)
             .field("saved_revision", &self.saved_revision)
             .finish()
@@ -38,6 +39,7 @@ pub struct Document {
 
 impl Document {
     /// Creates an empty document over a captured surface and its saved path.
+    #[must_use]
     pub fn new(surface: ImageSurface, original_path: PathBuf) -> Self {
         Self {
             surface,
@@ -50,16 +52,19 @@ impl Document {
     }
 
     /// Returns the captured image surface.
+    #[must_use]
     pub fn surface(&self) -> &ImageSurface {
         &self.surface
     }
 
     /// Returns the path where the original capture was saved.
+    #[must_use]
     pub fn original_path(&self) -> &Path {
         &self.original_path
     }
 
     /// Returns the committed annotation list in drawing order.
+    #[must_use]
     pub fn annotations(&self) -> &[Annotation] {
         &self.annotations
     }
@@ -99,6 +104,7 @@ impl Document {
     }
 
     /// Returns whether another undo entry is available.
+    #[must_use]
     pub fn can_undo(&self) -> bool {
         !self.history.is_empty()
     }
@@ -109,6 +115,7 @@ impl Document {
     }
 
     /// Returns whether annotations changed since the last save.
+    #[must_use]
     pub fn is_dirty(&self) -> bool {
         self.revision != self.saved_revision
     }

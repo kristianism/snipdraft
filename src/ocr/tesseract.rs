@@ -30,6 +30,7 @@ impl Default for Tesseract {
 
 impl Tesseract {
     /// Creates a Tesseract runner using `tesseract` on `PATH` and a 30-second timeout.
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }

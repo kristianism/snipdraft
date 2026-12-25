@@ -160,7 +160,7 @@ where
                 }
             };
             let app_for_selection = app.clone();
-            let done_for_selection = on_done.clone();
+            let done_for_selection = Rc::clone(&on_done);
             let done_for_cancel = on_done;
             crate::ui::selection::start_selection(
                 app,

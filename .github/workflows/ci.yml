@@ -33,6 +33,15 @@ jobs:
 
       - run: cargo test --all-features
 
+      - name: Build documentation
+        run: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+
+      - run: cargo audit
+
       - name: X11 capture tests when present
         run: |
           if [ -f tests/x11_capture.rs ]; then

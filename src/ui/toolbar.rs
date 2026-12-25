@@ -43,7 +43,7 @@ fn icon_toggle(icon_name: &str, label: &str) -> gtk4::ToggleButton {
 }
 
 pub fn build_toolbar(
-    controller: EditorController,
+    controller: &EditorController,
     callbacks: ToolbarCallbacks,
 ) -> (gtk4::Box, ToolbarHandles) {
     let bar = gtk4::Box::new(gtk4::Orientation::Horizontal, 4);
@@ -69,7 +69,7 @@ pub fn build_toolbar(
         (&rectangle, Tool::Rectangle),
         (&arrow, Tool::Arrow),
     ] {
-        let controller = controller.clone();
+        let controller = EditorController::clone(controller);
         button.connect_toggled(move |toggle| {
             if toggle.is_active() {
                 controller.set_tool(selected_tool);

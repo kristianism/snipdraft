@@ -12,27 +12,32 @@ pub struct TextSelection {
 
 impl TextSelection {
     /// Creates a selection over OCR lines with nothing selected.
+    #[must_use]
     pub fn new(lines: Vec<OcrLine>) -> Self {
         let selected = vec![false; lines.len()];
         Self { lines, selected }
     }
 
     /// Returns the OCR lines in display order.
+    #[must_use]
     pub fn lines(&self) -> &[OcrLine] {
         &self.lines
     }
 
     /// Returns whether the line at `index` is selected.
+    #[must_use]
     pub fn is_selected(&self, index: usize) -> bool {
         self.selected.get(index).copied().unwrap_or(false)
     }
 
     /// Returns the number of selected lines.
+    #[must_use]
     pub fn selected_count(&self) -> usize {
         self.selected.iter().filter(|selected| **selected).count()
     }
 
     /// Joins selected line texts with newline separators.
+    #[must_use]
     pub fn selected_text(&self) -> String {
         self.lines
             .iter()
@@ -86,6 +91,7 @@ impl TextSelection {
     }
 
     /// Returns the index of the first line whose bounds contain `point`.
+    #[must_use]
     pub fn line_at(&self, point: Point) -> Option<usize> {
         self.lines.iter().position(|line| {
             let bounds = line.bounds;

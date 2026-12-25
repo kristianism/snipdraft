@@ -3,7 +3,6 @@ use std::rc::Rc;
 
 use cairo::ImageSurface;
 use gtk4::gdk;
-use gtk4::gio::prelude::ListModelExt;
 use gtk4::prelude::*;
 
 use crate::model::geometry::{CanvasTransform, IntRect, MonitorMapping, Point};
@@ -27,7 +26,7 @@ impl SelectionController {
         }
         let callback = self.on_selected.borrow_mut().take();
         if let Some(callback) = callback {
-            callback(self.root.clone(), rect);
+            callback(Rc::clone(&self.root), rect);
         }
         self.close_windows();
     }
@@ -138,8 +137,8 @@ pub fn start_selection<F, G>(
         overlay.set_child(Some(&area));
 
         {
-            let image = image.clone();
-            let drag = drag.clone();
+            let image = Rc::clone(&image);
+            let drag = Rc::clone(&drag);
             area.set_draw_func(move |_area, cr, width, height| {
                 if width <= 0 || height <= 0 {
                     return;
@@ -192,7 +191,7 @@ pub fn start_selection<F, G>(
                     }
                 }
             });
-        }
+        };
 
         let toolbar = gtk4::Box::new(gtk4::Orientation::Horizontal, 4);
         toolbar.add_css_class("selection-toolbar");
@@ -230,9 +229,9 @@ pub fn start_selection<F, G>(
         close.set_tooltip_text(Some("Cancel capture (Esc)"));
         close.update_property(&[gtk4::accessible::Property::Label("Cancel capture")]);
         {
-            let controller = controller.clone();
-            close.connect_clicked(move |_| controller.cancel());
-        }
+            let controller = Rc::clone(&controller);
+            close.connect_clicked(move |_| controller.cancel())
+        };
         toolbar.append(&close);
 
         overlay.add_overlay(&toolbar);
@@ -240,7 +239,7 @@ pub fn start_selection<F, G>(
 
         let gesture = gtk4::GestureDrag::new();
         {
-            let drag = drag.clone();
+            let drag = Rc::clone(&drag);
             let area = area.clone();
             gesture.connect_drag_begin(move |_gesture, x, y| {
                 let mut drag = drag.borrow_mut();
@@ -248,10 +247,10 @@ pub fn start_selection<F, G>(
                 drag.current = Some(Point { x, y });
                 drop(drag);
                 area.queue_draw();
-            });
-        }
+            })
+        };
         {
-            let drag = drag.clone();
+            let drag = Rc::clone(&drag);
             let area = area.clone();
             gesture.connect_drag_update(move |_gesture, offset_x, offset_y| {
                 let start = drag.borrow().start;
@@ -263,11 +262,11 @@ pub fn start_selection<F, G>(
                     });
                 }
                 area.queue_draw();
-            });
-        }
+            })
+        };
         {
-            let drag = drag.clone();
-            let controller = controller.clone();
+            let drag = Rc::clone(&drag);
+            let controller = Rc::clone(&controller);
             let area = area.clone();
             gesture.connect_drag_end(move |_gesture, offset_x, offset_y| {
                 let start = drag.borrow().start;
@@ -292,23 +291,23 @@ pub fn start_selection<F, G>(
                 drag.current = None;
                 drop(drag);
                 area.queue_draw();
-            });
-        }
+            })
+        };
         area.add_controller(gesture);
 
         let click = gtk4::GestureClick::new();
         click.set_button(3);
         {
-            let controller = controller.clone();
+            let controller = Rc::clone(&controller);
             click.connect_pressed(move |_gesture, _n_press, _x, _y| {
                 controller.cancel();
-            });
-        }
+            })
+        };
         area.add_controller(click);
 
         let keys = gtk4::EventControllerKey::new();
         {
-            let controller = controller.clone();
+            let controller = Rc::clone(&controller);
             keys.connect_key_pressed(move |_controller, key, _keycode, _state| {
                 if key == gdk::Key::Escape {
                     controller.cancel();
@@ -316,8 +315,8 @@ pub fn start_selection<F, G>(
                 } else {
                     gtk4::glib::Propagation::Proceed
                 }
-            });
-        }
+            })
+        };
         window.add_controller(keys);
 
         window.set_default_size(width, height);

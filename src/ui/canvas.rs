@@ -72,7 +72,7 @@ fn apply_text_selection(controller: &EditorController, start: Point, end: Point)
     })
 }
 
-pub fn build_canvas(controller: EditorController) -> gtk4::DrawingArea {
+pub fn build_canvas(controller: &EditorController) -> gtk4::DrawingArea {
     let area = gtk4::DrawingArea::new();
     area.set_hexpand(true);
     area.set_vexpand(true);
@@ -83,7 +83,7 @@ pub fn build_canvas(controller: EditorController) -> gtk4::DrawingArea {
 
     {
         let weak = controller.downgrade();
-        let drag = drag.clone();
+        let drag = Rc::clone(&drag);
         area.set_draw_func(move |_area, cr, width, height| {
             if width <= 0 || height <= 0 {
                 return;
@@ -147,12 +147,12 @@ pub fn build_canvas(controller: EditorController) -> gtk4::DrawingArea {
                 let _ = cr.restore();
             });
         });
-    }
+    };
 
     let gesture = gtk4::GestureDrag::new();
     {
         let weak = controller.downgrade();
-        let drag = drag.clone();
+        let drag = Rc::clone(&drag);
         let area = area.clone();
         gesture.connect_drag_begin(move |_gesture, x, y| {
             let Some(controller) = weak.upgrade() else {
@@ -172,11 +172,11 @@ pub fn build_canvas(controller: EditorController) -> gtk4::DrawingArea {
             }
             drop(drag);
             area.queue_draw();
-        });
-    }
+        })
+    };
     {
         let weak = controller.downgrade();
-        let drag = drag.clone();
+        let drag = Rc::clone(&drag);
         let area = area.clone();
         gesture.connect_drag_update(move |_gesture, offset_x, offset_y| {
             let Some(controller) = weak.upgrade() else {
@@ -218,11 +218,11 @@ pub fn build_canvas(controller: EditorController) -> gtk4::DrawingArea {
             }
             drop(drag);
             area.queue_draw();
-        });
-    }
+        })
+    };
     {
         let weak = controller.downgrade();
-        let drag = drag.clone();
+        let drag = Rc::clone(&drag);
         let area = area.clone();
         gesture.connect_drag_end(move |_gesture, offset_x, offset_y| {
             let Some(controller) = weak.upgrade() else {
@@ -292,8 +292,8 @@ pub fn build_canvas(controller: EditorController) -> gtk4::DrawingArea {
                 controller.notify_changed();
             }
             area.queue_draw();
-        });
-    }
+        })
+    };
     area.add_controller(gesture);
     area
 }

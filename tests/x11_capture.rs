@@ -25,7 +25,7 @@ fn capture_root_has_expected_dimensions() {
     surface.flush();
     surface
         .with_data(|data| {
-            assert!(!data.is_empty());
+            assert_ne!(data, []);
             let (pixels, remainder) = data.as_chunks::<4>();
             assert!(
                 remainder.is_empty(),

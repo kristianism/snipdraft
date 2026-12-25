@@ -20,22 +20,20 @@ fn int_rect_rejects_coordinate_overflow_and_exposes_read_only_geometry() {
 
 #[test]
 fn monitor_mapping_rejects_invalid_state_and_overflowing_projection() {
-    assert!(MonitorMapping::new(f64::NAN, 0.0, 1.0).is_err());
-    assert!(MonitorMapping::new(0.0, f64::INFINITY, 1.0).is_err());
-    assert!(MonitorMapping::new(0.0, 0.0, 0.0).is_err());
-    assert!(MonitorMapping::new(0.0, 0.0, f64::NAN).is_err());
+    MonitorMapping::new(f64::NAN, 0.0, 1.0).unwrap_err();
+    MonitorMapping::new(0.0, f64::INFINITY, 1.0).unwrap_err();
+    MonitorMapping::new(0.0, 0.0, 0.0).unwrap_err();
+    MonitorMapping::new(0.0, 0.0, f64::NAN).unwrap_err();
     let mapping = MonitorMapping::new(10.0, 20.0, 2.0).unwrap();
     assert_eq!(mapping.origin_x(), 10.0);
     assert_eq!(mapping.origin_y(), 20.0);
     assert_eq!(mapping.scale(), 2.0);
     let huge = MonitorMapping::new(f64::MAX, 0.0, 2.0).unwrap();
-    assert!(
-        huge.local_to_root(Point {
-            x: f64::MAX,
-            y: 0.0
-        })
-        .is_err()
-    );
+    huge.local_to_root(Point {
+        x: f64::MAX,
+        y: 0.0,
+    })
+    .unwrap_err();
 }
 
 #[test]
@@ -44,10 +42,10 @@ fn canvas_transform_new_rejects_invalid_scale_and_offsets() {
         CanvasTransform::new(0.0, 0.0, 0.0),
         Err(GeometryError::InvalidDimensions)
     ));
-    assert!(CanvasTransform::new(-1.0, 0.0, 0.0).is_err());
-    assert!(CanvasTransform::new(f64::NAN, 0.0, 0.0).is_err());
-    assert!(CanvasTransform::new(1.0, f64::INFINITY, 0.0).is_err());
-    assert!(CanvasTransform::new(1.0, 0.0, f64::NAN).is_err());
+    CanvasTransform::new(-1.0, 0.0, 0.0).unwrap_err();
+    CanvasTransform::new(f64::NAN, 0.0, 0.0).unwrap_err();
+    CanvasTransform::new(1.0, f64::INFINITY, 0.0).unwrap_err();
+    CanvasTransform::new(1.0, 0.0, f64::NAN).unwrap_err();
     let transform = CanvasTransform::new(2.0, 10.0, 20.0).unwrap();
     assert_eq!(transform.scale(), 2.0);
     assert_eq!(transform.offset_x(), 10.0);
@@ -74,7 +72,7 @@ fn color_new_rejects_non_finite_and_out_of_range_components() {
     assert_eq!(color.g(), 0.5);
     assert_eq!(color.b(), 0.75);
     assert_eq!(color.a(), 1.0);
-    assert!(Color::new(0.0, 0.0, 0.0, 0.0).is_ok());
+    Color::new(0.0, 0.0, 0.0, 0.0).unwrap();
 }
 
 #[test]
@@ -121,7 +119,7 @@ fn annotation_constructors_validate_geometry_and_width() {
             AnnotationError::InvalidWidth
         );
     }
-    assert!(Annotation::stroke(vec![point, other], color, 3.0).is_ok());
-    assert!(Annotation::rectangle(rect, color, 3.0).is_ok());
-    assert!(Annotation::arrow(point, other, color, 3.0).is_ok());
+    Annotation::stroke(vec![point, other], color, 3.0).unwrap();
+    Annotation::rectangle(rect, color, 3.0).unwrap();
+    Annotation::arrow(point, other, color, 3.0).unwrap();
 }

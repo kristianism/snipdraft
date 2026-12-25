@@ -12,9 +12,9 @@ fn normalizing_a_reverse_drag_produces_a_positive_rect() {
 
 #[test]
 fn zero_size_rejected() {
-    assert!(IntRect::from_drag(Point { x: 1.0, y: 1.0 }, Point { x: 1.0, y: 1.0 }).is_err());
-    assert!(IntRect::new(0, 0, 0, 1).is_err());
-    assert!(IntRect::new(0, 0, 1, 0).is_err());
+    IntRect::from_drag(Point { x: 1.0, y: 1.0 }, Point { x: 1.0, y: 1.0 }).unwrap_err();
+    IntRect::new(0, 0, 0, 1).unwrap_err();
+    IntRect::new(0, 0, 1, 0).unwrap_err();
 }
 
 #[test]
@@ -27,7 +27,7 @@ fn extreme_drag_is_rejected_without_overflow() {
         x: f64::from(i32::MAX),
         y: 10.0,
     };
-    assert!(IntRect::from_drag(start, end).is_err());
+    IntRect::from_drag(start, end).unwrap_err();
 }
 
 #[test]
@@ -47,12 +47,10 @@ fn rectangles_are_clamped_to_image_bounds_including_edges() {
             .unwrap(),
         IntRect::new(29, 24, 1, 1).unwrap()
     );
-    assert!(
-        IntRect::new(30, 25, 1, 1)
-            .unwrap()
-            .clamp_inside(30, 25)
-            .is_err()
-    );
+    IntRect::new(30, 25, 1, 1)
+        .unwrap()
+        .clamp_inside(30, 25)
+        .unwrap_err();
 }
 
 #[test]
@@ -92,20 +90,18 @@ fn second_monitor_drag_crops_root_pixels_with_monitor_origin() {
     let scaled = MonitorMapping::new(1920.0, 0.0, 2.0).unwrap();
     let point = scaled.local_to_root(Point { x: 10.0, y: 5.0 }).unwrap();
     assert_eq!(point, Point { x: 1940.0, y: 10.0 });
-    assert!(MonitorMapping::new(0.0, 0.0, 0.0).is_err());
+    MonitorMapping::new(0.0, 0.0, 0.0).unwrap_err();
 }
 
 #[test]
 fn transforms_reject_non_finite_and_invalid_dimensions() {
-    assert!(CanvasTransform::fit(0.0, 100.0, 100.0, 100.0).is_err());
-    assert!(CanvasTransform::fit(f64::NAN, 100.0, 100.0, 100.0).is_err());
+    CanvasTransform::fit(0.0, 100.0, 100.0, 100.0).unwrap_err();
+    CanvasTransform::fit(f64::NAN, 100.0, 100.0, 100.0).unwrap_err();
     let transform = CanvasTransform::fit(100.0, 100.0, 100.0, 100.0).unwrap();
-    assert!(
-        transform
-            .widget_to_image(Point {
-                x: f64::NAN,
-                y: 0.0
-            })
-            .is_err()
-    );
+    transform
+        .widget_to_image(Point {
+            x: f64::NAN,
+            y: 0.0,
+        })
+        .unwrap_err();
 }

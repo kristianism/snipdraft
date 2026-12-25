@@ -47,9 +47,9 @@ pub fn open_home(app: &gtk4::Application) {
 
     let new = chrome::new_button("New");
     {
-        let new_callback = new_callback.clone();
-        new.connect_clicked(move |_| new_callback());
-    }
+        let new_callback = Rc::clone(&new_callback);
+        new.connect_clicked(move |_| new_callback())
+    };
     toolbar.append(&new);
 
     let snip = gtk4::Button::new();
@@ -62,9 +62,9 @@ pub fn open_home(app: &gtk4::Application) {
     snip.set_tooltip_text(Some("Snip region (selected)"));
     snip.update_property(&[gtk4::accessible::Property::Label("Snip region, selected")]);
     {
-        let new_callback = new_callback.clone();
-        snip.connect_clicked(move |_| new_callback());
-    }
+        let new_callback = Rc::clone(&new_callback);
+        snip.connect_clicked(move |_| new_callback())
+    };
     toolbar.append(&snip);
 
     let spacer = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);

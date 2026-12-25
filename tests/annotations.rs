@@ -62,7 +62,7 @@ fn clear_removes_all_annotations_as_one_undoable_action() {
     assert!(!doc.is_dirty());
 
     assert!(doc.clear_annotations());
-    assert!(doc.annotations().is_empty());
+    assert_eq!(doc.annotations(), []);
     assert!(doc.is_dirty());
 
     assert!(doc.undo());
@@ -74,7 +74,7 @@ fn clear_removes_all_annotations_as_one_undoable_action() {
 fn empty_undo_is_a_noop() {
     let mut doc = document();
     assert!(!doc.undo());
-    assert!(doc.annotations().is_empty());
+    assert_eq!(doc.annotations(), []);
 }
 
 #[test]

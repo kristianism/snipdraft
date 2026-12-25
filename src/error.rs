@@ -54,6 +54,7 @@ impl AppError {
     ///
     /// Cancellation is `2`, capture/session failures are `3`, and all other
     /// application errors are `1`.
+    #[must_use]
     pub fn exit_code(&self) -> i32 {
         match self {
             Self::Cancelled => 2,
@@ -69,6 +70,7 @@ impl AppError {
     /// Returns whether the CLI should print this error to stderr.
     ///
     /// Cancellation is intentionally silent; every other variant is shown.
+    #[must_use]
     pub fn shows_error(&self) -> bool {
         !matches!(self, Self::Cancelled)
     }

@@ -24,7 +24,7 @@ fn dedicated_directory_is_under_pictures() {
         screenshot_dir_from(None, Some(Path::new("/home/test"))).unwrap(),
         PathBuf::from("/home/test/Pictures/Snipdraft")
     );
-    assert!(screenshot_dir_from(None, None).is_err());
+    screenshot_dir_from(None, None).unwrap_err();
 }
 
 #[test]
