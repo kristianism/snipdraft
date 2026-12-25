@@ -1,6 +1,47 @@
+use gtk4::gdk;
+use gtk4::gdk::prelude::ToplevelExt as _;
 use gtk4::prelude::*;
 
-pub fn title_bar(title: &str) -> gtk4::WindowHandle {
+fn attach_window_drag(widget: &impl IsA<gtk4::Widget>, window: &gtk4::Window) {
+    let gesture = gtk4::GestureClick::new();
+    gesture.set_button(gdk::BUTTON_PRIMARY);
+    let source = widget.clone().upcast::<gtk4::Widget>();
+    let window = window.clone();
+    gesture.connect_pressed(move |gesture, n_press, x, y| {
+        if n_press == 2 {
+            if window.is_maximized() {
+                window.unmaximize();
+            } else {
+                window.maximize();
+            }
+            let _ = gesture.set_state(gtk4::EventSequenceState::Claimed);
+            return;
+        }
+        let Some((root_x, root_y)) = source.translate_coordinates(&window, x, y) else {
+            return;
+        };
+        let Some(device) = gesture.device() else {
+            return;
+        };
+        let Some(event) = gesture.last_event(None) else {
+            return;
+        };
+        let Some(surface) = event.surface() else {
+            return;
+        };
+        let Some(toplevel) = surface.downcast_ref::<gdk::Toplevel>() else {
+            return;
+        };
+        let Ok(button) = i32::try_from(gesture.current_button()) else {
+            return;
+        };
+        toplevel.begin_move(&device, button, root_x, root_y, event.time());
+        let _ = gesture.set_state(gtk4::EventSequenceState::Claimed);
+    });
+    widget.add_controller(gesture);
+}
+
+pub fn title_bar(window: &impl IsA<gtk4::Window>, title: &str) -> gtk4::WindowHandle {
     let handle = gtk4::WindowHandle::new();
     handle.add_css_class("snipdraft-titlebar");
     let bar = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
@@ -18,6 +59,9 @@ pub fn title_bar(title: &str) -> gtk4::WindowHandle {
     label.add_css_class("snipdraft-title");
     left.append(&icon);
     left.append(&label);
+
+    let window = window.clone().upcast::<gtk4::Window>();
+    attach_window_drag(&left, &window);
 
     let controls = gtk4::WindowControls::new(gtk4::PackType::End);
     bar.append(&left);

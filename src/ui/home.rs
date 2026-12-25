@@ -22,7 +22,7 @@ pub fn open_home(app: &gtk4::Application) {
     window.set_title(Some("Snipdraft"));
     window.set_default_size(600, 330);
     window.set_size_request(420, 280);
-    window.set_titlebar(Some(&chrome::title_bar("Snipdraft")));
+    window.set_titlebar(Some(&chrome::title_bar(&window, "Snipdraft")));
 
     let new_callback: Rc<dyn Fn()> = Rc::new({
         let app = app.clone();
@@ -69,19 +69,6 @@ pub fn open_home(app: &gtk4::Application) {
         snip.connect_clicked(move |_| new_callback());
     }
     toolbar.append(&snip);
-
-    let rectangle = gtk4::Button::new();
-    rectangle.add_css_class("tool-button");
-    rectangle.set_child(Some(&gtk4::Image::from_icon_name(
-        "snipdraft-rectangle-symbolic",
-    )));
-    rectangle.set_tooltip_text(Some("Rectangular snip"));
-    rectangle.update_property(&[gtk4::accessible::Property::Label("Rectangular snip")]);
-    {
-        let new_callback = new_callback.clone();
-        rectangle.connect_clicked(move |_| new_callback());
-    }
-    toolbar.append(&rectangle);
 
     let spacer = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
     spacer.set_hexpand(true);
