@@ -72,6 +72,7 @@ The deferred scope above is tracked on GitHub Project #6, in the slice issues fo
 - Approved by Kristian on 2026-12-24: SD-11 cross-distro native CLI installation with Flatpak fallback; implementation has not started.
 - Approved by Kristian on 2026-12-24: SD-12 reference-aligned dark design for the idle window, selection overlay, and editor, with unsupported reference controls omitted.
 - Amended by Kristian on 2026-12-24 after Linux Mint testing: OCR sidebar removed in favor of on-canvas highlights plus a compact floating action bar; draggable title bar, menu-visible install target, and `Ctrl+Alt+S` shortcut guidance.
+- Approved by Kristian on 2026-12-25: Rust guideline audit follow-ups from `rust-pragmatic-guidelines`, tracked as slices #34 through #42.
 - Repository: https://github.com/kristianism/snipdraft, default branch `main`, initial commit `b5203e7`, MIT license.
 - Project board: https://github.com/users/kristianism/projects/6.
 - Slices 0 through 7 are implemented: contract, Rust core, X11/portal capture, atomic storage, annotations, GTK selection/editor UI, local OCR, desktop metadata, and Debian packaging.
@@ -88,6 +89,16 @@ The deferred scope above is tracked on GitHub Project #6, in the slice issues fo
   - #26 Slice 15: idle launch window and shortcut capture overlay.
   - #27 Slice 16: captured editor and OCR panel reference redesign.
   - #28 Slice 17: reference design visual verification and handoff.
-- SD-12 is implemented on main at 8f4ffff: shared dark theme and title bar, idle window with New, floating shortcut overlay toolbar, grouped editor toolbar, responsive footer, and omitted-control boundaries. Mint follow-up #30 adds draggable window handles, removes the OCR sidebar in favor of on-canvas selection with a compact floating action bar, documents `Ctrl+Alt+S` shortcut setup, and adds a menu-visible `make install` target. Xvfb renders reviewed for idle 600x330, overlay 1440x900, editor 640x480/1024x768/1100x750/1440x900, and OCR floating bar; real Mint desktop review remains required.
+- Rust guideline follow-up slices are issues #34 through #42:
+  - #34 Slice 20: enforce domain invariants in geometry and annotation types.
+  - #35 Slice 21: guard OCR bounds arithmetic and selection hit-testing.
+  - #36 Slice 22: unify application error handling and preserve sources.
+  - #37 Slice 23: document public modules and define the public API boundary.
+  - #38 Slice 24: encapsulate UI controller state and remove Rc/RefCell from public signatures.
+  - #39 Slice 25: adopt guideline lint and tooling baseline.
+  - #40 Slice 26: replace magic values and unchecked numeric casts.
+  - #41 Slice 27: remove global exit state, deduplicate capture flows, and guard OCR request races.
+  - #42 Slice 28: refresh Cinnamon application menu after `make install`.
+- SD-12 is implemented on main at 8f4ffff and 22bf8a4: shared dark theme and title bar, idle window with New, floating shortcut overlay toolbar, grouped editor toolbar, responsive footer, and omitted-control boundaries. Mint follow-up #30 adds draggable window handles, removes the OCR sidebar in favor of on-canvas selection with a compact floating action bar, documents `Ctrl+Alt+S` shortcut setup, and adds a menu-visible `make install` target. Xvfb renders reviewed for idle 600x330, overlay 1440x900, editor 640x480/1024x768/1100x750/1440x900, and OCR floating bar; real Mint desktop review remains required.
 
-Last reviewed: 2026-12-24 (SD-11 and SD-12 scope approved).
+Last reviewed: 2026-12-25 (Rust guideline audit follow-ups opened as #34 through #42).

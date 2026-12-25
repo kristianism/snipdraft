@@ -96,20 +96,43 @@ pub fn parse_tsv(input: &str) -> Result<Vec<OcrLine>, OcrError> {
 
     let mut lines = Vec::with_capacity(groups.len());
     for (index, (_, words)) in groups.into_iter().enumerate() {
-        let mut min_x = i32::MAX;
-        let mut min_y = i32::MAX;
-        let mut max_x = i32::MIN;
-        let mut max_y = i32::MIN;
+        let mut min_x = i64::MAX;
+        let mut min_y = i64::MAX;
+        let mut max_x = i64::MIN;
+        let mut max_y = i64::MIN;
         let mut confidence_sum = 0.0_f32;
         for word in &words {
-            min_x = min_x.min(word.bounds.x);
-            min_y = min_y.min(word.bounds.y);
-            max_x = max_x.max(word.bounds.x + word.bounds.width);
-            max_y = max_y.max(word.bounds.y + word.bounds.height);
+            let left = i64::from(word.bounds.x);
+            let top = i64::from(word.bounds.y);
+            let right = left + i64::from(word.bounds.width);
+            let bottom = top + i64::from(word.bounds.height);
+            min_x = min_x.min(left);
+            min_y = min_y.min(top);
+            max_x = max_x.max(right);
+            max_y = max_y.max(bottom);
             confidence_sum += word.confidence;
         }
-        let bounds = IntRect::new(min_x, min_y, max_x - min_x, max_y - min_y)
-            .map_err(|error| OcrError::Parse(format!("invalid line bounds: {error}")))?;
+        let min_x = i32::try_from(min_x)
+            .map_err(|_| OcrError::Parse("OCR line left bound overflows i32".to_string()))?;
+        let min_y = i32::try_from(min_y)
+            .map_err(|_| OcrError::Parse("OCR line top bound overflows i32".to_string()))?;
+        let max_x = i32::try_from(max_x)
+            .map_err(|_| OcrError::Parse("OCR line right bound overflows i32".to_string()))?;
+        let max_y = i32::try_from(max_y)
+            .map_err(|_| OcrError::Parse("OCR line bottom bound overflows i32".to_string()))?;
+        let width = i64::from(max_x) - i64::from(min_x);
+        let height = i64::from(max_y) - i64::from(min_y);
+        let bounds = IntRect::new(
+            min_x,
+            min_y,
+            i32::try_from(width).map_err(|_| {
+                OcrError::Parse("OCR line width overflow while parsing bounds".to_string())
+            })?,
+            i32::try_from(height).map_err(|_| {
+                OcrError::Parse("OCR line height overflow while parsing bounds".to_string())
+            })?,
+        )
+        .map_err(|error| OcrError::Parse(format!("invalid line bounds: {error}")))?;
         let joined = words
             .iter()
             .map(|word| word.text.as_str())

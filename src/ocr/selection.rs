@@ -75,10 +75,11 @@ impl TextSelection {
     pub fn line_at(&self, point: Point) -> Option<usize> {
         self.lines.iter().position(|line| {
             let bounds = line.bounds;
-            point.x >= f64::from(bounds.x)
-                && point.x < f64::from(bounds.x + bounds.width)
-                && point.y >= f64::from(bounds.y)
-                && point.y < f64::from(bounds.y + bounds.height)
+            let left = f64::from(bounds.x);
+            let top = f64::from(bounds.y);
+            let right = left + f64::from(bounds.width);
+            let bottom = top + f64::from(bounds.height);
+            point.x >= left && point.x < right && point.y >= top && point.y < bottom
         })
     }
 }
