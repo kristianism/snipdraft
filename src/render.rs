@@ -1,10 +1,28 @@
+use thiserror::Error;
+
 use crate::model::annotation::{Annotation, AnnotationKind, arrow_head_points};
-use crate::model::geometry::IntRect;
+use crate::model::geometry::{GeometryError, IntRect};
+
+#[derive(Debug, Error)]
+pub enum RenderError {
+    #[error("{0}")]
+    Geometry(#[from] GeometryError),
+    #[error("Cairo operation failed: {0}")]
+    Cairo(#[source] cairo::Error),
+    #[error("PNG encoding failed: {0}")]
+    Encode(#[source] cairo::IoError),
+}
+
+impl From<cairo::Error> for RenderError {
+    fn from(error: cairo::Error) -> Self {
+        Self::Cairo(error)
+    }
+}
 
 pub fn crop_surface(
     src: &cairo::ImageSurface,
     rect: IntRect,
-) -> anyhow::Result<cairo::ImageSurface> {
+) -> Result<cairo::ImageSurface, RenderError> {
     rect.ensure_inside(src.width(), src.height())?;
     src.flush();
     let out = cairo::ImageSurface::create(cairo::Format::ARgb32, rect.width(), rect.height())?;
@@ -20,7 +38,7 @@ pub fn crop_surface(
 pub fn render_document(
     original: &cairo::ImageSurface,
     annotations: &[Annotation],
-) -> anyhow::Result<cairo::ImageSurface> {
+) -> Result<cairo::ImageSurface, RenderError> {
     original.flush();
     let out =
         cairo::ImageSurface::create(cairo::Format::ARgb32, original.width(), original.height())?;
@@ -34,14 +52,17 @@ pub fn render_document(
     Ok(out)
 }
 
-pub fn draw_annotations(cr: &cairo::Context, annotations: &[Annotation]) -> anyhow::Result<()> {
+pub fn draw_annotations(
+    cr: &cairo::Context,
+    annotations: &[Annotation],
+) -> Result<(), RenderError> {
     for annotation in annotations {
         draw_annotation(cr, annotation)?;
     }
     Ok(())
 }
 
-fn draw_annotation(cr: &cairo::Context, annotation: &Annotation) -> anyhow::Result<()> {
+fn draw_annotation(cr: &cairo::Context, annotation: &Annotation) -> Result<(), RenderError> {
     match annotation.kind() {
         AnnotationKind::Stroke {
             points,
