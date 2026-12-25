@@ -20,4 +20,15 @@ chown -R builder:builder "$BUILD_ROOT"
 su -s /bin/bash builder -c "cd '$BUILD_ROOT' && SNIPDRAFT_SOURCE_SHA256='${SOURCE_SHA256}' makepkg --nodeps --noconfirm"
 
 mkdir -p "/src/dist/arch"
-cp "$BUILD_ROOT"/snipdraft-*.pkg.tar.zst "/src/dist/arch/"
+FOUND=0
+for pkg in "$BUILD_ROOT"/snipdraft-*.pkg.tar.zst; do
+    case "$pkg" in
+        *-debug-*) continue ;;
+    esac
+    cp "$pkg" "/src/dist/arch/"
+    FOUND=1
+done
+[ "$FOUND" -eq 1 ] || {
+    echo "main snipdraft Arch package was not produced" >&2
+    exit 1
+}

@@ -3,6 +3,7 @@ pkgver=0.1.0
 pkgrel=1
 pkgdesc="Local-only native Linux screenshot capture, annotation, and OCR utility"
 arch=('x86_64')
+options=('!debug')
 url="https://github.com/kristianism/snipdraft"
 license=('MIT')
 depends=('gtk4' 'cairo' 'tesseract' 'tesseract-data-eng')
