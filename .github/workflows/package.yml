@@ -80,6 +80,45 @@ jobs:
           name: snipdraft-deb-${{ matrix.arch }}
           path: dist/
 
+  build-rpm:
+    needs: checks
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: fedora:45
+            target: fedora
+          - image: opensuse/leap:16.0
+            target: opensuse
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Prepare source tarball
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -eu
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          mkdir -p "target/rpm/${TARGET}"
+          git archive --format=tar.gz --prefix="snipdraft-${VERSION}/" \
+            -o "target/rpm/${TARGET}/snipdraft-${VERSION}.tar.gz" HEAD
+      - name: Build RPM in container
+        env:
+          TARGET: ${{ matrix.target }}
+          IMAGE: ${{ matrix.image }}
+        run: |
+          set -eu
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          docker run --rm -e "VERSION=${VERSION}" -e "RPM_TARGET=${TARGET}" \
+            -v "$PWD:/src" -w /src "$IMAGE" sh /src/packaging/rpm/build-rpm.sh
+          cd "dist/rpm/${TARGET}"
+          sha256sum ./*.rpm > SHA256SUMS
+          test -s SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snipdraft-rpm-${{ matrix.target }}
+          path: dist/rpm/${{ matrix.target }}/
+
   installer-tests:
     runs-on: ubuntu-24.04
     steps:
@@ -89,6 +128,45 @@ jobs:
           sh -n scripts/install.sh
           sh -n scripts/tests/install_test.sh
           sh scripts/tests/install_test.sh
+
+  smoke-rpm:
+    needs: build-rpm
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: fedora:45
+            target: fedora
+          - image: opensuse/leap:16.0
+            target: opensuse
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: snipdraft-rpm-${{ matrix.target }}
+          path: artifacts
+      - name: Verify checksum and smoke-install RPM
+        env:
+          SMOKE_IMAGE: ${{ matrix.image }}
+        run: |
+          set -eu
+          (cd artifacts && sha256sum -c SHA256SUMS)
+          docker run --rm -v "$PWD/artifacts:/artifacts:ro" "$SMOKE_IMAGE" bash -lc '
+            set -eu
+            if command -v dnf >/dev/null 2>&1; then
+              dnf install -y --nogpgcheck /artifacts/*.rpm
+            else
+              zypper --non-interactive --gpg-auto-import-keys refresh
+              zypper --non-interactive --allow-unsigned-rpm install /artifacts/*.rpm
+            fi
+            snipdraft --version
+            test -x /usr/bin/snipdraft
+            test -f /usr/share/applications/io.github.kristianism.Snipdraft.desktop
+            test -f /usr/share/metainfo/io.github.kristianism.Snipdraft.metainfo.xml
+            test -f /usr/share/icons/hicolor/scalable/apps/io.github.kristianism.Snipdraft.svg
+            test -f /usr/share/icons/hicolor/scalable/actions/snipdraft-pen-symbolic.svg
+            rpm -q snipdraft
+          '
 
   smoke-deb:
     needs: build-deb

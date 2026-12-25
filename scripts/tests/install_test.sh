@@ -11,15 +11,19 @@ mkdir -p "$FAKES"
 LOG="$TMP/commands.log"
 OS_DEBIAN="$TMP/debian-release"
 OS_FEDORA="$TMP/fedora-release"
+OS_OPENSUSE="$TMP/opensuse-release"
+OS_ALPINE="$TMP/alpine-release"
 DEB="$TMP/fixture.deb"
 MANIFEST_GOOD="$TMP/SHA256SUMS.good"
 MANIFEST_BAD="$TMP/SHA256SUMS.bad"
 
 printf 'ID=linuxmint\nID_LIKE="ubuntu debian"\nPRETTY_NAME="Linux Mint 22"\n' > "$OS_DEBIAN"
 printf 'ID=fedora\nPRETTY_NAME="Fedora Test"\n' > "$OS_FEDORA"
+printf 'ID="opensuse-leap"\nID_LIKE="suse opensuse"\nPRETTY_NAME="openSUSE Leap Test"\n' > "$OS_OPENSUSE"
+printf 'ID=alpine\nPRETTY_NAME="Alpine Test"\n' > "$OS_ALPINE"
 printf 'fixture package bytes\n' > "$DEB"
 HASH=$(sha256sum "$DEB" | awk '{print $1}')
-printf '%s  ./snipdraft_0.1.0-1_amd64.deb\n%s  ./snipdraft_0.1.0-1_arm64.deb\n' "$HASH" "$HASH" > "$MANIFEST_GOOD"
+printf '%s  ./snipdraft_0.1.0-1_amd64.deb\n%s  ./snipdraft_0.1.0-1_arm64.deb\n%s  ./snipdraft_0.1.0-fedora-x86_64.rpm\n%s  ./snipdraft_0.1.0-opensuse-x86_64.rpm\n' "$HASH" "$HASH" "$HASH" "$HASH" > "$MANIFEST_GOOD"
 printf '0000  ./snipdraft_0.1.0-1_amd64.deb\n' > "$MANIFEST_BAD"
 
 cat > "$FAKES/id" <<'EOF'
@@ -41,6 +45,14 @@ EOF
 cat > "$FAKES/apt-get" <<'EOF'
 #!/bin/sh
 printf 'apt-get %s\n' "$*" >> "$FAKE_LOG"
+EOF
+cat > "$FAKES/dnf" <<'EOF'
+#!/bin/sh
+printf 'dnf %s\n' "$*" >> "$FAKE_LOG"
+EOF
+cat > "$FAKES/zypper" <<'EOF'
+#!/bin/sh
+printf 'zypper %s\n' "$*" >> "$FAKE_LOG"
 EOF
 cat > "$FAKES/curl" <<'EOF'
 #!/bin/sh
@@ -66,7 +78,7 @@ case "$url" in
     */SHA256SUMS)
         cp "$FAKE_MANIFEST" "$output"
         ;;
-    *.deb)
+    *.deb|*.rpm)
         cp "$FAKE_DEB" "$output"
         ;;
     *)
@@ -129,7 +141,7 @@ if grep -q "apt-get install" "$LOG"; then check false; else check true; fi
 
 # 4. Unsupported distribution fails closed with Flatpak guidance.
 : > "$LOG"
-check expect_fail env PATH="$FAKES:$PATH" SNIPDRAFT_OS_RELEASE="$OS_FEDORA" \
+check expect_fail env PATH="$FAKES:$PATH" SNIPDRAFT_OS_RELEASE="$OS_ALPINE" \
     FAKE_LOG="$LOG" FAKE_DEB="$DEB" FAKE_MANIFEST="$MANIFEST_GOOD" \
     sh "$INSTALL" --release v0.1.0
 if grep -q "curl " "$LOG"; then check false; else check true; fi
@@ -167,6 +179,20 @@ check expect_fail env SNIPDRAFT_SUDO=nonexistent-sudo PATH="$FAKES:$PATH" \
     SNIPDRAFT_OS_RELEASE="$OS_DEBIAN" FAKE_LOG="$LOG" FAKE_DEB="$DEB" \
     FAKE_MANIFEST="$MANIFEST_GOOD" sh "$INSTALL" --release v0.1.0
 check test -z "$(cat "$LOG")"
+
+# 9. Fedora selects dnf and the Fedora RPM.
+: > "$LOG"
+expect_ok=0
+if run_install env SNIPDRAFT_OS_RELEASE="$OS_FEDORA" sh "$INSTALL" --release v0.1.0 >/dev/null 2>&1; then expect_ok=1; fi
+check test "$expect_ok" -eq 1
+check grep -q "sudo dnf install -y .*snipdraft_0.1.0-fedora-x86_64.rpm" "$LOG"
+
+# 10. openSUSE selects zypper and the openSUSE RPM.
+: > "$LOG"
+expect_ok=0
+if run_install env SNIPDRAFT_OS_RELEASE="$OS_OPENSUSE" sh "$INSTALL" --release v0.1.0 >/dev/null 2>&1; then expect_ok=1; fi
+check test "$expect_ok" -eq 1
+check grep -q "sudo zypper --non-interactive install .*snipdraft_0.1.0-opensuse-x86_64.rpm" "$LOG"
 
 printf '%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
