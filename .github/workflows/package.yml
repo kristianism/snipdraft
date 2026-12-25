@@ -65,7 +65,7 @@ jobs:
           dpkg-deb --info target/debian/snipdraft_*.deb
           dpkg-deb --contents target/debian/snipdraft_*.deb
           desktop-file-validate assets/io.github.kristianism.Snipdraft.desktop
-          appstreamcli validate assets/io.github.kristianism.Snipdraft.metainfo.xml
+          appstreamcli validate --no-net assets/io.github.kristianism.Snipdraft.metainfo.xml
       - name: Write checksum manifest
         run: |
           mkdir -p dist

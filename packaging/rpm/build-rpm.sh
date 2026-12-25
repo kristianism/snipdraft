@@ -11,7 +11,7 @@ if command -v dnf >/dev/null 2>&1; then
     dnf install -y gcc cargo rust rpm-build pkgconf-pkg-config gtk4-devel cairo-devel desktop-file-utils appstream
 elif command -v zypper >/dev/null 2>&1; then
     zypper --non-interactive --gpg-auto-import-keys refresh
-    zypper --non-interactive install gcc cargo rust rpm-build pkg-config gtk4-devel cairo-devel desktop-file-utils appstream
+    zypper --non-interactive install gcc cargo rust rpm-build pkgconf-pkg-config gtk4-devel cairo-devel desktop-file-utils AppStream
 else
     echo "unsupported RPM build container: no dnf or zypper" >&2
     exit 1
