@@ -17,7 +17,7 @@ Requires:       tesseract-langpack-eng
 %endif
 
 %if 0%{?suse_version}
-BuildRequires:  gcc cargo rust rpm-build pkg-config gtk4-devel cairo-devel desktop-file-utils appstream
+BuildRequires:  gcc cargo rust rpm-build pkgconf-pkg-config gtk4-devel cairo-devel desktop-file-utils AppStream
 Requires:       libgtk-4-1 >= 4.10
 Requires:       libcairo2
 Requires:       tesseract-ocr
