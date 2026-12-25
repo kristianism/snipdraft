@@ -23,7 +23,7 @@ pub struct OcrPanel {
 }
 
 impl OcrPanel {
-    pub fn new(controller: EditorController) -> Self {
+    pub fn new(controller: &EditorController) -> Self {
         let weak = controller.downgrade();
         let widget = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
         widget.add_css_class("ocr-bar");
@@ -57,8 +57,8 @@ impl OcrPanel {
                 if changed {
                     controller.notify_changed();
                 }
-            });
-        }
+            })
+        };
         {
             let weak = weak.clone();
             let copy = copy.clone();
@@ -71,8 +71,8 @@ impl OcrPanel {
                 if changed {
                     controller.notify_changed();
                 }
-            });
-        }
+            })
+        };
         {
             let weak = weak.clone();
             let status = status.clone();
@@ -88,8 +88,8 @@ impl OcrPanel {
                     display.clipboard().set_text(&text);
                 }
                 status.set_text(&format!("Copied {count} line(s)"));
-            });
-        }
+            })
+        };
 
         Self {
             widget,
@@ -152,8 +152,7 @@ impl OcrPanel {
         let selected = self
             .controller
             .upgrade()
-            .map(|controller| controller.selected_count() > 0)
-            .unwrap_or(false);
+            .is_some_and(|controller| controller.selected_count() > 0);
         self.copy.set_sensitive(selected);
     }
 }

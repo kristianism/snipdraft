@@ -87,21 +87,25 @@ impl IntRect {
     }
 
     /// Returns the left coordinate.
+    #[must_use]
     pub fn x(&self) -> i32 {
         self.x
     }
 
     /// Returns the top coordinate.
+    #[must_use]
     pub fn y(&self) -> i32 {
         self.y
     }
 
     /// Returns the positive width.
+    #[must_use]
     pub fn width(&self) -> i32 {
         self.width
     }
 
     /// Returns the positive height.
+    #[must_use]
     pub fn height(&self) -> i32 {
         self.height
     }
@@ -197,16 +201,19 @@ impl MonitorMapping {
     }
 
     /// Returns the monitor origin on the X axis in root pixels.
+    #[must_use]
     pub fn origin_x(&self) -> f64 {
         self.origin_x
     }
 
     /// Returns the monitor origin on the Y axis in root pixels.
+    #[must_use]
     pub fn origin_y(&self) -> f64 {
         self.origin_y
     }
 
     /// Returns the positive monitor scale factor.
+    #[must_use]
     pub fn scale(&self) -> f64 {
         self.scale
     }
@@ -288,16 +295,19 @@ impl CanvasTransform {
     }
 
     /// Returns the positive scale factor.
+    #[must_use]
     pub fn scale(&self) -> f64 {
         self.scale
     }
 
     /// Returns the horizontal widget offset.
+    #[must_use]
     pub fn offset_x(&self) -> f64 {
         self.offset_x
     }
 
     /// Returns the vertical widget offset.
+    #[must_use]
     pub fn offset_y(&self) -> f64 {
         self.offset_y
     }
@@ -308,7 +318,7 @@ impl CanvasTransform {
     ///
     /// Returns [`GeometryError::NonFinite`] for non-finite input or overflowing output.
     pub fn widget_to_image(&self, point: Point) -> Result<Point, GeometryError> {
-        self.validate_point(point)?;
+        Self::validate_point(point)?;
         let x = (point.x - self.offset_x) / self.scale;
         let y = (point.y - self.offset_y) / self.scale;
         if !x.is_finite() || !y.is_finite() {
@@ -323,7 +333,7 @@ impl CanvasTransform {
     ///
     /// Returns [`GeometryError::NonFinite`] for non-finite input or overflowing output.
     pub fn image_to_widget(&self, point: Point) -> Result<Point, GeometryError> {
-        self.validate_point(point)?;
+        Self::validate_point(point)?;
         let x = point.x * self.scale + self.offset_x;
         let y = point.y * self.scale + self.offset_y;
         if !x.is_finite() || !y.is_finite() {
@@ -332,7 +342,7 @@ impl CanvasTransform {
         Ok(Point { x, y })
     }
 
-    fn validate_point(&self, point: Point) -> Result<(), GeometryError> {
+    fn validate_point(point: Point) -> Result<(), GeometryError> {
         if !point.x.is_finite() || !point.y.is_finite() {
             return Err(GeometryError::NonFinite);
         }

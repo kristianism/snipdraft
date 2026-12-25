@@ -18,7 +18,7 @@ pub async fn capture_interactive() -> Result<cairo::ImageSurface, CaptureError> 
         url::Url::parse(response.uri().as_str()).map_err(|_| CaptureError::InvalidPortalUri)?;
     let path = url
         .to_file_path()
-        .map_err(|_| CaptureError::InvalidPortalUri)?;
+        .map_err(|()| CaptureError::InvalidPortalUri)?;
     let mut file =
         std::fs::File::open(&path).map_err(|error| CaptureError::Image(error.to_string()))?;
     cairo::ImageSurface::create_from_png(&mut file)

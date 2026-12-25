@@ -73,21 +73,25 @@ impl Color {
     }
 
     /// Returns the red component.
+    #[must_use]
     pub fn r(&self) -> f64 {
         self.r
     }
 
     /// Returns the green component.
+    #[must_use]
     pub fn g(&self) -> f64 {
         self.g
     }
 
     /// Returns the blue component.
+    #[must_use]
     pub fn b(&self) -> f64 {
         self.b
     }
 
     /// Returns the alpha component.
+    #[must_use]
     pub fn a(&self) -> f64 {
         self.a
     }
@@ -216,6 +220,7 @@ fn validate_width(width: f64) -> Result<(), AnnotationError> {
 ///
 /// A zero-length arrow returns the same endpoint twice, and `stroke_width`
 /// controls the minimum head length.
+#[must_use]
 pub fn arrow_head_points(start: Point, end: Point, stroke_width: f64) -> [Point; 2] {
     let dx = end.x - start.x;
     let dy = end.y - start.y;

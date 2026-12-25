@@ -1,6 +1,5 @@
 //! Small Tokio runtime helpers for synchronous FFI/UI entry points.
 
-use std::future::Future;
 use std::sync::OnceLock;
 
 use tokio::runtime::Runtime;

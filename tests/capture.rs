@@ -48,6 +48,6 @@ fn successful_capture_reaches_auto_save_boundary_once() {
         saves += 1;
         Ok(())
     });
-    assert!(result.is_ok());
+    result.unwrap();
     assert_eq!(saves, 1);
 }

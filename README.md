@@ -25,7 +25,7 @@ cargo build --release
 make check
 ```
 
-`make check` is the declared verification-gate target. It runs formatting, lint, and tests.
+`make check` is the declared verification-gate target. It runs formatting, lint, and tests. CI also runs `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps` and `cargo audit`; `unsafe_code` is forbidden by the shared lint baseline.
 
 ## Install locally
 

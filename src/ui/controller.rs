@@ -158,17 +158,13 @@ impl EditorController {
 
     pub(crate) fn selected_count(&self) -> usize {
         self.with_text_selection(|selection| {
-            selection
-                .map(TextSelection::selected_count)
-                .unwrap_or_default()
+            selection.map_or_default(TextSelection::selected_count)
         })
     }
 
     pub(crate) fn selected_text_and_count(&self) -> (String, usize) {
         self.with_text_selection(|selection| {
-            selection
-                .map(|state| (state.selected_text(), state.selected_count()))
-                .unwrap_or_default()
+            selection.map_or_default(|state| (state.selected_text(), state.selected_count()))
         })
     }
 
@@ -302,7 +298,7 @@ mod tests {
         let calls = Rc::new(Cell::new(0));
         let reentrant = controller.clone();
         controller.set_refresh({
-            let calls = calls.clone();
+            let calls = Rc::clone(&calls);
             move || {
                 calls.set(calls.get() + 1);
                 let _ = reentrant.is_dirty();
@@ -313,7 +309,7 @@ mod tests {
 
         let replacement = Rc::new(Cell::new(0));
         controller.set_refresh({
-            let replacement = replacement.clone();
+            let replacement = Rc::clone(&replacement);
             move || replacement.set(replacement.get() + 1)
         });
         controller.notify_changed();

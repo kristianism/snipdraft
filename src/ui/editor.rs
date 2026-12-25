@@ -21,7 +21,7 @@ fn save_document(controller: &EditorController, status_label: &gtk4::Label) -> b
     }
 }
 
-fn read_text(controller: EditorController, panel: OcrPanel, status_label: gtk4::Label) {
+fn read_text(controller: &EditorController, panel: OcrPanel, status_label: gtk4::Label) {
     panel.show_loading();
     let png = match controller.flatten_png() {
         Ok(png) => png,
@@ -85,13 +85,13 @@ pub fn open_editor(app: &gtk4::Application, document: crate::model::document::Do
     status_label.set_hexpand(true);
     status_label.set_ellipsize(gtk4::pango::EllipsizeMode::Middle);
 
-    let canvas = build_canvas(controller.clone());
+    let canvas = build_canvas(&controller);
     controller.set_canvas(canvas.clone());
-    let panel = OcrPanel::new(controller.clone());
+    let panel = OcrPanel::new(&controller);
     controller.set_panel(panel.clone());
 
     let (toolbar, handles) = build_toolbar(
-        controller.clone(),
+        &controller,
         ToolbarCallbacks {
             on_new: Box::new({
                 let app = app.clone();
@@ -120,7 +120,7 @@ pub fn open_editor(app: &gtk4::Application, document: crate::model::document::Do
                 let controller = controller.clone();
                 let panel = panel.clone();
                 let status_label = status_label.clone();
-                move || read_text(controller.clone(), panel.clone(), status_label.clone())
+                move || read_text(&controller, panel.clone(), status_label.clone())
             }),
             on_copy: Box::new({
                 let controller = controller.clone();
@@ -172,28 +172,28 @@ pub fn open_editor(app: &gtk4::Application, document: crate::model::document::Do
                 save_document(&controller, &status_label);
                 gtk4::glib::Propagation::Stop
             } else if control && key == gdk::Key::a {
-                let handled = controller.with_text_selection_mut(|state| {
+                let selection_handled = controller.with_text_selection_mut(|state| {
                     let Some(selection) = state else {
                         return false;
                     };
                     selection.select_all();
                     true
                 });
-                if handled {
+                if selection_handled {
                     controller.notify_changed();
                     gtk4::glib::Propagation::Stop
                 } else {
                     gtk4::glib::Propagation::Proceed
                 }
             } else if !control && key == gdk::Key::Escape {
-                let handled = controller.with_text_selection_mut(|state| {
+                let selection_handled = controller.with_text_selection_mut(|state| {
                     let Some(selection) = state else {
                         return false;
                     };
                     selection.clear();
                     true
                 });
-                if handled {
+                if selection_handled {
                     controller.notify_changed();
                     gtk4::glib::Propagation::Stop
                 } else {
@@ -202,8 +202,8 @@ pub fn open_editor(app: &gtk4::Application, document: crate::model::document::Do
             } else {
                 gtk4::glib::Propagation::Proceed
             }
-        });
-    }
+        })
+    };
     window.add_controller(keys);
 
     let canvas_overlay = gtk4::Overlay::new();
@@ -274,8 +274,8 @@ pub fn open_editor(app: &gtk4::Application, document: crate::model::document::Do
                 },
             );
             gtk4::glib::Propagation::Stop
-        });
-    }
+        })
+    };
 
     window.present();
     canvas.grab_focus();

@@ -42,7 +42,7 @@ pub fn crop_surface(
         let cr = cairo::Context::new(&out)?;
         cr.set_source_surface(src, -f64::from(rect.x()), -f64::from(rect.y()))?;
         cr.paint()?;
-    }
+    };
     out.flush();
     Ok(out)
 }
@@ -65,7 +65,7 @@ pub fn render_document(
         cr.set_source_surface(original, 0.0, 0.0)?;
         cr.paint()?;
         draw_annotations(&cr, annotations)?;
-    }
+    };
     out.flush();
     Ok(out)
 }

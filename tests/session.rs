@@ -38,11 +38,11 @@ fn debug_override_works_and_rejects_unknown_values() {
     let portal = TestEnvironment::new(&[("SNIPDRAFT_BACKEND", "portal")]);
     assert_eq!(detect_session(&portal).unwrap(), SessionBackend::Portal);
     let invalid = TestEnvironment::new(&[("SNIPDRAFT_BACKEND", "westland")]);
-    assert!(detect_session(&invalid).is_err());
+    detect_session(&invalid).unwrap_err();
 }
 
 #[test]
 fn missing_display_is_an_error() {
     let env = TestEnvironment::new(&[]);
-    assert!(detect_session(&env).is_err());
+    detect_session(&env).unwrap_err();
 }
