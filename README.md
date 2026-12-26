@@ -2,9 +2,39 @@
 
 Snipdraft is a native Linux screenshot tool for capturing a screen region, saving it locally, making simple annotations, and reading text locally with OCR. It is designed for Linux Mint Cinnamon on X11 first, with Wayland capture through the XDG Desktop Portal.
 
+## Screenshots
+
+These are GTK renders of the current `main` build under Xvfb, using a synthetic demo desktop and no personal data. Real Linux Mint desktop checks remain required manual evidence; see `docs/release-handoff.md`.
+
+<p align="center">
+  <img src="docs/screenshots/home.png" width="420" alt="Snipdraft idle window with New, the selected Snip mode, and the Ctrl + Alt + S shortcut hint">
+</p>
+
+*Idle window: New, the selected Snip mode, and the `Ctrl + Alt + S` hint.*
+
+<p align="center">
+  <img src="docs/screenshots/capture.png" width="820" alt="Snipdraft region selection overlay: a dimmed desktop with a floating capture toolbar and a selected notes window labeled 820 x 608">
+</p>
+
+*Region selection: the desktop is dimmed outside the selected region, with the floating capture toolbar and a pixel-size label.*
+
+<p align="center">
+  <img src="docs/screenshots/editor.png" width="860" alt="Snipdraft editor showing a captured notes page with red pen, rectangle, and arrow annotations, the grouped toolbar, and the saved original path">
+</p>
+
+*Editor: non-destructive pen, rectangle, and arrow annotations on the captured page; Save writes a flattened copy and the footer keeps the original path.*
+
+<p align="center">
+  <img src="docs/screenshots/ocr.png" width="860" alt="Snipdraft Read Text result: recognized lines highlighted on the canvas, two lines selected, and a floating action bar reporting Copied 2 line(s)">
+</p>
+
+*Local OCR: Read Text runs Tesseract on the device, highlights recognized lines on the canvas, and copies only the selected lines from the floating action bar.*
+
 ## Project status
 
-Implementation slices 0 through 7 are complete. Capture, selection, annotation, local OCR, desktop metadata, and Debian packaging are implemented. The dark reference design for the opening window, shortcut capture overlay, and editor is implemented; on-canvas OCR highlights use a compact floating action bar with no sidebar, title bars are draggable, and `make install` adds the desktop entry for the applications menu. Development renders were reviewed under Xvfb; native checks on a real Linux Mint Cinnamon desktop remain required before treating the release as verified.
+All Project #6 implementation cards are complete (slices 0 through 28): X11 and Wayland portal capture, atomic local storage, annotations, the GTK reference design with draggable title bars, local OCR with on-canvas highlights and a floating action bar, desktop integration, `.deb`/`.rpm`/Arch/Flatpak packaging, the checksum-verified cross-distro installer, and the Rust guideline follow-up audit. CI passes on `main`. The last Package workflow run passed every build and smoke job at commit `55e5137`; a fresh run on the approved release commit remains a pre-release gate.
+
+No release tag, GitHub Release, Flathub listing, or package repository publication has happened yet. Real Linux Mint 22 x86_64 installation, real-desktop capture/annotation/OCR/shortcut checks, HiDPI and multi-monitor behavior, a syscall-level network trace, and startup/RSS measurements remain manual pre-release evidence recorded in `docs/release-handoff.md`.
 
 - Project board: https://github.com/users/kristianism/projects/6
 - Repository: https://github.com/kristianism/snipdraft
@@ -59,7 +89,11 @@ command -v snipdraft
 
 ### CLI installer
 
-The package workflow builds native artifacts for Debian, Ubuntu, Linux Mint (`snipdraft_<version>-1_amd64.deb` and `_arm64.deb`), Fedora (`snipdraft-<version>-fedora-x86_64.rpm`), openSUSE (`snipdraft-<version>-opensuse-x86_64.rpm`), Arch/Manjaro (`snipdraft-<version>-1-x86_64.pkg.tar.zst`), and Flatpak (`snipdraft-<version>-x86_64.flatpak` and `-aarch64.flatpak`). A release bundles `install.sh` and `SHA256SUMS`; after a release is approved and published, the POSIX installer detects `/etc/os-release` and architecture, verifies the selected artifact's SHA-256 checksum, and installs through the distribution package manager:
+The package workflow builds native artifacts for Debian, Ubuntu, Linux Mint (`snipdraft_<version>-1_amd64.deb` and `_arm64.deb`), Fedora (`snipdraft-<version>-fedora-x86_64.rpm`), openSUSE (`snipdraft-<version>-opensuse-x86_64.rpm`), Arch/Manjaro (`snipdraft-<version>-1-x86_64.pkg.tar.zst`), and Flatpak (`snipdraft-<version>-x86_64.flatpak` and `-aarch64.flatpak`).
+
+**No release is published yet.** The `releases/latest/download/install.sh` command below works only after the `v0.1.0` release is approved and published. Until then, install from source with `make install` or `cargo deb`, or use artifacts from a green Package workflow run.
+
+A release bundles `install.sh` and `SHA256SUMS`; once published, the POSIX installer detects `/etc/os-release` and architecture, verifies the selected artifact's SHA-256 checksum, and installs through the distribution package manager:
 
 ```bash
 curl -fsSL https://github.com/kristianism/snipdraft/releases/latest/download/install.sh | sh
@@ -109,7 +143,7 @@ snipdraft --version
 
 `snipdraft` opens the idle window with New and the `Ctrl + Alt + S` shortcut hint. `snipdraft capture --region` (or `Ctrl+Alt+S` after setup) starts the region capture directly. On X11, Snipdraft captures the desktop and shows a dimmed selection overlay with a floating toolbar on each monitor. On Wayland it uses the desktop's interactive screenshot portal. A successful capture is saved automatically under `${XDG_PICTURES_DIR:-$HOME/Pictures}/Snipdraft` before the editor opens.
 
-Editor toolbar: New starts another capture without changing the open document, then Pen, Rectangle, Arrow, Read Text, Undo, Clear, Copy, Save, and Close. Save writes an annotated copy; Copy copies the flattened image. Read Text is never automatic: it runs local Tesseract only after you click the Read Text button. OCR highlights every recognized line on the canvas; click or drag over text lines to select them, use Ctrl+A to select all and Escape to clear, or use the compact floating action bar at the bottom of the canvas for Select All, Clear Selection, and Copy Selected. There is no OCR sidebar. Ctrl+S saves and Ctrl+Z undoes annotations.
+Editor toolbar: New starts another capture without changing the open document, then Pen, Rectangle, Arrow, Read Text, Undo, Clear, Copy, Save, and Close. Save writes an annotated copy; Copy copies the flattened image. Read Text is never automatic: it runs local Tesseract only after you click the Read Text button. OCR highlights every recognized line on the canvas; click or drag over text lines to select them, use Ctrl+A to select all and Escape to clear, or use the compact floating action bar at the bottom of the canvas for Select All, Clear Selection, and Copy Selected. There is no OCR sidebar. Ctrl+S saves and Ctrl+Z undoes annotations. Closing with unsaved annotations asks Save and Close, Discard Annotations, or Cancel. Window title bars are draggable.
 
 ### Linux Mint Cinnamon shortcut setup
 
