@@ -8,9 +8,10 @@ Snipdraft borrows the supplied dark screen-capture reference's compact Operate s
 
 - Use the system UI font only. Do not ship a web font.
 - Type scale: 12 px footer/status and OCR action bar, 13 px window title, 14 px toolbar labels and controls, 20 px idle shortcut hint. OCR text uses the system UI font.
-- Spacing rhythm: 4 px, 8 px, 12 px, 18 px. Toolbar controls are 44x44 px hit targets. Editor default window: 1100x750; minimum 640x480. Idle window default: 600x330; minimum 420x280. The canvas fits images without enlarging them.
+- Spacing rhythm: 2 px dense toolbar control gap, 4 px, 8 px, 12 px, 18 px. Toolbar controls are 44x44 px hit targets. The editor toolbar uses 8 px horizontal padding and 4 px horizontal separator insets so the full grouped row fits at 640x480 without clipping. Editor default window: 1100x750; minimum 640x480. Idle window default: 600x330; minimum 420x280. The canvas fits images without enlarging them.
 - Window chrome: 1 px `#2e2e2e` outer border on all sides with a 40 px dark title bar. The title bar background and bottom divider span the full window width with no horizontal inset, and the title bar is wrapped in a window handle so pointer drag moves the window. On `solid-csd` the frame padding is removed and corners stay square; composited CSD may keep its 8 px corners.
-- Editor toolbar: single row, 56 px high, grouped as `New | Pen, Rectangle, Arrow | Read Text, Undo, Clear | Copy, Save, Close`. Use 1 px separators with 10 px vertical inset. All controls except New are icon-only with tooltips and accessible labels.
+- Editor toolbar: single row, 56 px high, grouped as `New | Pen, Rectangle, Ellipse, Arrow, Color | Read Text, Undo, Clear | Copy, Save, Close`. The Ellipse tool is an explicit direct button, not a shape menu. Use 1 px separators with 10 px vertical inset. All controls except New are icon-only with tooltips and accessible labels. Gaps are 2 px and New uses 8/10 px horizontal padding so the row fits at 640x480.
+- The Color menu is one 44x44 toolbar button after Arrow. Its icon takes the active annotation color; pressing it opens a compact popover with a muted `Annotation color` heading and five 44x44 swatches in the order Red, Amber, Green, Blue, Purple. The active swatch uses the checked toggle state plus the accent border and selected fill so color is not the only signal. Selecting a swatch updates new annotations only, closes the popover, and updates the button tooltip and accessible name to `Annotation color: <Color>`.
 - Icons are the authored 16 px symbolic SVG set in `assets/icons/hicolor/scalable/actions/`; no unicode glyphs or emoji. OCR action-bar icons use the same set at 36 px.
 - Home body contains one centered shortcut line only. Home toolbar exposes only New, selected Snip, and the overflow menu; there is no inert shape control. Editor footer is one muted path/status line, never a second toolbar. OCR results never open a sidebar or right-side result list; the only OCR chrome is a compact floating action bar at the bottom center of the canvas.
 - Deliberately omitted reference controls: video/record mode, delay timer, freeform/window/full-screen shape menus, highlighter, eraser, crop, redo, Edit in Paint, and share/export. Do not add them without an approved INTENT scope change.
@@ -33,13 +34,18 @@ App-owned CSS tokens are authoritative across the idle window, editor, OCR actio
 | Disabled text and icons | `#7a7a7a` | Disabled toolbar actions | 2.95:1, non-body state |
 | Accent | `#4cc2ff` | New plus, selected-tool border, selected-mode underline, focus ring, OCR highlights | 8.12:1 |
 | Accent hover | `#60cdff` | Accent hover and pressed emphasis | 9.06:1 |
-| Annotation red | `#d93025` | Pen, rectangle, and arrow strokes at 3 px | 3.6:1 on light images |
+| Annotation red (default) | `#d93025` | Pen, rectangle, ellipse, and arrow strokes at 3 px; default swatch | 3.41:1 on base; 4.57:1 on light |
+| Annotation amber | `#b86e00` | Swatch; pen, rectangle, ellipse, and arrow strokes | 4.09:1 on base; 3.82:1 on light |
+| Annotation green | `#1e8e4f` | Swatch; pen, rectangle, ellipse, and arrow strokes | 3.91:1 on base; 3.99:1 on light |
+| Annotation blue | `#1f6feb` | Swatch; pen, rectangle, ellipse, and arrow strokes | 3.52:1 on base; 4.44:1 on light |
+| Annotation purple | `#9a4fd0` | Swatch; pen, rectangle, ellipse, and arrow strokes | 3.42:1 on base; 4.57:1 on light |
 | Scrim | `rgba(0, 0, 0, 0.55)` | Selection overlay dim | n/a |
 
 Documented contrast checks: primary text on base is 14.55:1 and on raised is 12.65:1; secondary text on base is 7.77:1 and on raised is 6.75:1; accent on base is 8.12:1 and on raised is 7.06:1. Disabled text is a non-text state signal paired with `sensitive=false`, not body copy. Border tokens are decorative and never the sole carrier of state.
 
 Overlay and annotation tokens:
 
+- Annotation palette: red `#d93025` is the default; amber `#b86e00`, green `#1e8e4f`, blue `#1f6feb`, and purple `#9a4fd0` are the alternatives. Every color clears 3:1 contrast on the dark chrome and 3.8:1 on the light captured page. The chosen color applies to new pen, rectangle, ellipse, and arrow annotations; already committed annotations keep their own stored color. Color is local editor state and resets to red for each new editor.
 - Selection border: 2 physical pixels white with a 4 px dark outer edge at 65 percent opacity for contrast on light and dark content.
 - OCR highlight: accent `#4cc2ff` at 32 percent fill and 95 percent stroke for selected lines, 10 percent fill and 55 percent stroke for unselected lines.
 - Focus ring: 2 px accent `#4cc2ff` with 2 px offset, visible on base, raised, and canvas surfaces.
@@ -55,7 +61,8 @@ State changes are immediate: tool selection, mode selection, canvas updates, and
 
 ## Required states and accessibility
 
-- Hover, focus-visible, pressed, checked/selected, and disabled states are designed for every toolbar control. Selected tools use a border plus fill; selected modes use an underline plus checked state; color is never the only signal.
+- Hover, focus-visible, pressed, checked/selected, open, and disabled states are designed for every toolbar control. Selected tools use a border plus fill; selected modes use an underline plus checked state; selected color swatches use the checked toggle state plus the accent border and selected fill; color is never the only signal.
+- The color menu is keyboard reachable in toolbar order. Enter/Space opens it, the grouped swatches take focus with a visible focus ring, the active swatch is checked, selecting applies the color to new annotations only, and Escape closes the popover without changing the color. Toolbar targets remain at least 44 px; the full toolbar fits at 640x480 without clipping.
 - Focus rings remain visible against base, raised, and canvas surfaces. Every control is reachable by keyboard in logical order; Escape cancels selection and clears OCR line selection; Ctrl+Z undoes annotations; Ctrl+S saves; Ctrl+A selects all OCR lines.
 - Idle shortcut hint: `Press Ctrl + Alt + S to start a snip` with `Ctrl`, `Alt`, and `S` emphasized. The shortcut is documented, never mutated by the app.
 - Selection overlay accessibility label: `Drag to select a screen region. Escape to cancel.` The visible overlay uses the floating toolbar without corner instruction text.
@@ -66,4 +73,4 @@ State changes are immediate: tool selection, mode selection, canvas updates, and
 
 ## Visual verification
 
-Before the first UI edit, read the supplied reference captures and this token file. Browser detector and viewport screenshots are not evidence for this GTK surface. Capture the real application under Xvfb or a real desktop at the idle, selection-overlay, editor-at-640x480, editor-at-1024x768, and editor-at-1440x900 states, review the images with vision, list what still reads as generic or mismatched, and revise once. Record reviewed paths in the handoff. Selected-tool, disabled, OCR-loading, OCR-empty, OCR grouping, and unsaved-close states require inspection as well.
+Before the first UI edit, read the supplied reference captures and this token file. Browser detector and viewport screenshots are not evidence for this GTK surface. Capture the real application under Xvfb or a real desktop at the idle, selection-overlay, editor-at-640x480, editor-at-1024x768, and editor-at-1440x900 states, review the images with vision, list what still reads as generic or mismatched, and revise once. Record reviewed paths in the handoff. Selected-tool, disabled, OCR-loading, OCR-empty, OCR grouping, unsaved-close, color-popover open, selected-color-swatch, and multi-color annotation states require inspection as well.

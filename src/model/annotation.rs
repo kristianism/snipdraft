@@ -13,6 +13,8 @@ pub enum Tool {
     Pen,
     /// Rectangle outline.
     Rectangle,
+    /// Axis-aligned ellipse outline inscribed in a drag rectangle.
+    Ellipse,
     /// Straight arrow with a two-segment head.
     Arrow,
 }
@@ -54,6 +56,47 @@ impl Color {
         b: 37.0 / 255.0,
         a: 1.0,
     };
+
+    /// Amber annotation color for use over light and dark captures.
+    pub const AMBER: Self = Self {
+        r: 184.0 / 255.0,
+        g: 110.0 / 255.0,
+        b: 0.0,
+        a: 1.0,
+    };
+
+    /// Green annotation color for use over light and dark captures.
+    pub const GREEN: Self = Self {
+        r: 30.0 / 255.0,
+        g: 142.0 / 255.0,
+        b: 79.0 / 255.0,
+        a: 1.0,
+    };
+
+    /// Blue annotation color for use over light and dark captures.
+    pub const BLUE: Self = Self {
+        r: 31.0 / 255.0,
+        g: 111.0 / 255.0,
+        b: 235.0 / 255.0,
+        a: 1.0,
+    };
+
+    /// Purple annotation color for use over light and dark captures.
+    pub const PURPLE: Self = Self {
+        r: 154.0 / 255.0,
+        g: 79.0 / 255.0,
+        b: 208.0 / 255.0,
+        a: 1.0,
+    };
+
+    /// Editor annotation palette in toolbar order; red is the default.
+    pub const PALETTE: [Self; 5] = [
+        Self::RED,
+        Self::AMBER,
+        Self::GREEN,
+        Self::BLUE,
+        Self::PURPLE,
+    ];
 
     /// Creates a color from finite red, green, blue, and alpha components.
     ///
@@ -121,6 +164,11 @@ pub(crate) enum AnnotationKind {
         color: Color,
         width: f64,
     },
+    Ellipse {
+        rect: IntRect,
+        color: Color,
+        width: f64,
+    },
     Arrow {
         start: Point,
         end: Point,
@@ -170,6 +218,19 @@ impl Annotation {
         validate_width(width)?;
         Ok(Self {
             kind: AnnotationKind::Rectangle { rect, color, width },
+        })
+    }
+
+    /// Creates an ellipse annotation inscribed in an already validated rectangle.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AnnotationError::InvalidWidth`] for a non-positive or
+    /// non-finite width.
+    pub fn ellipse(rect: IntRect, color: Color, width: f64) -> Result<Self, AnnotationError> {
+        validate_width(width)?;
+        Ok(Self {
+            kind: AnnotationKind::Ellipse { rect, color, width },
         })
     }
 

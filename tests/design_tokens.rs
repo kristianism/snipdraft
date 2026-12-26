@@ -5,7 +5,8 @@ fn reference_tokens_are_present_in_css_and_design_doc() {
     let design = include_str!("../DESIGN.md");
     let tokens = [
         "#202020", "#2b2b2b", "#333333", "#2a2a2a", "#252525", "#3d3d3d", "#2e2e2e", "#f2f2f2",
-        "#b3b3b3", "#7a7a7a", "#4cc2ff", "#60cdff", "#d93025",
+        "#b3b3b3", "#7a7a7a", "#4cc2ff", "#60cdff", "#d93025", "#b86e00", "#1e8e4f", "#1f6feb",
+        "#9a4fd0",
     ];
     for token in tokens {
         assert!(CSS.contains(token), "CSS is missing {token}");
@@ -35,6 +36,8 @@ fn reference_icons_exist_for_every_new_toolbar_control() {
         "assets/icons/hicolor/scalable/actions/snipdraft-new-symbolic.svg",
         "assets/icons/hicolor/scalable/actions/snipdraft-snip-symbolic.svg",
         "assets/icons/hicolor/scalable/actions/snipdraft-more-symbolic.svg",
+        "assets/icons/hicolor/scalable/actions/snipdraft-color-symbolic.svg",
+        "assets/icons/hicolor/scalable/actions/snipdraft-ellipse-symbolic.svg",
         "assets/icons/hicolor/scalable/apps/io.github.kristianism.Snipdraft.svg",
     ] {
         assert!(std::path::Path::new(path).is_file(), "missing {path}");

@@ -40,7 +40,7 @@ impl EditorDrag {
         self.text_mode = false;
     }
 
-    fn annotation_for(&self, tool: Tool) -> Option<Annotation> {
+    fn annotation_for(&self, tool: Tool, color: Color) -> Option<Annotation> {
         if self.text_mode {
             return None;
         }
@@ -48,14 +48,15 @@ impl EditorDrag {
         let end = self.current_image.unwrap_or(start);
         match tool {
             Tool::Pen => {
-                Annotation::stroke(self.points.clone(), Color::RED, Annotation::DEFAULT_WIDTH).ok()
+                Annotation::stroke(self.points.clone(), color, Annotation::DEFAULT_WIDTH).ok()
             }
             Tool::Rectangle => IntRect::from_drag(start, end).ok().and_then(|rect| {
-                Annotation::rectangle(rect, Color::RED, Annotation::DEFAULT_WIDTH).ok()
+                Annotation::rectangle(rect, color, Annotation::DEFAULT_WIDTH).ok()
             }),
-            Tool::Arrow => {
-                Annotation::arrow(start, end, Color::RED, Annotation::DEFAULT_WIDTH).ok()
-            }
+            Tool::Ellipse => IntRect::from_drag(start, end)
+                .ok()
+                .and_then(|rect| Annotation::ellipse(rect, color, Annotation::DEFAULT_WIDTH).ok()),
+            Tool::Arrow => Annotation::arrow(start, end, color, Annotation::DEFAULT_WIDTH).ok(),
         }
     }
 }
@@ -109,6 +110,7 @@ pub fn build_canvas(controller: &EditorController) -> gtk4::DrawingArea {
                 return;
             };
             let tool = controller.tool();
+            let color = controller.annotation_color();
             controller.with_document(|document| {
                 let image = document.surface();
                 let Ok(transform) = CanvasTransform::fit(
@@ -128,7 +130,7 @@ pub fn build_canvas(controller: &EditorController) -> gtk4::DrawingArea {
                 let _ = cr.set_source_surface(image, 0.0, 0.0);
                 let _ = cr.paint();
                 let mut annotations = document.annotations().to_vec();
-                if let Some(preview) = drag.borrow().annotation_for(tool) {
+                if let Some(preview) = drag.borrow().annotation_for(tool, color) {
                     annotations.push(preview);
                 }
                 let _ = draw_annotations(cr, &annotations);
@@ -313,7 +315,7 @@ pub fn build_canvas(controller: &EditorController) -> gtk4::DrawingArea {
             {
                 drag.points.push(image);
             }
-            let annotation = drag.annotation_for(tool);
+            let annotation = drag.annotation_for(tool, controller.annotation_color());
             drag.reset();
             drop(drag);
             if let Some(annotation) = annotation {

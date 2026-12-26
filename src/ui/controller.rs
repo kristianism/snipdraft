@@ -9,7 +9,7 @@ use gtk4::gdk;
 use gtk4::prelude::*;
 
 use crate::error::AppError;
-use crate::model::annotation::{Annotation, Tool};
+use crate::model::annotation::{Annotation, Color, Tool};
 use crate::model::document::Document;
 use crate::ocr::selection::TextSelection;
 use crate::render::{RenderError, render_document};
@@ -19,6 +19,7 @@ use crate::ui::ocr_panel::OcrPanel;
 struct EditorState {
     document: RefCell<Document>,
     tool: Cell<Tool>,
+    annotation_color: Cell<Color>,
     text_selection: RefCell<Option<TextSelection>>,
     force_close: Cell<bool>,
     refresh: RefCell<Option<Rc<dyn Fn()>>>,
@@ -46,6 +47,7 @@ impl EditorController {
             inner: Rc::new(EditorState {
                 document: RefCell::new(document),
                 tool: Cell::new(Tool::Pen),
+                annotation_color: Cell::new(Color::RED),
                 text_selection: RefCell::new(None),
                 force_close: Cell::new(false),
                 refresh: RefCell::new(None),
@@ -69,6 +71,14 @@ impl EditorController {
 
     pub(crate) fn set_tool(&self, tool: Tool) {
         self.inner.tool.set(tool);
+    }
+
+    pub(crate) fn annotation_color(&self) -> Color {
+        self.inner.annotation_color.get()
+    }
+
+    pub(crate) fn set_annotation_color(&self, color: Color) {
+        self.inner.annotation_color.set(color);
     }
 
     pub(crate) fn with_document<R>(&self, f: impl FnOnce(&Document) -> R) -> R {
@@ -266,7 +276,6 @@ impl ControllerWeak {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::annotation::Color;
     use crate::model::geometry::{IntRect, Point};
     use crate::ocr::OcrLine;
 
@@ -290,6 +299,25 @@ mod tests {
         assert!(controller.undo());
         assert_eq!(controller.annotation_count(), 0);
         assert!(!controller.is_dirty());
+    }
+
+    #[test]
+    fn annotation_color_starts_red_and_changes_only_future_annotations() {
+        let controller = controller();
+        assert_eq!(controller.annotation_color(), Color::RED);
+        controller.set_annotation_color(Color::BLUE);
+        assert_eq!(controller.annotation_color(), Color::BLUE);
+        controller.add_annotation(
+            Annotation::stroke(
+                vec![Point { x: 1.0, y: 2.0 }, Point { x: 5.0, y: 2.0 }],
+                controller.annotation_color(),
+                3.0,
+            )
+            .unwrap(),
+        );
+        controller.set_annotation_color(Color::AMBER);
+        assert_eq!(controller.annotation_color(), Color::AMBER);
+        assert_eq!(controller.annotation_count(), 1);
     }
 
     #[test]
