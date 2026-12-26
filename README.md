@@ -38,62 +38,79 @@ These are GTK renders of the current `main` build under Xvfb, using a synthetic 
 
 ## Project status
 
-All Project #6 implementation cards are complete (slices 0 through 28): X11 and Wayland portal capture, atomic local storage, annotations, the GTK reference design with draggable title bars, local OCR with on-canvas highlights and a floating action bar, desktop integration, `.deb`/`.rpm`/Arch/Flatpak packaging, the checksum-verified cross-distro installer, and the Rust guideline follow-up audit. CI passes on `main`. The last Package workflow run passed every build and smoke job at commit `55e5137`; a fresh run on the approved release commit remains a pre-release gate.
+All Project #6 implementation slices 0 through 29 are complete: X11 and Wayland portal capture, atomic local storage, annotations, the GTK reference design with draggable title bars, local OCR with on-canvas highlights and a floating action bar, desktop integration, `.deb`/`.rpm`/Arch/Flatpak packaging, the checksum-verified cross-distro installer, the Rust guideline follow-up audit, and selectable annotation colors with the Ellipse tool. CI passes on `main`. The last Package workflow run passed every build and smoke job at commit `55e5137`; a fresh run on the approved release commit remains a pre-release gate.
 
 No release tag, GitHub Release, Flathub listing, or package repository publication has happened yet. Real Linux Mint 22 x86_64 installation, real-desktop capture/annotation/OCR/shortcut checks, HiDPI and multi-monitor behavior, a syscall-level network trace, and startup/RSS measurements remain manual pre-release evidence recorded in `docs/release-handoff.md`.
 
 - Project board: https://github.com/users/kristianism/projects/6
 - Repository: https://github.com/kristianism/snipdraft
 
-## Development requirements
+## Install from source (Linux Mint, Ubuntu, Debian)
 
-- Rust 1.100 or newer (`rustc --version` tested with 1.100.1)
-- Debian/Ubuntu development packages: `build-essential pkg-config libgtk-4-dev libcairo2-dev`
-- Runtime and verification packages: `tesseract-ocr tesseract-ocr-eng xvfb xauth lintian desktop-file-utils appstream strace xdotool`
+No release artifact is published yet. On Linux Mint, Ubuntu, or Debian, install from a checkout with one build-and-install command. `make install` builds with your normal user's Rust toolchain, then asks for sudo only to copy the installed files.
+
+### Prerequisites (one time)
+
+```bash
+sudo apt update
+sudo apt install -y build-essential pkg-config libgtk-4-dev libcairo2-dev \
+  tesseract-ocr tesseract-ocr-eng librsvg2-common desktop-file-utils
+
+# Rust 1.100 or newer; skip this block if rustc --version already qualifies
+if ! command -v rustup >/dev/null 2>&1; then
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+fi
+source "$HOME/.cargo/env"
+rustc --version
+```
+
+### Build and install
+
+```bash
+git clone https://github.com/kristianism/snipdraft.git
+cd snipdraft
+make install
+```
+
+`make install` builds `target/release/snipdraft`, installs the binary, desktop entry, AppStream metadata, icons, license, and copyright under `/usr/local`, refreshes desktop and icon caches when available, and tries to reload Cinnamon's menu applet for the invoking desktop user. It uses sudo only for the copy and cache step. Do not run `sudo make install`; the Makefile rejects it with instructions.
+
+Verify the installed binary:
+
+```bash
+hash -r
+command -v snipdraft
+snipdraft --version
+```
+
+`PREFIX` and `DESTDIR` can be overridden. Staged installs do not use sudo:
+
+```bash
+make install DESTDIR="$PWD/.stage" PREFIX=/usr
+```
+
+Remove the local install with:
+
+```bash
+make uninstall
+```
 
 ## Build and check
 
+`make` and `make build` build `target/release/snipdraft`; `make check` runs formatting, lint, and tests. Additional developer verification packages: `xvfb xauth lintian appstream strace xdotool`.
+
 ```bash
+make
+make check
+
 cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-features
 cargo build --release
-make check
 ```
 
-`make check` is the declared verification-gate target. It runs formatting, lint, and tests. CI also runs `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps` and `cargo audit`; `unsafe_code` is forbidden by the shared lint baseline.
+`make check` is the declared verification-gate target. CI also runs `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps` and `cargo audit`; `unsafe_code` is forbidden by the shared lint baseline.
 
-## Install locally
-
-`cargo build` writes `target/release/snipdraft` but does not install it or create an applications-menu entry. Build and install the binary, desktop entry, AppStream metadata, icons, license, and copyright with:
-
-```bash
-make
-sudo make install
-```
-
-That installs under `/usr/local`, refreshes desktop/icon caches when the tools are available, and tries to reload Cinnamon's application menu applet for the invoking desktop user. `Snipdraft` then appears in the applications menu, and `snipdraft` is on `PATH`. Remove it with:
-
-```bash
-sudo make uninstall
-```
-
-Cinnamon caches desktop entries in its menu applet and does not always notice a new install immediately. If `Snipdraft` is missing after install, refresh it without changing settings:
-
-```bash
-sh scripts/refresh-cinnamon-menu.sh
-```
-
-If that does not update the menu, restart Cinnamon from Troubleshoot -> Restart Cinnamon or log out and back in. Confirm the installed entry and binary:
-
-```bash
-grep -n '^Exec=' /usr/local/share/applications/io.github.kristianism.Snipdraft.desktop
-command -v snipdraft
-```
-
-`PREFIX` and `DESTDIR` can be overridden for packaging or user-local staging. Alternatively, `cargo deb` produces a `.deb` that installs the same files under `/usr`.
-
-### CLI installer
+## CLI installer
 
 The package workflow builds native artifacts for Debian, Ubuntu, Linux Mint (`snipdraft_<version>-1_amd64.deb` and `_arm64.deb`), Fedora (`snipdraft-<version>-fedora-x86_64.rpm`), openSUSE (`snipdraft-<version>-opensuse-x86_64.rpm`), Arch/Manjaro (`snipdraft-<version>-1-x86_64.pkg.tar.zst`), and Flatpak (`snipdraft-<version>-x86_64.flatpak` and `-aarch64.flatpak`).
 
@@ -138,6 +155,102 @@ flatpak uninstall --user io.github.kristianism.Snipdraft  # Flatpak
 ```
 
 The installer can be tested without root or network via `sh scripts/tests/install_test.sh`. See `docs/release-handoff.md` for the recorded verification matrix, artifact checksums, and release approval checklist.
+
+## Troubleshooting
+
+### `cargo: No such file or directory` or `cargo` not found under sudo
+
+`sudo` resets `PATH`, so it cannot see a Rust toolchain installed under `~/.cargo/bin`. Do not run `sudo make install`. Run `make install` as your normal user; it builds with your toolchain and uses sudo only for the copy step. `make` also finds `$HOME/.cargo/bin/cargo` when `~/.cargo/bin` is not on `PATH`.
+
+If a normal shell still cannot find `cargo`:
+
+```bash
+source "$HOME/.cargo/env"
+rustc --version
+cargo --version
+```
+
+If Rust is not installed, install rustup with the prerequisites commands above.
+
+### `target/release/snipdraft: No such file or directory`
+
+Run `make` or `make install`; `make` builds the release binary by default. `make check` only runs formatting, lint, and tests. `make install CARGO=true` skips the build and requires `target/release/snipdraft` to already exist; it is not needed with the current instructions.
+
+### `rustc` is older than 1.100
+
+```bash
+rustup default stable
+rustup update stable
+source "$HOME/.cargo/env"
+rustc --version
+```
+
+### GTK, Cairo, or `pkg-config` errors while building
+
+Install the development packages printed in the error, then verify:
+
+```bash
+sudo apt install build-essential pkg-config libgtk-4-dev libcairo2-dev
+pkg-config --modversion gtk4 cairo
+```
+
+### Permission denied or files owned by root
+
+Avoid running `sudo cargo build` or `sudo make install`. If a previous root build left root-owned files in the checkout, restore ownership and rerun the normal-user install:
+
+```bash
+sudo chown -R "$USER:$USER" ~/Projects/snipdraft
+cd ~/Projects/snipdraft
+make install
+```
+
+Use the actual path to your checkout if it is not `~/Projects/snipdraft`.
+
+### `snipdraft` is missing, stale, or resolves to `/usr/bin/snipdraft`
+
+`make install` writes `/usr/local/bin/snipdraft`. If an older package is installed under `/usr/bin`, remove it and refresh the shell command cache:
+
+```bash
+command -v snipdraft
+dpkg -l snipdraft | grep '^ii' && sudo apt remove snipdraft
+hash -r
+command -v snipdraft
+snipdraft --version
+```
+
+### `Snipdraft` is not in the Cinnamon menu
+
+Cinnamon caches desktop entries in its menu applet and does not always notice a new install immediately. Refresh it without changing settings:
+
+```bash
+sh scripts/refresh-cinnamon-menu.sh
+```
+
+If that does not update the menu, restart Cinnamon from Troubleshoot -> Restart Cinnamon or log out and back in. Confirm the installed entry and binary:
+
+```bash
+grep -n '^Exec=' /usr/local/share/applications/io.github.kristianism.Snipdraft.desktop
+command -v snipdraft
+```
+
+### `Ctrl+Alt+S` does not start a capture
+
+Run `snipdraft capture --region` from a terminal to separate the shortcut from the app. If capture works, verify the Cinnamon custom shortcut from [Linux Mint Cinnamon shortcut setup](#linux-mint-cinnamon-shortcut-setup); Cinnamon intercepts Print-based screenshot keys, so use `Ctrl+Alt+S` or another non-Print binding.
+
+### Read Text reports a missing OCR engine
+
+Install Tesseract and the English language data, then check the command:
+
+```bash
+sudo apt install tesseract-ocr tesseract-ocr-eng
+tesseract --version
+```
+
+Read Text is never automatic; it runs only after clicking the Read Text toolbar button.
+
+### Wayland capture does not open a selection dialog
+
+Linux Mint 27 defaults to X11; test there first. On a Wayland session, Snipdraft uses the XDG Desktop Portal interactive screenshot request. If no dialog appears, check that the session portal is running, try `snipdraft capture --region` from a terminal, or log into the X11 session. Record the exact desktop/session when reporting a Wayland issue.
 
 ## Usage
 

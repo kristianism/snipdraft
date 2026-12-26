@@ -11,7 +11,7 @@
 1. Branch from current `main`, for example `feat/slice-1-core`.
 2. Follow TDD for behavior changes: add the named failing test, confirm the intended failure, implement minimally, then make the check pass.
 3. Do not add runtime networking, telemetry, cloud OCR, or background daemons.
-4. Run `make check` and `cargo build --release` before committing.
+4. Run `make check` and `make build` before committing.
 5. Stage intended files and run the profile verification gate. Do not bypass it.
 6. Open a PR that links the slice issue and lists the commands actually run, evidence, skipped checks, and risks.
 

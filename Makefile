@@ -1,24 +1,51 @@
 CARGO ?= cargo
+CARGO_CMD = $(shell if command -v "$(CARGO)" >/dev/null 2>&1; then printf '%s' "$(CARGO)"; elif [ -x "$$HOME/.cargo/bin/cargo" ]; then printf '%s' "$$HOME/.cargo/bin/cargo"; else printf '%s' "$(CARGO)"; fi)
 PREFIX ?= /usr/local
 DESTDIR ?=
 
-.PHONY: check fmt lint test build install uninstall
+.DEFAULT_GOAL := build
 
-check: fmt lint test
+.PHONY: check fmt lint test makefile-test build install install-files uninstall uninstall-files
+
+check: fmt lint test makefile-test
 
 fmt:
-	$(CARGO) fmt --all -- --check
+	$(CARGO_CMD) fmt --all -- --check
 
 lint:
-	$(CARGO) clippy --all-targets --all-features -- -D warnings
+	$(CARGO_CMD) clippy --all-targets --all-features -- -D warnings
 
 test:
-	$(CARGO) test --all-features
+	$(CARGO_CMD) test --all-features
+
+makefile-test:
+	sh scripts/tests/makefile_test.sh
 
 build:
-	$(CARGO) build --release --locked
+	@if ! $(CARGO_CMD) --version >/dev/null 2>&1; then \
+		echo "cargo was not found. Install Rust 1.100 or newer from https://rustup.rs, then run 'source $$HOME/.cargo/env' and retry." >&2; \
+		exit 1; \
+	fi
+	@if ! command -v pkg-config >/dev/null 2>&1 || ! pkg-config --exists gtk4 cairo; then \
+		echo "GTK4/Cairo development files were not found. On Debian, Ubuntu, or Linux Mint, run: sudo apt install build-essential pkg-config libgtk-4-dev libcairo2-dev" >&2; \
+		exit 1; \
+	fi
+	$(CARGO_CMD) build --release --locked
 
-install: build
+# Build with the invoking user's Rust toolchain, then use sudo only for writes.
+install:
+	@if [ "$$(id -u)" -eq 0 ] && [ -z "$(DESTDIR)" ]; then \
+		echo "Run 'make install' as your normal user. It builds with your Rust toolchain and uses sudo only to copy files." >&2; \
+		exit 1; \
+	fi
+	$(MAKE) build
+	@if [ -n "$(DESTDIR)" ]; then \
+		$(MAKE) install-files DESTDIR="$(DESTDIR)" PREFIX="$(PREFIX)"; \
+	else \
+		sudo $(MAKE) install-files PREFIX="$(PREFIX)"; \
+	fi
+
+install-files:
 	install -Dm755 target/release/snipdraft $(DESTDIR)$(PREFIX)/bin/snipdraft
 	install -Dm644 assets/io.github.kristianism.Snipdraft.desktop $(DESTDIR)$(PREFIX)/share/applications/io.github.kristianism.Snipdraft.desktop
 	install -Dm644 assets/io.github.kristianism.Snipdraft.metainfo.xml $(DESTDIR)$(PREFIX)/share/metainfo/io.github.kristianism.Snipdraft.metainfo.xml
@@ -36,6 +63,15 @@ install: build
 	fi
 
 uninstall:
+	@if [ -n "$(DESTDIR)" ]; then \
+		$(MAKE) uninstall-files DESTDIR="$(DESTDIR)" PREFIX="$(PREFIX)"; \
+	elif [ "$$(id -u)" -eq 0 ]; then \
+		$(MAKE) uninstall-files PREFIX="$(PREFIX)"; \
+	else \
+		sudo $(MAKE) uninstall-files PREFIX="$(PREFIX)"; \
+	fi
+
+uninstall-files:
 	rm -f $(DESTDIR)$(PREFIX)/bin/snipdraft
 	rm -f $(DESTDIR)$(PREFIX)/share/applications/io.github.kristianism.Snipdraft.desktop
 	rm -f $(DESTDIR)$(PREFIX)/share/metainfo/io.github.kristianism.Snipdraft.metainfo.xml
