@@ -31,6 +31,34 @@ fn titlebar_is_full_width_with_flush_outer_frame() {
 }
 
 #[test]
+fn symbolic_action_icons_use_filled_paths_only() {
+    let dir = std::path::Path::new("assets/icons/hicolor/scalable/actions");
+    let mut count = 0;
+    for entry in std::fs::read_dir(dir).expect("icon actions directory") {
+        let path = entry.expect("icon entry").path();
+        if path.extension().and_then(|ext| ext.to_str()) != Some("svg") {
+            continue;
+        }
+        count += 1;
+        let svg = std::fs::read_to_string(&path).expect("readable icon SVG");
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        assert!(
+            !svg.contains("stroke"),
+            "{name} uses strokes; use filled paths for GTK symbolic icon compatibility"
+        );
+        assert!(
+            !svg.contains("fill=\"none\""),
+            "{name} contains a fill=\"none\" path"
+        );
+        assert!(
+            svg.contains("fill=\"#2e3436\""),
+            "{name} must use the symbolic fill color"
+        );
+    }
+    assert!(count >= 17, "expected the full symbolic action icon set");
+}
+
+#[test]
 fn reference_icons_exist_for_every_new_toolbar_control() {
     for path in [
         "assets/icons/hicolor/scalable/actions/snipdraft-new-symbolic.svg",

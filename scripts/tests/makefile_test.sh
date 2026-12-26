@@ -9,7 +9,7 @@ REPO="$TMP/repo"
 mkdir -p "$REPO/scripts"
 cp Makefile "$REPO/"
 cp -R assets packaging LICENSE "$REPO/"
-cp scripts/refresh-cinnamon-menu.sh "$REPO/scripts/"
+cp scripts/refresh-cinnamon-menu.sh scripts/install-cinnamon-shortcut.py "$REPO/scripts/"
 
 FAKES="$TMP/bin"
 mkdir -p "$FAKES"
@@ -33,6 +33,22 @@ cat > "$FAKES/pkg-config" <<'EOF'
 #!/bin/sh
 exit 0
 EOF
+cat > "$FAKES/gsettings" <<'EOF'
+#!/bin/sh
+if [ "$1" = "list-schemas" ]; then
+    echo org.cinnamon.desktop.keybindings
+    exit 0
+fi
+if [ "$1" = "get" ] && [ "$3" = "custom-list" ]; then
+    echo '@as []'
+    exit 0
+fi
+if [ "$1" = "set" ]; then
+    printf 'gsettings %s\n' "$*" >> "$FAKE_LOG"
+    exit 0
+fi
+exit 1
+EOF
 cat > "$FAKES/sudo" <<'EOF'
 #!/bin/sh
 printf 'sudo %s\n' "$*" >> "$FAKE_LOG"
@@ -51,6 +67,7 @@ grep -q '^cargo build --release --locked$' "$LOG"
 PREFIX="$TMP/prefix"
 make install PREFIX="$PREFIX" >/dev/null
 grep -q "^sudo make install-files PREFIX=$PREFIX\$" "$LOG"
+grep -q "gsettings set org.cinnamon.desktop.keybindings custom-list" "$LOG"
 test -x "$PREFIX/bin/snipdraft"
 test -f "$PREFIX/share/applications/io.github.kristianism.Snipdraft.desktop"
 test -f "$PREFIX/share/metainfo/io.github.kristianism.Snipdraft.metainfo.xml"

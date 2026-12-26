@@ -39,7 +39,7 @@ Where this contract and a live project register disagree, the live register wins
 - **SD-02 Local storage:** a successful capture is immediately saved as PNG in `${XDG_PICTURES_DIR:-$HOME/Pictures}/Snipdraft`; writes are atomic, filenames are unique, and existing files are never overwritten.
 - **SD-03 Annotation:** the editor supports pen, rectangle, ellipse, arrow, undo, and clear with selectable annotation colors (red default; existing annotations keep their stored color). Export renders annotations into a new PNG while retaining the original.
 - **SD-04 OCR:** a Read Text action runs Tesseract locally on the current flattened image, displays recognized lines with bounding boxes, and copies only user-selected lines.
-- **SD-05 Native activation:** documented Cinnamon setup binds a non-Print shortcut (`Ctrl+Alt+S` recommended) to region capture without relying on Cinnamon's intercepted Print keys. No background process remains after exit.
+- **SD-05 Native activation:** `make install` best-effort registers a Cinnamon custom shortcut (`Ctrl+Alt+S` recommended) to run `snipdraft capture --region` when that non-Print binding is free; manual setup is documented as fallback. The shortcut launches Snipdraft on demand even when no Snipdraft process is running, and no background process remains after exit.
 - **SD-06 Privacy:** capture, annotation, OCR, and save perform no IPv4 or IPv6 network operations, contain no telemetry, and require no account.
 - **SD-07 Native usability:** keyboard operation, visible focus, 44 px minimum tool targets, explicit loading/empty/error states, and readable UI at 640x480 through 1440x900 are verified on a real desktop.
 - **SD-08 Display correctness:** selection and annotation coordinates remain correct at integer HiDPI scale factors and on multi-monitor X11 layouts. A selection is confined to the monitor where its drag starts.
@@ -75,6 +75,7 @@ The deferred scope above is tracked on GitHub Project #6, in the slice issues fo
 - Approved by Kristian on 2026-12-25: Rust guideline audit follow-ups from `rust-pragmatic-guidelines`, tracked as slices #34 through #42.
 - Requested by Kristian on 2026-12-26: selectable annotation colors and an explicit ellipse/oblong annotation shape. Red remains the default; existing annotations keep their stored color; no shape menu is added.
 - Requested by Kristian on 2026-12-26: simplify source installation and document the real setup failures in README/Makefile troubleshooting; runtime, shortcut, network, and package metadata stay unchanged.
+- Reported by Kristian on 2026-12-26: fix broken icons on Linux Mint 27, stop Snipdraft's own window from appearing in new captures, and make `Ctrl+Alt+S` work when Snipdraft is not running via on-demand Cinnamon shortcut registration with no background daemon.
 - Repository: https://github.com/kristianism/snipdraft, default branch `main`, initial commit `b5203e7`, MIT license.
 - Project board: https://github.com/users/kristianism/projects/6.
 - Slices 0 through 7 are implemented: contract, Rust core, X11/portal capture, atomic storage, annotations, GTK selection/editor UI, local OCR, desktop metadata, and Debian packaging.
@@ -104,4 +105,4 @@ The deferred scope above is tracked on GitHub Project #6, in the slice issues fo
   - #42 Slice 28: refresh Cinnamon application menu after `make install`.
 - SD-12 is implemented on main at 8f4ffff and 22bf8a4: shared dark theme and title bar, idle window with New, floating shortcut overlay toolbar, grouped editor toolbar, responsive footer, and omitted-control boundaries. Mint follow-up #30 adds draggable window handles, removes the OCR sidebar in favor of on-canvas selection with a compact floating action bar, documents `Ctrl+Alt+S` shortcut setup, and adds a menu-visible `make install` target. Xvfb renders reviewed for idle 600x330, overlay 1440x900, editor 640x480/1024x768/1100x750/1440x900, and OCR floating bar; real Mint desktop review remains required.
 
-Last reviewed: 2026-12-26 (verification for Linux Mint 27 / Ubuntu 26.04 base and selectable annotation colors plus ellipse shape).
+Last reviewed: 2026-12-27 (GTK 4.22 filled-path icons, capture-window hiding, and on-demand Cinnamon shortcut registration).

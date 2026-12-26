@@ -4,17 +4,6 @@ use gtk4::prelude::*;
 
 use crate::ui::chrome;
 
-pub fn hide_home_windows(app: &gtk4::Application) -> Vec<gtk4::Window> {
-    let mut hidden = Vec::new();
-    for window in app.windows() {
-        if window.has_css_class("snipdraft-home") {
-            window.set_visible(false);
-            hidden.push(window);
-        }
-    }
-    hidden
-}
-
 pub fn open_home(app: &gtk4::Application) {
     let window = gtk4::ApplicationWindow::new(app);
     window.add_css_class("snipdraft-window");
@@ -26,20 +15,7 @@ pub fn open_home(app: &gtk4::Application) {
 
     let new_callback: Rc<dyn Fn()> = Rc::new({
         let app = app.clone();
-        let window = window.clone();
-        move || {
-            window.set_visible(false);
-            let app_capture = app.clone();
-            let window_done = window.clone();
-            crate::app::schedule_capture_for_ui(&app_capture, move |success| {
-                if success {
-                    window_done.close();
-                } else {
-                    window_done.set_visible(true);
-                    window_done.present();
-                }
-            });
-        }
+        move || crate::app::capture_for_ui(&app, |_| {})
     });
 
     let toolbar = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);

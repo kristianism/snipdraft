@@ -1,8 +1,9 @@
 //! Application lifecycle, capture orchestration, and autosave handoff.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::time::Duration;
 
 use chrono::Local;
 use gtk4::prelude::*;
@@ -15,6 +16,9 @@ use crate::storage::{StorageError, default_screenshot_dir, save_png_atomic};
 
 /// Reverse-DNS application identifier shared by GTK and desktop metadata.
 pub const APPLICATION_ID: &str = "io.github.kristianism.Snipdraft";
+
+/// Wait for compositor window-hide animations before capturing the root.
+const CAPTURE_READY_DELAY: Duration = Duration::from_millis(250);
 
 /// Explicit per-run exit state shared with GTK callbacks.
 #[derive(Clone)]
@@ -202,20 +206,51 @@ fn schedule_capture_flow<F>(app: &gtk4::Application, on_done: F)
 where
     F: Fn(CaptureOutcome) + 'static,
 {
-    let app = app.clone();
-    gtk4::glib::timeout_add_local_once(std::time::Duration::from_millis(80), move || {
-        run_capture_flow(&app, on_done);
+    // Cinnamon compositor window hide animations take a few frames; wait
+    // before reading the X11 root so a hidden Snipdraft window cannot be
+    // captured as a fading ghost, and hold the GApplication so a fresh
+    // shortcut launch stays alive until the selection overlay exists.
+    let hidden = RefCell::new(hide_capture_windows(app));
+    let hold = RefCell::new(Some(app.hold()));
+    let app_for_capture = app.clone();
+    gtk4::glib::timeout_add_local_once(CAPTURE_READY_DELAY, move || {
+        let app = app_for_capture;
+        run_capture_flow(&app, move |outcome| {
+            let windows = std::mem::take(&mut *hidden.borrow_mut());
+            restore_capture_windows(windows, outcome);
+            on_done(outcome);
+            let _ = hold.borrow_mut().take();
+        });
     });
 }
 
-pub(crate) fn capture_for_ui<F>(app: &gtk4::Application, on_done: F)
-where
-    F: Fn(bool) + 'static,
-{
-    run_capture_flow(app, move |outcome| on_done(outcome.succeeded()));
+fn hide_capture_windows(app: &gtk4::Application) -> Vec<gtk4::Window> {
+    let mut hidden = Vec::new();
+    for window in app.windows() {
+        if window.has_css_class("snipdraft-window") && window.is_visible() {
+            window.set_opacity(0.0);
+            window.set_visible(false);
+            hidden.push(window);
+        }
+    }
+    hidden
 }
 
-pub(crate) fn schedule_capture_for_ui<F>(app: &gtk4::Application, on_done: F)
+fn restore_capture_windows(windows: Vec<gtk4::Window>, outcome: CaptureOutcome) {
+    for window in windows {
+        if outcome.succeeded() && window.has_css_class("snipdraft-home") {
+            window.close();
+            continue;
+        }
+        window.set_opacity(1.0);
+        window.set_visible(true);
+        if !outcome.succeeded() {
+            window.present();
+        }
+    }
+}
+
+pub(crate) fn capture_for_ui<F>(app: &gtk4::Application, on_done: F)
 where
     F: Fn(bool) + 'static,
 {
@@ -255,35 +290,10 @@ pub fn run_gtk() -> i32 {
                 gtk4::glib::ExitCode::SUCCESS
             }
             Ok(crate::cli::Command::CaptureRegion) => {
-                let had_windows = !app.windows().is_empty();
-                if had_windows {
-                    let hidden_home = crate::ui::home::hide_home_windows(app);
-                    if hidden_home.is_empty() {
-                        let exit_state = exit_state_for_command_line.clone();
-                        run_capture_flow(app, move |outcome| {
-                            exit_state.set(outcome.exit_code());
-                        });
-                    } else {
-                        let hidden_for_done = hidden_home.clone();
-                        let exit_state = exit_state_for_command_line.clone();
-                        schedule_capture_flow(app, move |outcome| {
-                            exit_state.set(outcome.exit_code());
-                            for window in &hidden_for_done {
-                                if outcome.succeeded() {
-                                    window.close();
-                                } else {
-                                    window.set_visible(true);
-                                    window.present();
-                                }
-                            }
-                        });
-                    }
-                } else {
-                    let exit_state = exit_state_for_command_line.clone();
-                    run_capture_flow(app, move |outcome| {
-                        exit_state.set(outcome.exit_code());
-                    });
-                }
+                let exit_state = exit_state_for_command_line.clone();
+                schedule_capture_flow(app, move |outcome| {
+                    exit_state.set(outcome.exit_code());
+                });
                 gtk4::glib::ExitCode::SUCCESS
             }
             Ok(crate::cli::Command::Version) => {
@@ -331,5 +341,10 @@ mod tests {
         let other = state.clone();
         other.set(EXIT_CAPTURE);
         assert_eq!(state.get(), EXIT_CAPTURE);
+    }
+
+    #[test]
+    fn capture_ready_delay_allows_compositor_window_hide() {
+        assert!(CAPTURE_READY_DELAY >= Duration::from_millis(200));
     }
 }
