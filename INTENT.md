@@ -74,6 +74,7 @@ The deferred scope above is tracked on GitHub Project #6, in the slice issues fo
 - Amended by Kristian on 2026-12-24 after Linux Mint testing: OCR sidebar removed in favor of on-canvas highlights plus a compact floating action bar; draggable title bar, menu-visible install target, and `Ctrl+Alt+S` shortcut guidance.
 - Approved by Kristian on 2026-12-25: Rust guideline audit follow-ups from `rust-pragmatic-guidelines`, tracked as slices #34 through #42.
 - Requested by Kristian on 2026-12-26: selectable annotation colors and an explicit ellipse/oblong annotation shape. Red remains the default; existing annotations keep their stored color; no shape menu is added.
+- Requested by Kristian on 2026-12-26: simplify source installation and document the real setup failures in README/Makefile troubleshooting; runtime, shortcut, network, and package metadata stay unchanged.
 - Repository: https://github.com/kristianism/snipdraft, default branch `main`, initial commit `b5203e7`, MIT license.
 - Project board: https://github.com/users/kristianism/projects/6.
 - Slices 0 through 7 are implemented: contract, Rust core, X11/portal capture, atomic storage, annotations, GTK selection/editor UI, local OCR, desktop metadata, and Debian packaging.
