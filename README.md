@@ -19,10 +19,16 @@ These are GTK renders of the current `main` build under Xvfb, using a synthetic 
 *Region selection: the desktop is dimmed outside the selected region, with the floating capture toolbar and a pixel-size label.*
 
 <p align="center">
-  <img src="docs/screenshots/editor.png" width="860" alt="Snipdraft editor showing a captured notes page with red pen, rectangle, and arrow annotations, the grouped toolbar, and the saved original path">
+  <img src="docs/screenshots/editor.png" width="860" alt="Snipdraft editor showing a captured notes page with red pen, green rectangle, blue ellipse, and amber arrow annotations, the grouped toolbar, and the saved original path">
 </p>
 
-*Editor: non-destructive pen, rectangle, and arrow annotations on the captured page; Save writes a flattened copy and the footer keeps the original path.*
+*Editor: non-destructive pen, rectangle, ellipse, and arrow annotations with selectable red, amber, green, blue, or purple color; existing marks keep their color, Save writes a flattened copy, and the footer keeps the original path.*
+
+<p align="center">
+  <img src="docs/screenshots/colors.png" width="500" alt="Snipdraft annotation color menu open under the toolbar color button, with Red, Amber, Green, Blue, and Purple swatches and Red selected">
+</p>
+
+*Annotation color: five swatches with tooltips and accessible names; the active swatch uses the checked state plus the accent border, and the chosen color applies to new annotations only.*
 
 <p align="center">
   <img src="docs/screenshots/ocr.png" width="860" alt="Snipdraft Read Text result: recognized lines highlighted on the canvas, two lines selected, and a floating action bar reporting Copied 2 line(s)">
@@ -143,7 +149,7 @@ snipdraft --version
 
 `snipdraft` opens the idle window with New and the `Ctrl + Alt + S` shortcut hint. `snipdraft capture --region` (or `Ctrl+Alt+S` after setup) starts the region capture directly. On X11, Snipdraft captures the desktop and shows a dimmed selection overlay with a floating toolbar on each monitor. On Wayland it uses the desktop's interactive screenshot portal. A successful capture is saved automatically under `${XDG_PICTURES_DIR:-$HOME/Pictures}/Snipdraft` before the editor opens.
 
-Editor toolbar: New starts another capture without changing the open document, then Pen, Rectangle, Arrow, Read Text, Undo, Clear, Copy, Save, and Close. Save writes an annotated copy; Copy copies the flattened image. Read Text is never automatic: it runs local Tesseract only after you click the Read Text button. OCR highlights every recognized line on the canvas; click or drag over text lines to select them, use Ctrl+A to select all and Escape to clear, or use the compact floating action bar at the bottom of the canvas for Select All, Clear Selection, and Copy Selected. There is no OCR sidebar. Ctrl+S saves and Ctrl+Z undoes annotations. Closing with unsaved annotations asks Save and Close, Discard Annotations, or Cancel. Window title bars are draggable.
+Editor toolbar: New starts another capture without changing the open document, then Pen, Rectangle, Ellipse, Arrow, a Color menu, Read Text, Undo, Clear, Copy, Save, and Close. The Color menu offers Red (default), Amber, Green, Blue, and Purple; the active color applies to new annotations while existing annotations keep their own color. Save writes an annotated copy; Copy copies the flattened image. Read Text is never automatic: it runs local Tesseract only after you click the Read Text button. OCR highlights every recognized line on the canvas; click or drag over text lines to select them, use Ctrl+A to select all and Escape to clear, or use the compact floating action bar at the bottom of the canvas for Select All, Clear Selection, and Copy Selected. There is no OCR sidebar. Ctrl+S saves and Ctrl+Z undoes annotations. Closing with unsaved annotations asks Save and Close, Discard Annotations, or Cancel. Window title bars are draggable.
 
 ### Linux Mint Cinnamon shortcut setup
 

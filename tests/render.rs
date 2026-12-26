@@ -110,6 +110,72 @@ fn flatten_changes_only_pixels_inside_the_annotation_bounds() {
 }
 
 #[test]
+fn flatten_preserves_each_annotations_own_color() {
+    let mut original = solid_surface(72, 24, (0.1, 0.1, 0.1));
+    let original_pixel = pixel(&mut original, 8, 6);
+    let annotations = vec![
+        Annotation::stroke(
+            vec![Point { x: 4.0, y: 6.0 }, Point { x: 14.0, y: 6.0 }],
+            Color::BLUE,
+            4.0,
+        )
+        .expect("valid blue stroke"),
+        Annotation::rectangle(
+            IntRect::new(20, 4, 10, 8).expect("valid rectangle"),
+            Color::GREEN,
+            2.0,
+        )
+        .expect("valid green rectangle"),
+        Annotation::arrow(
+            Point { x: 34.0, y: 18.0 },
+            Point { x: 58.0, y: 18.0 },
+            Color::AMBER,
+            3.0,
+        )
+        .expect("valid amber arrow"),
+        Annotation::stroke(
+            vec![Point { x: 4.0, y: 18.0 }, Point { x: 14.0, y: 18.0 }],
+            Color::PURPLE,
+            4.0,
+        )
+        .expect("valid purple stroke"),
+    ];
+    let mut flattened = render_document(&original, &annotations).unwrap();
+    assert_eq!(pixel(&mut flattened, 8, 6), (31, 111, 235, 255));
+    assert_eq!(pixel(&mut flattened, 20, 8), (30, 142, 79, 255));
+    assert_eq!(pixel(&mut flattened, 44, 18), (184, 110, 0, 255));
+    assert_eq!(pixel(&mut flattened, 8, 18), (154, 79, 208, 255));
+    assert_eq!(pixel(&mut original, 8, 6), original_pixel);
+}
+
+#[test]
+fn flatten_draws_ellipse_outline_without_filling_interior_or_corners() {
+    let mut original = solid_surface(40, 24, (0.2, 0.4, 0.6));
+    let background = pixel(&mut original, 20, 12);
+    let ellipse = Annotation::ellipse(
+        IntRect::new(8, 4, 24, 16).expect("valid ellipse bounds"),
+        Color::GREEN,
+        2.0,
+    )
+    .expect("valid ellipse");
+    let mut flattened = render_document(&original, &[ellipse]).unwrap();
+    assert_eq!(pixel(&mut flattened, 20, 12), background);
+    assert_eq!(pixel(&mut flattened, 8, 4), background);
+    for (x, y) in [(20, 4), (20, 19), (8, 12), (31, 12)] {
+        let nearby = [
+            pixel(&mut flattened, x, y),
+            pixel(&mut flattened, x + 1, y),
+            pixel(&mut flattened, x, y + 1),
+            pixel(&mut flattened, x + 1, y + 1),
+        ];
+        assert!(
+            nearby.iter().any(|pixel| *pixel != background),
+            "ellipse outline must paint near ({x}, {y})"
+        );
+    }
+}
+
+#[test]
 fn flatten_renders_all_annotation_kinds_without_resizing() {
     let original = solid_surface(40, 40, (0.2, 0.4, 0.6));
     let annotations = vec![

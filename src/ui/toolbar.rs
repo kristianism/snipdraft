@@ -1,8 +1,16 @@
 use gtk4::prelude::*;
 
-use crate::model::annotation::Tool;
+use crate::model::annotation::{Color, Tool};
 use crate::ui::chrome;
 use crate::ui::controller::EditorController;
+
+const COLOR_OPTIONS: [(&str, &str, Color); 5] = [
+    ("annotation-color-red", "Red", Color::RED),
+    ("annotation-color-amber", "Amber", Color::AMBER),
+    ("annotation-color-green", "Green", Color::GREEN),
+    ("annotation-color-blue", "Blue", Color::BLUE),
+    ("annotation-color-purple", "Purple", Color::PURPLE),
+];
 
 pub struct ToolbarCallbacks {
     pub on_new: Box<dyn Fn()>,
@@ -42,11 +50,87 @@ fn icon_toggle(icon_name: &str, label: &str) -> gtk4::ToggleButton {
     button
 }
 
+fn color_menu(controller: &EditorController) -> gtk4::MenuButton {
+    let button = gtk4::MenuButton::new();
+    button.add_css_class("tool-button");
+    button.set_has_frame(false);
+    button.set_valign(gtk4::Align::Center);
+    button.set_size_request(44, 44);
+
+    let icon = gtk4::Image::from_icon_name("snipdraft-color-symbolic");
+    icon.add_css_class(COLOR_OPTIONS[0].0);
+    button.set_child(Some(&icon));
+
+    let popover = gtk4::Popover::new();
+    popover.add_css_class("snipdraft-popover");
+    let content = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+    let heading = gtk4::Label::new(Some("Annotation color"));
+    heading.set_xalign(0.0);
+    heading.add_css_class("menu-caption");
+    content.append(&heading);
+
+    let swatches = gtk4::Box::new(gtk4::Orientation::Horizontal, 4);
+    swatches.add_css_class("color-palette");
+
+    let mut first_toggle: Option<gtk4::ToggleButton> = None;
+    for (index, (css_class, name, color)) in COLOR_OPTIONS.into_iter().enumerate() {
+        let toggle = gtk4::ToggleButton::new();
+        toggle.add_css_class("tool-button");
+        toggle.add_css_class("color-swatch");
+        toggle.set_valign(gtk4::Align::Center);
+        toggle.set_size_request(44, 44);
+
+        let swatch = gtk4::Image::from_icon_name("snipdraft-color-symbolic");
+        swatch.add_css_class(css_class);
+        toggle.set_child(Some(&swatch));
+        toggle.set_tooltip_text(Some(name));
+        toggle.update_property(&[gtk4::accessible::Property::Label(name)]);
+
+        if index == 0 {
+            toggle.set_active(true);
+        }
+        if let Some(first) = &first_toggle {
+            toggle.set_group(Some(first));
+        } else {
+            first_toggle = Some(toggle.clone());
+        }
+
+        let controller = EditorController::clone(controller);
+        let icon = icon.clone();
+        let button_for_toggle = button.clone();
+        let popover_for_toggle = popover.clone();
+        toggle.connect_toggled(move |toggle| {
+            if !toggle.is_active() {
+                return;
+            }
+            controller.set_annotation_color(color);
+            for (old_class, _, _) in COLOR_OPTIONS {
+                icon.remove_css_class(old_class);
+            }
+            icon.add_css_class(css_class);
+            let label = format!("Annotation color: {name}");
+            button_for_toggle.set_tooltip_text(Some(&label));
+            button_for_toggle.update_property(&[gtk4::accessible::Property::Label(&label)]);
+            popover_for_toggle.popdown();
+        });
+
+        swatches.append(&toggle);
+    }
+
+    content.append(&swatches);
+    popover.set_child(Some(&content));
+    button.set_popover(Some(&popover));
+    let initial_label = format!("Annotation color: {}", COLOR_OPTIONS[0].1);
+    button.set_tooltip_text(Some(&initial_label));
+    button.update_property(&[gtk4::accessible::Property::Label(&initial_label)]);
+    button
+}
+
 pub fn build_toolbar(
     controller: &EditorController,
     callbacks: ToolbarCallbacks,
 ) -> (gtk4::Box, ToolbarHandles) {
-    let bar = gtk4::Box::new(gtk4::Orientation::Horizontal, 4);
+    let bar = gtk4::Box::new(gtk4::Orientation::Horizontal, 2);
     bar.add_css_class("snipdraft-toolbar");
     bar.set_hexpand(true);
 
@@ -61,12 +145,15 @@ pub fn build_toolbar(
     pen.set_active(true);
     let rectangle = icon_toggle("snipdraft-rectangle-symbolic", "Rectangle");
     rectangle.set_group(Some(&pen));
+    let ellipse = icon_toggle("snipdraft-ellipse-symbolic", "Ellipse");
+    ellipse.set_group(Some(&pen));
     let arrow = icon_toggle("snipdraft-arrow-symbolic", "Arrow");
     arrow.set_group(Some(&pen));
 
     for (button, selected_tool) in [
         (&pen, Tool::Pen),
         (&rectangle, Tool::Rectangle),
+        (&ellipse, Tool::Ellipse),
         (&arrow, Tool::Arrow),
     ] {
         let controller = EditorController::clone(controller);
@@ -77,6 +164,8 @@ pub fn build_toolbar(
         });
         bar.append(button);
     }
+
+    bar.append(&color_menu(controller));
 
     bar.append(&chrome::separator());
 

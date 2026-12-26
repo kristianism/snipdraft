@@ -37,7 +37,7 @@ Where this contract and a live project register disagree, the live register wins
 
 - **SD-01 Capture:** `snipdraft capture --region` captures a region on Cinnamon X11 and uses the interactive XDG portal on Wayland. Escape or portal cancellation creates no file and exits with the documented cancellation code.
 - **SD-02 Local storage:** a successful capture is immediately saved as PNG in `${XDG_PICTURES_DIR:-$HOME/Pictures}/Snipdraft`; writes are atomic, filenames are unique, and existing files are never overwritten.
-- **SD-03 Annotation:** the editor supports pen, rectangle, arrow, undo, and clear. Export renders annotations into a new PNG while retaining the original.
+- **SD-03 Annotation:** the editor supports pen, rectangle, ellipse, arrow, undo, and clear with selectable annotation colors (red default; existing annotations keep their stored color). Export renders annotations into a new PNG while retaining the original.
 - **SD-04 OCR:** a Read Text action runs Tesseract locally on the current flattened image, displays recognized lines with bounding boxes, and copies only user-selected lines.
 - **SD-05 Native activation:** documented Cinnamon setup binds a non-Print shortcut (`Ctrl+Alt+S` recommended) to region capture without relying on Cinnamon's intercepted Print keys. No background process remains after exit.
 - **SD-06 Privacy:** capture, annotation, OCR, and save perform no IPv4 or IPv6 network operations, contain no telemetry, and require no account.
@@ -73,6 +73,7 @@ The deferred scope above is tracked on GitHub Project #6, in the slice issues fo
 - Approved by Kristian on 2026-12-24: SD-12 reference-aligned dark design for the idle window, selection overlay, and editor, with unsupported reference controls omitted.
 - Amended by Kristian on 2026-12-24 after Linux Mint testing: OCR sidebar removed in favor of on-canvas highlights plus a compact floating action bar; draggable title bar, menu-visible install target, and `Ctrl+Alt+S` shortcut guidance.
 - Approved by Kristian on 2026-12-25: Rust guideline audit follow-ups from `rust-pragmatic-guidelines`, tracked as slices #34 through #42.
+- Requested by Kristian on 2026-12-26: selectable annotation colors and an explicit ellipse/oblong annotation shape. Red remains the default; existing annotations keep their stored color; no shape menu is added.
 - Repository: https://github.com/kristianism/snipdraft, default branch `main`, initial commit `b5203e7`, MIT license.
 - Project board: https://github.com/users/kristianism/projects/6.
 - Slices 0 through 7 are implemented: contract, Rust core, X11/portal capture, atomic storage, annotations, GTK selection/editor UI, local OCR, desktop metadata, and Debian packaging.
@@ -102,4 +103,4 @@ The deferred scope above is tracked on GitHub Project #6, in the slice issues fo
   - #42 Slice 28: refresh Cinnamon application menu after `make install`.
 - SD-12 is implemented on main at 8f4ffff and 22bf8a4: shared dark theme and title bar, idle window with New, floating shortcut overlay toolbar, grouped editor toolbar, responsive footer, and omitted-control boundaries. Mint follow-up #30 adds draggable window handles, removes the OCR sidebar in favor of on-canvas selection with a compact floating action bar, documents `Ctrl+Alt+S` shortcut setup, and adds a menu-visible `make install` target. Xvfb renders reviewed for idle 600x330, overlay 1440x900, editor 640x480/1024x768/1100x750/1440x900, and OCR floating bar; real Mint desktop review remains required.
 
-Last reviewed: 2026-12-25 (SD-11 slice 13 verification record and packaging workflow fixes; Rust guideline audit follow-ups opened as #34 through #42).
+Last reviewed: 2026-12-26 (verification for Linux Mint 27 / Ubuntu 26.04 base and selectable annotation colors plus ellipse shape).

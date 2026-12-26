@@ -112,6 +112,24 @@ fn draw_annotation(cr: &cairo::Context, annotation: &Annotation) -> Result<(), R
             );
             cr.stroke()?;
         }
+        AnnotationKind::Ellipse { rect, color, width } => {
+            cr.set_source_rgba(color.r(), color.g(), color.b(), color.a());
+            cr.set_line_width(*width);
+            cr.set_line_join(cairo::LineJoin::Round);
+            let radius_x = f64::from(rect.width()) / 2.0;
+            let radius_y = f64::from(rect.height()) / 2.0;
+            if radius_x > 0.0 && radius_y > 0.0 {
+                let _ = cr.save();
+                cr.translate(
+                    f64::from(rect.x()) + radius_x,
+                    f64::from(rect.y()) + radius_y,
+                );
+                cr.scale(radius_x, radius_y);
+                cr.arc(0.0, 0.0, 1.0, 0.0, std::f64::consts::TAU);
+                let _ = cr.restore();
+                cr.stroke()?;
+            }
+        }
         AnnotationKind::Arrow {
             start,
             end,

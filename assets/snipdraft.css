@@ -1,5 +1,5 @@
 /* Snipdraft reference dark surface. Tokens are documented in DESIGN.md. */
-/* Annotation strokes use #d93025 at 3 px from the rendering palette. */
+/* Annotation strokes default to #d93025 at 3 px from the rendering palette. */
 
 window.snipdraft-window {
   background-color: #202020;
@@ -53,11 +53,12 @@ label.snipdraft-title {
 box.snipdraft-toolbar {
   background-color: #202020;
   border-bottom: 1px solid #2e2e2e;
-  padding: 6px 12px;
+  padding: 6px 8px;
   min-height: 44px;
 }
 
-button.tool-button {
+button.tool-button,
+menubutton.tool-button {
   background-color: transparent;
   background-image: none;
   border: 1px solid transparent;
@@ -69,18 +70,22 @@ button.tool-button {
   padding: 0;
 }
 
-button.tool-button:hover {
+button.tool-button:hover,
+menubutton.tool-button:hover {
   background-color: #2b2b2b;
 }
 
 button.tool-button:active,
-button.tool-button:checked {
+button.tool-button:checked,
+menubutton.tool-button:active,
+menubutton.tool-button:checked {
   background-color: #2a2a2a;
   border-color: #4cc2ff;
   color: #f2f2f2;
 }
 
-button.tool-button:focus-visible {
+button.tool-button:focus-visible,
+menubutton.tool-button:focus-visible {
   border-color: #4cc2ff;
   box-shadow: inset 0 0 0 1px #4cc2ff;
 }
@@ -93,6 +98,44 @@ button.tool-button:disabled image {
   opacity: 0.55;
 }
 
+image.annotation-color-red {
+  color: #d93025;
+}
+
+image.annotation-color-amber {
+  color: #b86e00;
+}
+
+image.annotation-color-green {
+  color: #1e8e4f;
+}
+
+image.annotation-color-blue {
+  color: #1f6feb;
+}
+
+image.annotation-color-purple {
+  color: #9a4fd0;
+}
+
+box.color-palette {
+  margin-top: 8px;
+}
+
+button.color-swatch {
+  background-color: #252525;
+  border-color: #3d3d3d;
+}
+
+button.color-swatch:hover {
+  background-color: #2b2b2b;
+}
+
+button.color-swatch:checked {
+  background-color: #2a2a2a;
+  border-color: #4cc2ff;
+}
+
 button.new-button {
   background-color: #2b2b2b;
   background-image: none;
@@ -101,7 +144,7 @@ button.new-button {
   box-shadow: none;
   color: #f2f2f2;
   min-height: 44px;
-  padding: 0 14px 0 10px;
+  padding: 0 10px 0 8px;
 }
 
 button.new-button:hover {
@@ -140,7 +183,7 @@ button.mode-button.mode-selected {
 separator.toolbar-separator {
   background-color: #3d3d3d;
   min-width: 1px;
-  margin: 10px 6px;
+  margin: 10px 4px;
 }
 
 box.home-body {

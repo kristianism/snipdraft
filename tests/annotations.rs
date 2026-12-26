@@ -12,6 +12,32 @@ fn document() -> Document {
     )
 }
 
+#[test]
+fn annotation_palette_keeps_red_default_and_five_distinct_colors() {
+    assert_eq!(Color::default(), Color::RED);
+    let palette = Color::PALETTE;
+    assert_eq!(palette.len(), 5);
+    assert_eq!(palette[0], Color::RED);
+    for (index, color) in palette.iter().enumerate() {
+        assert_eq!(color.a(), 1.0);
+        for other in &palette[index + 1..] {
+            assert_ne!(color, other, "palette colors must be distinct");
+        }
+    }
+    let expected = [
+        (217, 48, 37),
+        (184, 110, 0),
+        (30, 142, 79),
+        (31, 111, 235),
+        (154, 79, 208),
+    ];
+    for (color, (red, green, blue)) in palette.iter().zip(expected) {
+        assert!((color.r() * 255.0 - f64::from(red)).abs() < 0.01);
+        assert!((color.g() * 255.0 - f64::from(green)).abs() < 0.01);
+        assert!((color.b() * 255.0 - f64::from(blue)).abs() < 0.01);
+    }
+}
+
 fn stroke() -> Annotation {
     Annotation::stroke(
         vec![Point { x: 5.0, y: 5.0 }, Point { x: 15.0, y: 5.0 }],
@@ -86,6 +112,18 @@ fn arrow_head_points_follow_a_reversed_arrow() {
     assert!(reversed[0].x > 2.0 && reversed[1].x > 2.0);
     let head_length = (12.0_f64 - forward[0].x).hypot(forward[0].y - 5.0);
     assert!((head_length - 12.0).abs() < 0.001);
+}
+
+#[test]
+fn ellipse_requires_a_positive_finite_width() {
+    let rect = IntRect::new(10, 10, 15, 12).expect("valid rectangle");
+    for width in [0.0, -1.0, f64::INFINITY, f64::NAN] {
+        assert_eq!(
+            Annotation::ellipse(rect, Color::PURPLE, width).unwrap_err(),
+            AnnotationError::InvalidWidth
+        );
+    }
+    Annotation::ellipse(rect, Color::PURPLE, 3.0).unwrap();
 }
 
 #[test]
