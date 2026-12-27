@@ -54,7 +54,7 @@ No release artifact is published yet. On Linux Mint, Ubuntu, or Debian, install 
 ```bash
 sudo apt update
 sudo apt install -y build-essential pkg-config libgtk-4-dev libcairo2-dev \
-  tesseract-ocr tesseract-ocr-eng librsvg2-common desktop-file-utils
+  tesseract-ocr tesseract-ocr-eng librsvg2-common desktop-file-utils python3
 
 # Rust 1.100 or newer; skip this block if rustc --version already qualifies
 if ! command -v rustup >/dev/null 2>&1; then
@@ -72,7 +72,7 @@ cd snipdraft
 make install
 ```
 
-`make install` builds `target/release/snipdraft`, installs the binary, desktop entry, AppStream metadata, icons, license, and copyright under `/usr/local`, refreshes desktop and icon caches when available, and tries to reload Cinnamon's menu applet for the invoking desktop user. It uses sudo only for the copy and cache step. Do not run `sudo make install`; the Makefile rejects it with instructions.
+`make install` builds `target/release/snipdraft`, installs the binary, desktop entry, AppStream metadata, icons, license, and copyright under `/usr/local`, refreshes desktop and icon caches when available, and tries to reload Cinnamon's menu applet for the invoking desktop user. It uses sudo only for the copy and cache step. On Cinnamon it also runs the best-effort shortcut helper for `Ctrl+Alt+S`; run `make install-shortcut` if you need to retry after resolving a binding conflict. Do not run `sudo make install`; the Makefile rejects it with instructions.
 
 Verify the installed binary:
 
@@ -233,9 +233,30 @@ grep -n '^Exec=' /usr/local/share/applications/io.github.kristianism.Snipdraft.d
 command -v snipdraft
 ```
 
+### Toolbar icons are blank or broken
+
+Earlier builds used stroke-only symbolic icons, which GTK 4.22 on Linux Mint 27 fails to render. The current icon set uses filled paths. Update the checkout, reinstall, and restart Snipdraft:
+
+```bash
+git pull --ff-only
+make install
+```
+
+If only the menu icon is stale, log out and back in or run `sh scripts/refresh-cinnamon-menu.sh`.
+
+### A Snipdraft window appears in a captured screenshot
+
+The current app hides every Snipdraft home or editor window, sets its opacity to zero, and waits 250 ms for Cinnamon's hide animation before reading the screen. If you still see a Snipdraft ghost, update the checkout, rerun `make install`, and report the exact session (`X11` or `Wayland`) and compositor.
+
 ### `Ctrl+Alt+S` does not start a capture
 
-Run `snipdraft capture --region` from a terminal to separate the shortcut from the app. If capture works, verify the Cinnamon custom shortcut from [Linux Mint Cinnamon shortcut setup](#linux-mint-cinnamon-shortcut-setup); Cinnamon intercepts Print-based screenshot keys, so use `Ctrl+Alt+S` or another non-Print binding.
+First run `snipdraft capture --region` from a terminal. It should open the selection overlay even when Snipdraft is not running. If that works, retry the Cinnamon shortcut registration:
+
+```bash
+make install-shortcut
+```
+
+The helper adds or repairs `Snipdraft Region` (`snipdraft capture --region`) on `Ctrl+Alt+S`; if another command owns that binding it leaves it untouched and prints a warning. Free the conflicting binding or choose another non-Print shortcut, then follow [Linux Mint Cinnamon shortcut setup](#linux-mint-cinnamon-shortcut-setup). No background process is required: Cinnamon launches `snipdraft` on demand.
 
 ### Read Text reports a missing OCR engine
 
@@ -266,7 +287,11 @@ Editor toolbar: New starts another capture without changing the open document, t
 
 ### Linux Mint Cinnamon shortcut setup
 
+On Cinnamon, `make install` runs `scripts/install-cinnamon-shortcut.py` as your user. It adds or repairs `Ctrl+Alt+S` -> `snipdraft capture --region` when that binding is free and leaves another command's binding untouched. No background process or autostart entry is needed: Cinnamon launches `snipdraft` on demand even when Snipdraft is not running. Re-run it any time with `make install-shortcut`.
+
 Cinnamon intercepts Print-based screenshot keys before custom shortcuts, and Cinnamon 6.4.14+ can intercept Print even after its screenshot bindings are cleared. Use a non-Print shortcut instead. `Ctrl+Alt+S` is the recommended default; `Super+Shift+S` matches Windows 11 but requires releasing Cinnamon's existing `Super+Shift+S` binding (check the Sound applet's configure dialog and the main menu's Show menu binding first).
+
+Manual setup remains available if a binding conflict prevents automatic registration:
 
 1. Open System Settings -> Keyboard -> Shortcuts -> Custom Shortcuts -> Add Custom Shortcut.
 2. Set Name to `Snipdraft Region`, Command to `snipdraft capture --region`, and the binding to `Ctrl+Alt+S`.
@@ -287,7 +312,7 @@ for key in screenshot screenshot-clip window-screenshot window-screenshot-clip a
 done
 ```
 
-Snipdraft never edits shortcut settings itself; these steps are manual.
+The shortcut helper only creates or updates the Snipdraft shortcut; it never overwrites another command's binding. The release CLI installer (`scripts/install.sh`) never edits shortcuts.
 
 ### Other desktop shortcut setup
 

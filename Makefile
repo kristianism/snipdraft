@@ -5,9 +5,9 @@ DESTDIR ?=
 
 .DEFAULT_GOAL := build
 
-.PHONY: check fmt lint test makefile-test build install install-files uninstall uninstall-files
+.PHONY: check fmt lint test makefile-test shortcut-test build install install-files install-shortcut uninstall uninstall-files
 
-check: fmt lint test makefile-test
+check: fmt lint test makefile-test shortcut-test
 
 fmt:
 	$(CARGO_CMD) fmt --all -- --check
@@ -20,6 +20,9 @@ test:
 
 makefile-test:
 	sh scripts/tests/makefile_test.sh
+
+shortcut-test:
+	python3 scripts/tests/cinnamon_shortcut_test.py
 
 build:
 	@if ! $(CARGO_CMD) --version >/dev/null 2>&1; then \
@@ -43,7 +46,13 @@ install:
 		$(MAKE) install-files DESTDIR="$(DESTDIR)" PREFIX="$(PREFIX)"; \
 	else \
 		sudo $(MAKE) install-files PREFIX="$(PREFIX)"; \
+		if python3 scripts/install-cinnamon-shortcut.py "$(PREFIX)/bin/snipdraft"; then :; else \
+			echo "Cinnamon shortcut setup skipped; see README troubleshooting."; \
+		fi; \
 	fi
+
+install-shortcut:
+	python3 scripts/install-cinnamon-shortcut.py "$(PREFIX)/bin/snipdraft"
 
 install-files:
 	install -Dm755 target/release/snipdraft $(DESTDIR)$(PREFIX)/bin/snipdraft
