@@ -20,13 +20,7 @@ cargo build --release
 xvfb-run -a -s "-screen 0 800x600x24" cargo test --all-features -- --ignored
 ```
 
-The engineering profile verification gate is:
-
-```bash
-/home/mkmpios/.hermes/profiles/software-engineering/bin/verify-gate.sh
-```
-
-Stage changes before running the gate. Run it again after a commit before pushing, opening a PR, or merging.
+Run the verification commands above before committing. CI runs the same checks on every pull request.
 
 ## Working rules
 
