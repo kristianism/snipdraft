@@ -29,9 +29,12 @@ pub struct ToolbarHandles {
 }
 
 fn icon_button(icon_name: &str, label: &str) -> gtk4::Button {
-    let button = gtk4::Button::from_icon_name(icon_name);
+    let button = gtk4::Button::new();
     button.add_css_class("tool-button");
     button.set_valign(gtk4::Align::Center);
+    let image = gtk4::Image::from_icon_name(icon_name);
+    image.set_pixel_size(chrome::TOOLBAR_ICON_PIXEL_SIZE);
+    button.set_child(Some(&image));
     button.set_tooltip_text(Some(label));
     button.set_size_request(44, 44);
     button.update_property(&[gtk4::accessible::Property::Label(label)]);
@@ -43,6 +46,7 @@ fn icon_toggle(icon_name: &str, label: &str) -> gtk4::ToggleButton {
     button.add_css_class("tool-button");
     button.set_valign(gtk4::Align::Center);
     let image = gtk4::Image::from_icon_name(icon_name);
+    image.set_pixel_size(chrome::TOOLBAR_ICON_PIXEL_SIZE);
     button.set_child(Some(&image));
     button.set_tooltip_text(Some(label));
     button.set_size_request(44, 44);
@@ -59,6 +63,7 @@ fn color_menu(controller: &EditorController) -> gtk4::MenuButton {
 
     let icon = gtk4::Image::from_icon_name("snipdraft-color-symbolic");
     icon.add_css_class(COLOR_OPTIONS[0].0);
+    icon.set_pixel_size(chrome::TOOLBAR_ICON_PIXEL_SIZE);
     button.set_child(Some(&icon));
 
     let popover = gtk4::Popover::new();
@@ -82,6 +87,7 @@ fn color_menu(controller: &EditorController) -> gtk4::MenuButton {
 
         let swatch = gtk4::Image::from_icon_name("snipdraft-color-symbolic");
         swatch.add_css_class(css_class);
+        swatch.set_pixel_size(chrome::TOOLBAR_ICON_PIXEL_SIZE);
         toggle.set_child(Some(&swatch));
         toggle.set_tooltip_text(Some(name));
         toggle.update_property(&[gtk4::accessible::Property::Label(name)]);

@@ -2,6 +2,14 @@ use gtk4::gdk;
 use gtk4::gdk::prelude::ToplevelExt as _;
 use gtk4::prelude::*;
 
+/// Toolbar, selection-overlay, and OCR action-bar glyph size in logical pixels.
+pub(crate) const TOOLBAR_ICON_PIXEL_SIZE: i32 = 20;
+/// Title-bar application icon size in logical pixels.
+pub(crate) const TITLEBAR_ICON_PIXEL_SIZE: i32 = 22;
+
+const _: () = assert!(TOOLBAR_ICON_PIXEL_SIZE >= 20);
+const _: () = assert!(TITLEBAR_ICON_PIXEL_SIZE >= 22);
+
 fn attach_window_drag(widget: &impl IsA<gtk4::Widget>, window: &gtk4::Window) {
     let gesture = gtk4::GestureClick::new();
     gesture.set_button(gdk::BUTTON_PRIMARY);
@@ -53,7 +61,7 @@ pub fn title_bar(window: &impl IsA<gtk4::Window>, title: &str) -> gtk4::WindowHa
     left.set_margin_start(8);
 
     let icon = gtk4::Image::from_icon_name(crate::app::APPLICATION_ID);
-    icon.set_pixel_size(18);
+    icon.set_pixel_size(TITLEBAR_ICON_PIXEL_SIZE);
     icon.add_css_class("app-icon");
     let label = gtk4::Label::new(Some(title));
     label.add_css_class("snipdraft-title");
@@ -79,7 +87,7 @@ pub fn new_button(label: &str) -> gtk4::Button {
     let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
     let icon = gtk4::Image::from_icon_name("snipdraft-new-symbolic");
     icon.add_css_class("accent-icon");
-    icon.set_pixel_size(16);
+    icon.set_pixel_size(TOOLBAR_ICON_PIXEL_SIZE);
     let text = gtk4::Label::new(Some(label));
     content.append(&icon);
     content.append(&text);
@@ -95,7 +103,9 @@ pub fn separator() -> gtk4::Separator {
 
 pub fn more_button() -> gtk4::MenuButton {
     let button = gtk4::MenuButton::new();
-    button.set_icon_name("snipdraft-more-symbolic");
+    let icon = gtk4::Image::from_icon_name("snipdraft-more-symbolic");
+    icon.set_pixel_size(TOOLBAR_ICON_PIXEL_SIZE);
+    button.set_child(Some(&icon));
     button.add_css_class("tool-button");
     button.set_valign(gtk4::Align::Center);
     button.set_size_request(44, 44);
