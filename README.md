@@ -47,7 +47,7 @@ No release tag, GitHub Release, Flathub listing, or package repository publicati
 
 ## Install from source (Linux Mint, Ubuntu, Debian)
 
-No release artifact is published yet. On Linux Mint, Ubuntu, or Debian, install from a checkout with one build-and-install command. `make install` builds with your normal user's Rust toolchain, then asks for sudo only to copy the installed files.
+No release artifact is published yet. On Linux Mint, Ubuntu, or Debian, install from a checkout with one build-and-install command. `make install` builds with your normal user's Rust toolchain, then asks for sudo only to copy the installed files. `sudo make install` also works: it rebuilds as your normal user before installing as root, so the password is entered only once.
 
 ### Prerequisites (one time)
 
@@ -72,7 +72,7 @@ cd snipdraft
 make install
 ```
 
-`make install` builds `target/release/snipdraft`, installs the binary, desktop entry, AppStream metadata, icons, license, and copyright under `/usr/local`, refreshes desktop and icon caches when available, and tries to reload Cinnamon's menu applet for the invoking desktop user. It uses sudo only for the copy and cache step. On Cinnamon it also runs the best-effort shortcut helper for `Ctrl+Alt+S`; run `make install-shortcut` if you need to retry after resolving a binding conflict. Do not run `sudo make install`; the Makefile rejects it with instructions.
+`make install` builds `target/release/snipdraft`, installs the binary, desktop entry, AppStream metadata, icons, license, and copyright under `/usr/local`, refreshes desktop and icon caches when available, and tries to reload Cinnamon's menu applet for the invoking desktop user. It uses sudo only for the copy and cache step. On Cinnamon it also runs the best-effort shortcut helper for `Ctrl+Alt+S`; run `make install-shortcut` if you need to retry after resolving a binding conflict. `sudo make install` is also supported: it rebuilds as the invoking normal user with their Rust toolchain, installs as root without a second sudo call, and runs the shortcut helper as that user. A true root shell with no `SUDO_USER` still fails with normal-user guidance.
 
 Verify the installed binary:
 
@@ -160,7 +160,7 @@ The installer can be tested without root or network via `sh scripts/tests/instal
 
 ### `cargo: No such file or directory` or `cargo` not found under sudo
 
-`sudo` resets `PATH`, so it cannot see a Rust toolchain installed under `~/.cargo/bin`. Do not run `sudo make install`. Run `make install` as your normal user; it builds with your toolchain and uses sudo only for the copy step. `make` also finds `$HOME/.cargo/bin/cargo` when `~/.cargo/bin` is not on `PATH`.
+`sudo` resets `PATH`, so a raw root build cannot see a Rust toolchain installed under `~/.cargo/bin`. Run `make install` as your normal user (it builds with your toolchain and uses sudo only for the copy step), or `sudo make install`, which rebuilds as `SUDO_USER` with that user's home directory and toolchain before installing as root. `make` also finds `$HOME/.cargo/bin/cargo` when `~/.cargo/bin` is not on `PATH`.
 
 If a normal shell still cannot find `cargo`:
 
@@ -196,7 +196,7 @@ pkg-config --modversion gtk4 cairo
 
 ### Permission denied or files owned by root
 
-Avoid running `sudo cargo build` or `sudo make install`. If a previous root build left root-owned files in the checkout, restore ownership and rerun the normal-user install:
+Avoid running `sudo cargo build`; `sudo make install` now rebuilds as your normal user before copying files. If a previous root build left root-owned files in the checkout, restore ownership and rerun the install:
 
 ```bash
 sudo chown -R "$USER:$USER" ~/Projects/snipdraft
