@@ -335,6 +335,7 @@ jobs:
       matrix:
         image:
           - ubuntu:24.04
+          - ubuntu:26.04
           - debian:13
     steps:
       - uses: actions/download-artifact@v4

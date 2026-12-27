@@ -4,6 +4,10 @@ Status: package workflow run `51746138075` on commit `55e5137` passed all jobs (
 
 This document tracks the SD-11 install matrix, SD-09 metadata checks, SD-06 privacy evidence, skipped checks, and the approval gates for the first release. The checksum manifest below is the collected artifact manifest from the green package workflow run; it is recorded for handoff only and does not publish anything.
 
+## Current state (2026-12-27)
+
+The latest package-level evidence remains run `51746138075` at commit `55e5137`. After that run, slices 29 through 33 and the documentation cleanup changed application source and `Cargo.lock`; packaging files and `scripts/install.sh` are unchanged. The manifest below is historical until a fresh Package workflow run on the final release-candidate commit replaces it; that rerun also covers the new `ubuntu:26.04` Debian smoke row. See README for the current distribution compatibility matrix, including Flatpak-only guidance for Debian 12 and Ubuntu 22.04 and the non-native RHEL-family status.
+
 ## Release artifacts
 
 | Target | Artifact pattern | Producer |

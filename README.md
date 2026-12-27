@@ -40,6 +40,22 @@ These are GTK renders of Snipdraft under Xvfb, using a synthetic demo desktop an
 
 No release artifact is published yet. On Linux Mint, Ubuntu, or Debian, install from a checkout with one build-and-install command. `make install` builds with your normal user's Rust toolchain, then asks for sudo only to copy the installed files. `sudo make install` also works: it rebuilds as your normal user before installing as root, so the password is entered only once.
 
+### Linux distribution compatibility
+
+| Distribution (current as of 2026-12) | Native install | Notes |
+| --- | --- | --- |
+| Ubuntu 24.04 LTS | `.deb` (amd64/arm64) or source | GTK 4.14; apt rustc 1.75 is older than 1.100, so use rustup for source installs |
+| Ubuntu 26.04 LTS / Linux Mint 27 base | `.deb` (amd64/arm64) or source | GTK 4.22; apt rustc 1.93, use rustup for source installs |
+| Linux Mint 22.x (Ubuntu 24.04 base) | `.deb` or source | Primary Cinnamon X11 target; GTK 4.14 |
+| Debian 13 stable | `.deb` or source | GTK 4.18; apt rustc 1.85, use rustup for source installs |
+| Debian 12 / Ubuntu 22.04 LTS | Flatpak only | GTK 4.8 / 4.6 is older than the required 4.10; pass `--fallback flatpak` explicitly |
+| Fedora 45 | Fedora RPM (x86_64) or source | GTK 4.24, distro Rust 1.100.1; arm64 uses Flatpak |
+| openSUSE Leap 16.0 | openSUSE RPM (x86_64) or source | GTK 4.18, distro Rust 1.100.0; Tumbleweed shares the package names |
+| Arch / Manjaro x86_64 | Arch package or source | Arch ARM is not packaged |
+| RHEL / Rocky / Alma / CentOS | Flatpak recommended | Not a native RPM target; use `--fallback flatpak` |
+
+Until the first release is published, `.deb`, RPM, Arch, and Flatpak entries describe the artifacts produced by the Package workflow; install from source for immediate use. Source installs on Debian 13, Ubuntu 24.04/26.04, and Linux Mint 22/27 need rustup because the distro Rust packages are older than the 1.100 MSRV.
+
 ### Prerequisites (one time)
 
 ```bash
