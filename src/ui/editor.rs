@@ -72,7 +72,11 @@ fn read_text(controller: &EditorController, panel: OcrPanel, status_label: gtk4:
     });
 }
 
-pub fn open_editor(app: &gtk4::Application, document: crate::model::document::Document) {
+pub(crate) fn open_editor(
+    app: &gtk4::Application,
+    document: crate::model::document::Document,
+    run_ocr: bool,
+) {
     let window = gtk4::ApplicationWindow::new(app);
     window.add_css_class("snipdraft-window");
     window.set_title(Some("Snipdraft"));
@@ -284,4 +288,7 @@ pub fn open_editor(app: &gtk4::Application, document: crate::model::document::Do
 
     window.present();
     canvas.grab_focus();
+    if run_ocr {
+        read_text(&controller, panel, status_label);
+    }
 }

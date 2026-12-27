@@ -13,10 +13,10 @@ These are GTK renders of the current `main` build under Xvfb, using a synthetic 
 *Idle window: New, the selected Snip mode, and the `Ctrl + Alt + S` hint.*
 
 <p align="center">
-  <img src="docs/screenshots/capture.png" width="820" alt="Snipdraft region selection overlay: a dimmed desktop with a floating capture toolbar and a selected notes window labeled 820 x 608">
+  <img src="docs/screenshots/capture.png" width="820" alt="Snipdraft region selection overlay: a dimmed desktop with a floating capture toolbar offering Snip and Read Text modes and a selected notes window labeled 820 x 608">
 </p>
 
-*Region selection: the desktop is dimmed outside the selected region, with the floating capture toolbar and a pixel-size label.*
+*Region selection: the desktop is dimmed outside the selected region, with the floating capture toolbar (Snip and Read Text modes) and a pixel-size label.*
 
 <p align="center">
   <img src="docs/screenshots/editor.png" width="860" alt="Snipdraft editor showing a captured notes page with red pen, green rectangle, blue ellipse, and amber arrow annotations, the grouped toolbar, and the saved original path">
@@ -38,7 +38,7 @@ These are GTK renders of the current `main` build under Xvfb, using a synthetic 
 
 ## Project status
 
-All Project #6 implementation slices 0 through 29 are complete: X11 and Wayland portal capture, atomic local storage, annotations, the GTK reference design with draggable title bars, local OCR with on-canvas highlights and a floating action bar, desktop integration, `.deb`/`.rpm`/Arch/Flatpak packaging, the checksum-verified cross-distro installer, the Rust guideline follow-up audit, and selectable annotation colors with the Ellipse tool. CI passes on `main`. The last Package workflow run passed every build and smoke job at commit `55e5137`; a fresh run on the approved release commit remains a pre-release gate.
+All Project #6 implementation slices 0 through 31 are complete: X11 and Wayland portal capture, atomic local storage, annotations, the GTK reference design with draggable title bars, local OCR with on-canvas highlights and a floating action bar, desktop integration, `.deb`/`.rpm`/Arch/Flatpak packaging, the checksum-verified cross-distro installer, the Rust guideline follow-up audit, selectable annotation colors with the Ellipse tool, source-install troubleshooting, and the GTK 4.22 icon, capture-ghost, and shortcut fixes. Slice 32 replaces the unused selection rectangle control with a Read Text region mode. CI passes on `main`. The last Package workflow run passed every build and smoke job at commit `55e5137`; a fresh run on the approved release commit remains a pre-release gate.
 
 No release tag, GitHub Release, Flathub listing, or package repository publication has happened yet. Real Linux Mint 22 x86_64 installation, real-desktop capture/annotation/OCR/shortcut checks, HiDPI and multi-monitor behavior, a syscall-level network trace, and startup/RSS measurements remain manual pre-release evidence recorded in `docs/release-handoff.md`.
 
@@ -267,7 +267,7 @@ sudo apt install tesseract-ocr tesseract-ocr-eng
 tesseract --version
 ```
 
-Read Text is never automatic; it runs only after clicking the Read Text toolbar button.
+Read Text is never automatic; it runs only after clicking the Read Text toolbar button in the editor or choosing Read Text in the selection overlay.
 
 ### Wayland capture does not open a selection dialog
 
@@ -281,9 +281,9 @@ snipdraft capture --region
 snipdraft --version
 ```
 
-`snipdraft` opens the idle window with New and the `Ctrl + Alt + S` shortcut hint. `snipdraft capture --region` (or `Ctrl+Alt+S` after setup) starts the region capture directly. On X11, Snipdraft captures the desktop and shows a dimmed selection overlay with a floating toolbar on each monitor. On Wayland it uses the desktop's interactive screenshot portal. A successful capture is saved automatically under `${XDG_PICTURES_DIR:-$HOME/Pictures}/Snipdraft` before the editor opens.
+`snipdraft` opens the idle window with New and the `Ctrl + Alt + S` shortcut hint. `snipdraft capture --region` (or `Ctrl+Alt+S` after setup) starts the region capture directly. On X11, Snipdraft captures the desktop and shows a dimmed selection overlay with a floating toolbar on each monitor. The toolbar offers Snip (the default), Read Text, and Cancel. Choose Read Text before dragging a text region to run local OCR on that crop; the original is still saved under `${XDG_PICTURES_DIR:-$HOME/Pictures}/Snipdraft` and the editor opens with the recognized lines highlighted for copying. Snip opens the editor without running OCR. On Wayland it uses the desktop's interactive screenshot portal. A successful capture is saved automatically under `${XDG_PICTURES_DIR:-$HOME/Pictures}/Snipdraft` before the editor opens.
 
-Editor toolbar: New starts another capture without changing the open document, then Pen, Rectangle, Ellipse, Arrow, a Color menu, Read Text, Undo, Clear, Copy, Save, and Close. The Color menu offers Red (default), Amber, Green, Blue, and Purple; the active color applies to new annotations while existing annotations keep their own color. Save writes an annotated copy; Copy copies the flattened image. Read Text is never automatic: it runs local Tesseract only after you click the Read Text button. OCR highlights every recognized line on the canvas; click or drag over text lines to select them, use Ctrl+A to select all and Escape to clear, or use the compact floating action bar at the bottom of the canvas for Select All, Clear Selection, and Copy Selected. There is no OCR sidebar. Ctrl+S saves and Ctrl+Z undoes annotations. Closing with unsaved annotations asks Save and Close, Discard Annotations, or Cancel. Window title bars are draggable.
+Editor toolbar: New starts another capture without changing the open document, then Pen, Rectangle, Ellipse, Arrow, a Color menu, Read Text, Undo, Clear, Copy, Save, and Close. The Color menu offers Red (default), Amber, Green, Blue, and Purple; the active color applies to new annotations while existing annotations keep their own color. Save writes an annotated copy; Copy copies the flattened image. Read Text is never automatic: it runs local Tesseract only after you click the Read Text button in the editor or choose Read Text in the selection overlay. OCR highlights every recognized line on the canvas; click or drag over text lines to select them, use Ctrl+A to select all and Escape to clear, or use the compact floating action bar at the bottom of the canvas for Select All, Clear Selection, and Copy Selected. There is no OCR sidebar. Ctrl+S saves and Ctrl+Z undoes annotations. Closing with unsaved annotations asks Save and Close, Discard Annotations, or Cancel. Window title bars are draggable.
 
 ### Linux Mint Cinnamon shortcut setup
 

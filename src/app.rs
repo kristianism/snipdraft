@@ -123,20 +123,22 @@ where
 fn open_after_autosave(
     app: &gtk4::Application,
     surface: cairo::ImageSurface,
+    run_ocr: bool,
 ) -> Result<(), AppError> {
     let directory = default_screenshot_dir()?;
     let document = autosave_capture(surface, |surface| {
         save_png_atomic(surface, &directory, Local::now(), false)
     })?;
-    crate::ui::editor::open_editor(app, document);
+    crate::ui::editor::open_editor(app, document, run_ocr);
     Ok(())
 }
 
 fn open_surface_and_classify(
     app: &gtk4::Application,
     surface: cairo::ImageSurface,
+    run_ocr: bool,
 ) -> CaptureOutcome {
-    match open_after_autosave(app, surface) {
+    match open_after_autosave(app, surface, run_ocr) {
         Ok(()) => CaptureOutcome::Captured,
         Err(error) => {
             eprintln!("{error}");
@@ -175,9 +177,11 @@ where
             crate::ui::selection::start_selection(
                 app,
                 root,
-                move |root, rect| {
+                move |root, rect, mode| {
                     let outcome = match crate::render::crop_surface(&root, rect) {
-                        Ok(cropped) => open_surface_and_classify(&app_for_selection, cropped),
+                        Ok(cropped) => {
+                            open_surface_and_classify(&app_for_selection, cropped, mode.runs_ocr())
+                        }
                         Err(error) => {
                             eprintln!("capture failed: {error}");
                             CaptureOutcome::CaptureFailed
@@ -190,7 +194,7 @@ where
         }
         SessionBackend::Portal => {
             let outcome = match capture_region(SessionBackend::Portal) {
-                Ok(result) => open_surface_and_classify(app, result.surface),
+                Ok(result) => open_surface_and_classify(app, result.surface, false),
                 Err(CaptureError::Cancelled) => CaptureOutcome::Cancelled,
                 Err(error) => {
                     eprintln!("capture failed: {error}");

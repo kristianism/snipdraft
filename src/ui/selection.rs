@@ -8,8 +8,55 @@ use gtk4::prelude::*;
 use crate::model::geometry::{CanvasTransform, IntRect, MonitorMapping, Point, rounded_i32};
 use crate::render::crop_surface;
 
-type SelectedCallback = Box<dyn Fn(Rc<ImageSurface>, IntRect)>;
+type SelectedCallback = Box<dyn Fn(Rc<ImageSurface>, IntRect, SelectionMode)>;
 type CancelCallback = Box<dyn Fn()>;
+
+/// What happens after the user finishes selecting a screen region.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum SelectionMode {
+    /// Crop the region, autosave it, and open the editor without OCR.
+    #[default]
+    Snip,
+    /// Crop the region, autosave it, open the editor, and run local OCR.
+    ReadText,
+}
+
+impl SelectionMode {
+    pub(crate) fn runs_ocr(self) -> bool {
+        matches!(self, Self::ReadText)
+    }
+}
+
+fn mode_tooltip(mode: SelectionMode, selected: bool) -> &'static str {
+    match (mode, selected) {
+        (SelectionMode::Snip, true) => "Snip region (selected)",
+        (SelectionMode::Snip, false) => "Snip region",
+        (SelectionMode::ReadText, true) => "Read Text (selected)",
+        (SelectionMode::ReadText, false) => "Read Text",
+    }
+}
+
+fn mode_accessible_label(mode: SelectionMode, selected: bool) -> &'static str {
+    match (mode, selected) {
+        (SelectionMode::Snip, true) => "Snip region, selected",
+        (SelectionMode::Snip, false) => "Snip region",
+        (SelectionMode::ReadText, true) => "Read Text, selected",
+        (SelectionMode::ReadText, false) => "Read Text",
+    }
+}
+
+fn apply_mode_button(button: &gtk4::Button, mode: SelectionMode, active_mode: SelectionMode) {
+    let selected = mode == active_mode;
+    if selected {
+        button.add_css_class("selection-active");
+    } else {
+        button.remove_css_class("selection-active");
+    }
+    button.set_tooltip_text(Some(mode_tooltip(mode, selected)));
+    button.update_property(&[gtk4::accessible::Property::Label(mode_accessible_label(
+        mode, selected,
+    ))]);
+}
 
 // Selection overlay dimming and border geometry from DESIGN.md.
 const SELECTION_SHADE_ALPHA: f64 = 0.55;
@@ -30,19 +77,35 @@ const MIN_SELECTION_PIXELS: i32 = 4;
 struct SelectionController {
     root: Rc<ImageSurface>,
     windows: RefCell<Vec<gtk4::Window>>,
+    mode: Cell<SelectionMode>,
+    mode_buttons: RefCell<Vec<(gtk4::Button, gtk4::Button)>>,
     on_selected: RefCell<Option<SelectedCallback>>,
     on_cancel: RefCell<Option<CancelCallback>>,
     finished: Cell<bool>,
 }
 
 impl SelectionController {
+    fn set_mode(&self, mode: SelectionMode) {
+        self.mode.set(mode);
+        self.sync_mode_buttons();
+    }
+
+    fn sync_mode_buttons(&self) {
+        let active_mode = self.mode.get();
+        let buttons = self.mode_buttons.borrow().clone();
+        for (snip, read_text) in buttons {
+            apply_mode_button(&snip, SelectionMode::Snip, active_mode);
+            apply_mode_button(&read_text, SelectionMode::ReadText, active_mode);
+        }
+    }
+
     fn complete(self: &Rc<Self>, rect: IntRect) {
         if self.finished.replace(true) {
             return;
         }
         let callback = self.on_selected.borrow_mut().take();
         if let Some(callback) = callback {
-            callback(Rc::clone(&self.root), rect);
+            callback(Rc::clone(&self.root), rect, self.mode.get());
         }
         self.close_windows();
     }
@@ -87,12 +150,14 @@ pub fn start_selection<F, G>(
     on_selected: F,
     on_cancel: G,
 ) where
-    F: Fn(Rc<ImageSurface>, IntRect) + 'static,
+    F: Fn(Rc<ImageSurface>, IntRect, SelectionMode) + 'static,
     G: Fn() + 'static,
 {
     let controller = Rc::new(SelectionController {
         root: Rc::new(root),
         windows: RefCell::new(Vec::new()),
+        mode: Cell::new(SelectionMode::default()),
+        mode_buttons: RefCell::new(Vec::new()),
         on_selected: RefCell::new(Some(Box::new(on_selected))),
         on_cancel: RefCell::new(Some(Box::new(on_cancel))),
         finished: Cell::new(false),
@@ -229,24 +294,33 @@ pub fn start_selection<F, G>(
 
         let snip = gtk4::Button::new();
         snip.add_css_class("selection-button");
-        snip.add_css_class("selection-active");
         snip.set_child(Some(&gtk4::Image::from_icon_name(
             "snipdraft-snip-symbolic",
         )));
         snip.set_size_request(44, 44);
-        snip.set_tooltip_text(Some("Snip region (selected)"));
-        snip.update_property(&[gtk4::accessible::Property::Label("Snip region, selected")]);
+        {
+            let controller = Rc::clone(&controller);
+            snip.connect_clicked(move |_| controller.set_mode(SelectionMode::Snip))
+        };
         toolbar.append(&snip);
 
-        let rectangle = gtk4::Button::new();
-        rectangle.add_css_class("selection-button");
-        rectangle.set_child(Some(&gtk4::Image::from_icon_name(
-            "snipdraft-rectangle-symbolic",
+        let read_text = gtk4::Button::new();
+        read_text.add_css_class("selection-button");
+        read_text.set_child(Some(&gtk4::Image::from_icon_name(
+            "snipdraft-read-text-symbolic",
         )));
-        rectangle.set_size_request(44, 44);
-        rectangle.set_tooltip_text(Some("Rectangular snip"));
-        rectangle.update_property(&[gtk4::accessible::Property::Label("Rectangular snip")]);
-        toolbar.append(&rectangle);
+        read_text.set_size_request(44, 44);
+        {
+            let controller = Rc::clone(&controller);
+            read_text.connect_clicked(move |_| controller.set_mode(SelectionMode::ReadText))
+        };
+        toolbar.append(&read_text);
+
+        controller
+            .mode_buttons
+            .borrow_mut()
+            .push((snip.clone(), read_text.clone()));
+        controller.sync_mode_buttons();
 
         let close = gtk4::Button::new();
         close.add_css_class("selection-button");
@@ -356,5 +430,47 @@ pub fn start_selection<F, G>(
 
     if controller.windows.borrow().is_empty() {
         controller.cancel();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn selection_mode_defaults_to_snip_and_only_read_text_requests_ocr() {
+        assert_eq!(SelectionMode::default(), SelectionMode::Snip);
+        assert!(!SelectionMode::Snip.runs_ocr());
+        assert!(SelectionMode::ReadText.runs_ocr());
+    }
+
+    #[test]
+    fn mode_control_labels_describe_selected_state() {
+        assert_eq!(
+            mode_tooltip(SelectionMode::Snip, true),
+            "Snip region (selected)"
+        );
+        assert_eq!(mode_tooltip(SelectionMode::Snip, false), "Snip region");
+        assert_eq!(
+            mode_tooltip(SelectionMode::ReadText, true),
+            "Read Text (selected)"
+        );
+        assert_eq!(mode_tooltip(SelectionMode::ReadText, false), "Read Text");
+        assert_eq!(
+            mode_accessible_label(SelectionMode::Snip, true),
+            "Snip region, selected"
+        );
+        assert_eq!(
+            mode_accessible_label(SelectionMode::Snip, false),
+            "Snip region"
+        );
+        assert_eq!(
+            mode_accessible_label(SelectionMode::ReadText, true),
+            "Read Text, selected"
+        );
+        assert_eq!(
+            mode_accessible_label(SelectionMode::ReadText, false),
+            "Read Text"
+        );
     }
 }
