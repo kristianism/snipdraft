@@ -3,11 +3,15 @@ use gtk4::prelude::*;
 
 use crate::ocr::OcrLine;
 use crate::ocr::selection::TextSelection;
+use crate::ui::chrome;
 use crate::ui::controller::{ControllerWeak, EditorController};
 
 fn bar_icon_button(icon_name: &str, label: &str) -> gtk4::Button {
-    let button = gtk4::Button::from_icon_name(icon_name);
+    let button = gtk4::Button::new();
     button.add_css_class("ocr-button");
+    let image = gtk4::Image::from_icon_name(icon_name);
+    image.set_pixel_size(chrome::TOOLBAR_ICON_PIXEL_SIZE);
+    button.set_child(Some(&image));
     button.set_tooltip_text(Some(label));
     button.set_size_request(36, 36);
     button.update_property(&[gtk4::accessible::Property::Label(label)]);

@@ -7,6 +7,7 @@ use gtk4::prelude::*;
 
 use crate::model::geometry::{CanvasTransform, IntRect, MonitorMapping, Point, rounded_i32};
 use crate::render::crop_surface;
+use crate::ui::chrome;
 
 type SelectedCallback = Box<dyn Fn(Rc<ImageSurface>, IntRect, SelectionMode)>;
 type CancelCallback = Box<dyn Fn()>;
@@ -294,9 +295,9 @@ pub fn start_selection<F, G>(
 
         let snip = gtk4::Button::new();
         snip.add_css_class("selection-button");
-        snip.set_child(Some(&gtk4::Image::from_icon_name(
-            "snipdraft-snip-symbolic",
-        )));
+        let snip_icon = gtk4::Image::from_icon_name("snipdraft-snip-symbolic");
+        snip_icon.set_pixel_size(chrome::TOOLBAR_ICON_PIXEL_SIZE);
+        snip.set_child(Some(&snip_icon));
         snip.set_size_request(44, 44);
         {
             let controller = Rc::clone(&controller);
@@ -306,9 +307,9 @@ pub fn start_selection<F, G>(
 
         let read_text = gtk4::Button::new();
         read_text.add_css_class("selection-button");
-        read_text.set_child(Some(&gtk4::Image::from_icon_name(
-            "snipdraft-read-text-symbolic",
-        )));
+        let read_text_icon = gtk4::Image::from_icon_name("snipdraft-read-text-symbolic");
+        read_text_icon.set_pixel_size(chrome::TOOLBAR_ICON_PIXEL_SIZE);
+        read_text.set_child(Some(&read_text_icon));
         read_text.set_size_request(44, 44);
         {
             let controller = Rc::clone(&controller);
@@ -324,9 +325,9 @@ pub fn start_selection<F, G>(
 
         let close = gtk4::Button::new();
         close.add_css_class("selection-button");
-        close.set_child(Some(&gtk4::Image::from_icon_name(
-            "snipdraft-close-symbolic",
-        )));
+        let close_icon = gtk4::Image::from_icon_name("snipdraft-close-symbolic");
+        close_icon.set_pixel_size(chrome::TOOLBAR_ICON_PIXEL_SIZE);
+        close.set_child(Some(&close_icon));
         close.set_size_request(44, 44);
         close.set_tooltip_text(Some("Cancel capture (Esc)"));
         close.update_property(&[gtk4::accessible::Property::Label("Cancel capture")]);

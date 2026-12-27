@@ -32,9 +32,9 @@ pub fn open_home(app: &gtk4::Application) {
     snip.add_css_class("tool-button");
     snip.add_css_class("mode-button");
     snip.add_css_class("mode-selected");
-    snip.set_child(Some(&gtk4::Image::from_icon_name(
-        "snipdraft-snip-symbolic",
-    )));
+    let snip_icon = gtk4::Image::from_icon_name("snipdraft-snip-symbolic");
+    snip_icon.set_pixel_size(chrome::TOOLBAR_ICON_PIXEL_SIZE);
+    snip.set_child(Some(&snip_icon));
     snip.set_tooltip_text(Some("Snip region (selected)"));
     snip.update_property(&[gtk4::accessible::Property::Label("Snip region, selected")]);
     {
