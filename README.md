@@ -4,7 +4,7 @@ Snipdraft is a native Linux screenshot tool for capturing a screen region, savin
 
 ## Screenshots
 
-These are GTK renders of the current `main` build under Xvfb, using a synthetic demo desktop and no personal data. Real Linux Mint desktop checks remain required manual evidence; see `docs/release-handoff.md`.
+These are GTK renders of Snipdraft under Xvfb, using a synthetic demo desktop and no personal data. Real Linux Mint desktop checks remain required manual evidence; see `docs/release-handoff.md`.
 
 <p align="center">
   <img src="docs/screenshots/home.png" width="420" alt="Snipdraft idle window with New, the selected Snip mode, and the Ctrl + Alt + S shortcut hint">
@@ -35,15 +35,6 @@ These are GTK renders of the current `main` build under Xvfb, using a synthetic 
 </p>
 
 *Local OCR: Read Text runs Tesseract on the device, highlights recognized lines on the canvas, and copies only the selected lines from the floating action bar.*
-
-## Project status
-
-All Project #6 implementation slices 0 through 31 are complete: X11 and Wayland portal capture, atomic local storage, annotations, the GTK reference design with draggable title bars, local OCR with on-canvas highlights and a floating action bar, desktop integration, `.deb`/`.rpm`/Arch/Flatpak packaging, the checksum-verified cross-distro installer, the Rust guideline follow-up audit, selectable annotation colors with the Ellipse tool, source-install troubleshooting, and the GTK 4.22 icon, capture-ghost, and shortcut fixes. Slice 32 replaces the unused selection rectangle control with a Read Text region mode. CI passes on `main`. The last Package workflow run passed every build and smoke job at commit `55e5137`; a fresh run on the approved release commit remains a pre-release gate.
-
-No release tag, GitHub Release, Flathub listing, or package repository publication has happened yet. Real Linux Mint 22 x86_64 installation, real-desktop capture/annotation/OCR/shortcut checks, HiDPI and multi-monitor behavior, a syscall-level network trace, and startup/RSS measurements remain manual pre-release evidence recorded in `docs/release-handoff.md`.
-
-- Project board: https://github.com/users/kristianism/projects/6
-- Repository: https://github.com/kristianism/snipdraft
 
 ## Install from source (Linux Mint, Ubuntu, Debian)
 
