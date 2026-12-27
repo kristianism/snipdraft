@@ -52,6 +52,9 @@ EOF
 cat > "$FAKES/sudo" <<'EOF'
 #!/bin/sh
 printf 'sudo %s\n' "$*" >> "$FAKE_LOG"
+if [ "$1" = "-u" ]; then
+    shift 3
+fi
 exec "$@"
 EOF
 chmod +x "$FAKES"/*
@@ -99,8 +102,29 @@ else
 fi
 EOF
 chmod +x "$FAKES/id"
-if make install PREFIX="$TMP/root-prefix" >"$TMP/root.log" 2>&1; then
+if SUDO_USER= make install PREFIX="$TMP/root-prefix" >"$TMP/root.log" 2>&1; then
     echo "root make install was not rejected" >&2
     exit 1
 fi
 grep -q "Run 'make install' as your normal user" "$TMP/root.log"
+
+cat > "$FAKES/getent" <<'EOF'
+#!/bin/sh
+if [ "$1" = "passwd" ] && [ "$2" = "snipdrafttest" ]; then
+    echo 'snipdrafttest:x:1000:1000::/tmp/snipdrafttest:/bin/sh'
+    exit 0
+fi
+exec /usr/bin/getent "$@"
+EOF
+chmod +x "$FAKES/getent"
+
+: > "$LOG"
+SUDO_USER=snipdrafttest SUDO_UID=1000 make install PREFIX="$TMP/sudo-prefix" >"$TMP/sudo.log" 2>&1
+test -x "$TMP/sudo-prefix/bin/snipdraft"
+test -f "$TMP/sudo-prefix/share/applications/io.github.kristianism.Snipdraft.desktop"
+grep -q '^sudo -u snipdrafttest -- env HOME=/tmp/snipdrafttest PATH=.* make build$' "$LOG"
+grep -q '^sudo -u snipdrafttest -- env HOME=/tmp/snipdrafttest PATH=.*python3 scripts/install-cinnamon-shortcut.py' "$LOG"
+if grep -q '^sudo make install-files' "$LOG"; then
+    echo "sudo make install used a nested sudo install-files" >&2
+    exit 1
+fi

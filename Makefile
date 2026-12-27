@@ -35,19 +35,44 @@ build:
 	fi
 	$(CARGO_CMD) build --release --locked
 
-# Build with the invoking user's Rust toolchain, then use sudo only for writes.
+# Build with the invoking user's Rust toolchain, then use root only for writes.
+# Also accepts `sudo make install` by rebuilding as SUDO_USER before installing.
 install:
-	@if [ "$$(id -u)" -eq 0 ] && [ -z "$(DESTDIR)" ]; then \
-		echo "Run 'make install' as your normal user. It builds with your Rust toolchain and uses sudo only to copy files." >&2; \
-		exit 1; \
-	fi
-	$(MAKE) build
-	@if [ -n "$(DESTDIR)" ]; then \
-		$(MAKE) install-files DESTDIR="$(DESTDIR)" PREFIX="$(PREFIX)"; \
+	@if [ "$$(id -u)" -eq 0 ]; then \
+		if [ -z "$${SUDO_USER:-}" ] || [ "$$SUDO_USER" = "root" ]; then \
+			echo "Run 'make install' as your normal user. It builds with your Rust toolchain and uses root only to copy files." >&2; \
+			exit 1; \
+		fi; \
+		user="$$SUDO_USER"; \
+		home="$$(getent passwd "$$user" | cut -d: -f6)"; \
+		if [ -z "$$home" ]; then \
+			echo "Could not resolve the home directory for $$user; run 'make install' as your normal user." >&2; \
+			exit 1; \
+		fi; \
+		echo "Building as $$user before installing as root..."; \
+		sudo -u "$$user" -- env HOME="$$home" PATH="$$home/.cargo/bin:$$PATH" $(MAKE) build || exit 1; \
+		if [ -n "$(DESTDIR)" ]; then \
+			$(MAKE) install-files DESTDIR="$(DESTDIR)" PREFIX="$(PREFIX)" || exit 1; \
+		else \
+			$(MAKE) install-files PREFIX="$(PREFIX)" || exit 1; \
+			bus=""; \
+			uid="$$(id -u "$$user" 2>/dev/null || true)"; \
+			if [ -n "$$uid" ] && [ -S "/run/user/$$uid/bus" ]; then \
+				bus="DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$$uid/bus"; \
+			fi; \
+			if sudo -u "$$user" -- env HOME="$$home" PATH="$$home/.cargo/bin:$$PATH" $$bus python3 scripts/install-cinnamon-shortcut.py "$(PREFIX)/bin/snipdraft"; then :; else \
+				echo "Cinnamon shortcut setup skipped; see README troubleshooting."; \
+			fi; \
+		fi; \
 	else \
-		sudo $(MAKE) install-files PREFIX="$(PREFIX)"; \
-		if python3 scripts/install-cinnamon-shortcut.py "$(PREFIX)/bin/snipdraft"; then :; else \
-			echo "Cinnamon shortcut setup skipped; see README troubleshooting."; \
+		$(MAKE) build || exit 1; \
+		if [ -n "$(DESTDIR)" ]; then \
+			$(MAKE) install-files DESTDIR="$(DESTDIR)" PREFIX="$(PREFIX)" || exit 1; \
+		else \
+			sudo $(MAKE) install-files PREFIX="$(PREFIX)" || exit 1; \
+			if python3 scripts/install-cinnamon-shortcut.py "$(PREFIX)/bin/snipdraft"; then :; else \
+				echo "Cinnamon shortcut setup skipped; see README troubleshooting."; \
+			fi; \
 		fi; \
 	fi
 

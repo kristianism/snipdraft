@@ -5,11 +5,11 @@ Snipdraft is a local-only Linux screenshot tool. It is inspired by the speed and
 ## Primary workflow
 
 1. The user opens Snipdraft from the desktop or CLI for the idle window, or presses `Ctrl+Alt+S` / runs `snipdraft capture --region` for the capture overlay.
-2. On X11, the user drags a rectangle under the floating capture toolbar; on Wayland, the desktop's interactive screenshot portal handles selection.
+2. On X11, the user chooses Snip (the default) or Read Text in the floating capture toolbar and drags a rectangle; on Wayland, the desktop's interactive screenshot portal handles selection.
 3. The capture is saved immediately under `Pictures/Snipdraft` as an original PNG.
-4. The editor opens with the grouped toolbar containing New, pen, rectangle, arrow, Read Text, undo, clear, copy, save, and close.
-5. The user can save an annotated copy, copy the current flattened image, or choose Read Text.
-6. Read Text runs Tesseract locally and lets the user copy selected recognized lines.
+4. The editor opens with the grouped toolbar containing New, pen, rectangle, ellipse, arrow, the annotation Color menu, Read Text, undo, clear, copy, save, and close.
+5. The user can draw pen, rectangle, ellipse, and arrow annotations in red, amber, green, blue, or purple; save an annotated copy; copy the current flattened image; or choose Read Text.
+6. Read Text runs Tesseract locally and lets the user copy selected recognized lines. Choosing Read Text in the capture toolbar runs it on the selected region as soon as the editor opens.
 7. Closing the editor leaves no Snipdraft process running.
 
 ## Product boundaries
@@ -23,8 +23,8 @@ Snipdraft is a local-only Linux screenshot tool. It is inspired by the speed and
 ## User-facing states
 
 - Idle opening window with New, selected Snip mode, and shortcut hint.
-- Region selection overlay with floating capture toolbar, dragging, accepted selection, cancelled selection.
-- Editor with empty annotations, annotations in progress, dirty document, saved document.
+- Region selection overlay with floating capture toolbar offering Snip (default) and Read Text modes, dragging, accepted selection, cancelled selection.
+- Editor with empty annotations, annotations in progress, dirty document, saved document, selectable annotation colors, and the annotation color popover.
 - OCR loading, OCR empty, OCR error, on-canvas OCR results with selectable highlighted lines and the compact floating action bar, copied feedback.
 - Save error and unsaved-close confirmation.
 - Wayland portal unavailable or cancelled.
