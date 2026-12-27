@@ -14,6 +14,10 @@ OS_FEDORA="$TMP/fedora-release"
 OS_OPENSUSE="$TMP/opensuse-release"
 OS_ALPINE="$TMP/alpine-release"
 OS_ARCH="$TMP/arch-release"
+OS_RHEL="$TMP/rhel-release"
+OS_ROCKY="$TMP/rocky-release"
+OS_ALMA="$TMP/alma-release"
+OS_CENTOS="$TMP/centos-release"
 DEB="$TMP/fixture.deb"
 MANIFEST_GOOD="$TMP/SHA256SUMS.good"
 MANIFEST_BAD="$TMP/SHA256SUMS.bad"
@@ -25,6 +29,10 @@ printf 'ID=fedora\nPRETTY_NAME="Fedora Test"\n' > "$OS_FEDORA"
 printf 'ID="opensuse-leap"\nID_LIKE="suse opensuse"\nPRETTY_NAME="openSUSE Leap Test"\n' > "$OS_OPENSUSE"
 printf 'ID=alpine\nPRETTY_NAME="Alpine Test"\n' > "$OS_ALPINE"
 printf 'ID=arch\nPRETTY_NAME="Arch Test"\n' > "$OS_ARCH"
+printf 'ID="rhel"\nID_LIKE="fedora"\nPRETTY_NAME="Red Hat Enterprise Linux Test"\n' > "$OS_RHEL"
+printf 'ID="rocky"\nID_LIKE="rhel centos fedora"\nPRETTY_NAME="Rocky Linux Test"\n' > "$OS_ROCKY"
+printf 'ID="almalinux"\nID_LIKE="rhel centos fedora"\nPRETTY_NAME="AlmaLinux Test"\n' > "$OS_ALMA"
+printf 'ID="centos"\nID_LIKE="rhel fedora"\nPRETTY_NAME="CentOS Stream Test"\n' > "$OS_CENTOS"
 printf 'fixture package bytes\n' > "$DEB"
 HASH=$(sha256sum "$DEB" | awk '{print $1}')
 printf '%s  ./snipdraft_0.1.0-1_amd64.deb\n%s  ./snipdraft_0.1.0-1_arm64.deb\n%s  ./snipdraft_0.1.0-fedora-x86_64.rpm\n%s  ./snipdraft_0.1.0-opensuse-x86_64.rpm\n%s  ./snipdraft-0.1.0-1-x86_64.pkg.tar.zst\n%s  ./snipdraft-0.1.0-x86_64.flatpak\n' "$HASH" "$HASH" "$HASH" "$HASH" "$HASH" "$HASH" > "$MANIFEST_GOOD"
@@ -292,6 +300,47 @@ fi
 check test "$expect_fail" -eq 0
 check grep -q "invalid package name" "$ERR"
 if grep -q "escape_amd64.deb" "$LOG"; then check false; else check true; fi
+
+# 19. RHEL-family distributions fail closed with Flatpak guidance and no actions.
+for name in rhel rocky alma centos; do
+    case "$name" in
+        rhel) os_file="$OS_RHEL" ;;
+        rocky) os_file="$OS_ROCKY" ;;
+        alma) os_file="$OS_ALMA" ;;
+        centos) os_file="$OS_CENTOS" ;;
+    esac
+    : > "$LOG"
+    ERR="$TMP/$name.err"
+    expect_fail=0
+    if env PATH="$FAKES:$PATH" SNIPDRAFT_OS_RELEASE="$os_file" \
+        FAKE_LOG="$LOG" FAKE_DEB="$DEB" FAKE_MANIFEST="$MANIFEST_GOOD" \
+        sh "$INSTALL" --release v0.1.0 >/dev/null 2>"$ERR"; then
+        expect_fail=1
+    fi
+    check test "$expect_fail" -eq 0
+    check grep -q -- "--release v0.1.0 --fallback flatpak" "$ERR"
+    check test -z "$(cat "$LOG")"
+done
+
+# 20. aarch64 Fedora/openSUSE/Arch fail closed with Flatpak guidance and no actions.
+for name in fedora opensuse arch; do
+    case "$name" in
+        fedora) os_file="$OS_FEDORA" ;;
+        opensuse) os_file="$OS_OPENSUSE" ;;
+        arch) os_file="$OS_ARCH" ;;
+    esac
+    : > "$LOG"
+    ERR="$TMP/$name-aarch64.err"
+    expect_fail=0
+    if env FAKE_ARCH=aarch64 PATH="$FAKES:$PATH" SNIPDRAFT_OS_RELEASE="$os_file" \
+        FAKE_LOG="$LOG" FAKE_DEB="$DEB" FAKE_MANIFEST="$MANIFEST_GOOD" \
+        sh "$INSTALL" --release v0.1.0 >/dev/null 2>"$ERR"; then
+        expect_fail=1
+    fi
+    check test "$expect_fail" -eq 0
+    check grep -q -- "--release v0.1.0 --fallback flatpak" "$ERR"
+    check test -z "$(cat "$LOG")"
+done
 
 printf '%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

@@ -119,7 +119,7 @@ cargo build --release
 
 ## CLI installer
 
-The package workflow builds native artifacts for Debian, Ubuntu, Linux Mint (`snipdraft_<version>-1_amd64.deb` and `_arm64.deb`), Fedora (`snipdraft-<version>-fedora-x86_64.rpm`), openSUSE (`snipdraft-<version>-opensuse-x86_64.rpm`), Arch/Manjaro (`snipdraft-<version>-1-x86_64.pkg.tar.zst`), and Flatpak (`snipdraft-<version>-x86_64.flatpak` and `-aarch64.flatpak`).
+The package workflow builds native artifacts for Debian, Ubuntu, Linux Mint (`snipdraft_<version>-1_amd64.deb` and `_arm64.deb`), Fedora (`snipdraft-<version>-fedora-x86_64.rpm`), openSUSE (`snipdraft-<version>-opensuse-x86_64.rpm`), Arch/Manjaro (`snipdraft-<version>-1-x86_64.pkg.tar.zst`), and Flatpak (`snipdraft-<version>-x86_64.flatpak` and `-aarch64.flatpak`). Fedora/openSUSE RPMs and the Arch package are x86_64 only; arm64 Fedora/openSUSE/Arch, RHEL-family systems (RHEL, Rocky, AlmaLinux, CentOS), and other unsupported systems use the explicit `--fallback flatpak` path.
 
 **No release is published yet.** The `releases/latest/download/install.sh` command below works only after the `v0.1.0` release is approved and published. Until then, install from source with `make install` or `cargo deb`, or use artifacts from a green Package workflow run.
 
@@ -135,12 +135,12 @@ sh scripts/install.sh --uninstall
 It refuses to run as root, never edits shortcuts, and supports:
 
 - Debian, Ubuntu, Linux Mint: `apt-get install -y <verified .deb>`
-- Fedora: `dnf install -y <verified .rpm>`
-- openSUSE: `zypper --non-interactive install <verified .rpm>`
-- Arch, Manjaro: `pacman -U --noconfirm <verified .pkg.tar.zst>`
+- Fedora x86_64: `dnf install -y <verified .rpm>`
+- openSUSE x86_64: `zypper --non-interactive install <verified .rpm>`
+- Arch, Manjaro x86_64: `pacman -U --noconfirm <verified .pkg.tar.zst>`
 - Flatpak fallback on other systems: `--fallback flatpak`
 
-On systems without a supported native package (including older glibc/GTK systems and immutable desktops), install Flatpak and explicitly request the verified Flatpak bundle:
+On systems without a supported native package (including older glibc/GTK systems, arm64 Fedora/openSUSE/Arch, RHEL-family systems, and immutable desktops), install Flatpak and explicitly request the verified Flatpak bundle:
 
 ```bash
 curl -fsSL https://github.com/kristianism/snipdraft/releases/latest/download/install.sh | sh -s -- --fallback flatpak
@@ -347,9 +347,9 @@ dpkg-deb --contents target/debian/snipdraft_*.deb
 
 The `.deb` installs `/usr/bin/snipdraft`, the desktop entry, AppStream metadata, the SVG icon, license/copyright files, and the action icons. Runtime dependencies include `tesseract-ocr` and `tesseract-ocr-eng`.
 
-RPM packaging lives in `packaging/rpm/snipdraft.spec` and `packaging/rpm/build-rpm.sh`; the package workflow builds for Fedora 45 and openSUSE Leap 16.0 and smoke-installs each RPM in a clean container. The installer selects the target-specific RPM by suffix (`-fedora-<arch>.rpm` or `-opensuse-<arch>.rpm`).
+RPM packaging lives in `packaging/rpm/snipdraft.spec` and `packaging/rpm/build-rpm.sh`; the package workflow builds x86_64 RPMs for Fedora 45 and openSUSE Leap 16.0 and smoke-installs each RPM in a clean container. The installer selects the target-specific RPM by suffix on x86_64 (`-fedora-x86_64.rpm` or `-opensuse-x86_64.rpm`) and directs aarch64 Fedora/openSUSE to the explicit Flatpak fallback. RHEL, Rocky, AlmaLinux, and CentOS are not native targets; the installer fails closed with `--fallback flatpak` guidance.
 
-Arch packaging lives in `packaging/arch/PKGBUILD` and `packaging/arch/build-arch.sh`; the workflow builds an x86_64 `snipdraft-<version>-<release>-x86_64.pkg.tar.zst` as a non-root `builder` in `archlinux:latest`, pins the source tarball SHA-256 through `SNIPDRAFT_SOURCE_SHA256`, and smoke-installs it in a clean Arch container.
+Arch packaging lives in `packaging/arch/PKGBUILD` and `packaging/arch/build-arch.sh`; the workflow builds an x86_64 `snipdraft-<version>-<release>-x86_64.pkg.tar.zst` as a non-root `builder` in `archlinux:latest`, pins the source tarball SHA-256 through `SNIPDRAFT_SOURCE_SHA256`, and smoke-installs it in a clean Arch container. Arch ARM is not packaged and the installer directs aarch64 Arch to the explicit Flatpak fallback.
 
 Flatpak packaging lives in `packaging/flatpak/io.github.kristianism.Snipdraft.yml` with offline Cargo sources generated from `Cargo.lock` in `packaging/flatpak/cargo-sources.json`. It pins the GNOME 51 runtime/SDK (based on freedesktop 26.08), the `org.freedesktop.Sdk.Extension.rust-stable` 26.08 extension (Rust 1.100.1, matching MSRV 1.100), Leptonica 1.85.0, Tesseract 5.5.2, and `tessdata_fast` English data. The workflow builds and checksums `snipdraft-<version>-x86_64.flatpak` and `snipdraft-<version>-aarch64.flatpak`, smoke-installs each bundle with `flatpak install --user --noninteractive`, checks that its permissions grant no network or host/home filesystem access, and runs `flatpak run --command=snipdraft io.github.kristianism.Snipdraft --version`.
 

@@ -17,8 +17,10 @@ usage() {
 Usage: $PROG [options]
 
 Install the latest Snipdraft release on Debian, Ubuntu, Linux Mint, Fedora,
-openSUSE, Arch, or Manjaro. On other systems pass --fallback flatpak to
-install the Flatpak bundle instead (requires Flatpak; no remote is added).
+openSUSE, Arch, or Manjaro. Native RPM and Arch packages are x86_64 only;
+use --fallback flatpak on arm64 Fedora/openSUSE/Arch and on RHEL-family
+systems (Rocky, AlmaLinux, CentOS) or other unsupported systems. Flatpak
+must already be installed; no remote is added.
 Options:
   --release <tag>   install a specific release tag instead of latest
   --dry-run         print the resolved plan without downloading or root
@@ -94,6 +96,19 @@ esac
 DISTRO_ID=$(os_value ID)
 DISTRO_LIKE=$(os_value ID_LIKE)
 DISTRO_NAME=$(os_value PRETTY_NAME)
+fallback_command() {
+    case "$0" in
+        sh|-sh|bash|-bash) fallback_cmd="sh install.sh" ;;
+        *) fallback_cmd="sh $0" ;;
+    esac
+    if [ -n "$RELEASE" ]; then
+        fallback_cmd="$fallback_cmd --release $RELEASE"
+    fi
+    printf '%s --fallback flatpak' "$fallback_cmd"
+}
+die_fallback() {
+    die "$1 For this system install flatpak and run: $(fallback_command)"
+}
 if [ "$FALLBACK" = "flatpak" ]; then
     PACKAGE_FAMILY=flatpak
     PACKAGE_SUFFIX="-${RPM_ARCH}.flatpak"
@@ -103,28 +118,32 @@ else
             PACKAGE_FAMILY=debian
             PACKAGE_SUFFIX="_${ARCH}.deb"
             ;;
-        *fedora*|*rhel*|*centos*)
+        *rhel*|*centos*|*rocky*|*almalinux*|*ol*)
+            die_fallback "RHEL-family distributions (${DISTRO_ID:-unknown}) are not supported natively."
+            ;;
+        *fedora*)
+            if [ "$RPM_ARCH" = "aarch64" ]; then
+                die_fallback "Fedora ${ARCH} has no native RPM artifact."
+            fi
             PACKAGE_FAMILY=dnf
             PACKAGE_SUFFIX="-fedora-${RPM_ARCH}.rpm"
             ;;
         *opensuse*|*suse*|*leap*|*tumbleweed*)
+            if [ "$RPM_ARCH" = "aarch64" ]; then
+                die_fallback "openSUSE ${ARCH} has no native RPM artifact."
+            fi
             PACKAGE_FAMILY=zypper
             PACKAGE_SUFFIX="-opensuse-${RPM_ARCH}.rpm"
             ;;
         *arch*|*manjaro*)
+            if [ "$RPM_ARCH" = "aarch64" ]; then
+                die_fallback "Arch ${ARCH} is not packaged natively."
+            fi
             PACKAGE_FAMILY=pacman
             PACKAGE_SUFFIX="-${RPM_ARCH}.pkg.tar.zst"
             ;;
         *)
-            case "$0" in
-                sh|-sh|bash|-bash) fallback_cmd="sh install.sh" ;;
-                *) fallback_cmd="sh $0" ;;
-            esac
-            if [ -n "$RELEASE" ]; then
-                fallback_cmd="$fallback_cmd --release $RELEASE"
-            fi
-            fallback_cmd="$fallback_cmd --fallback flatpak"
-            die "unsupported distribution '${DISTRO_ID:-unknown}'; this installer supports Debian, Ubuntu, Linux Mint, Fedora, openSUSE, Arch, and Manjaro. For other systems install flatpak and run: $fallback_cmd"
+            die_fallback "unsupported distribution '${DISTRO_ID:-unknown}'; this installer supports Debian, Ubuntu, Linux Mint, Fedora, openSUSE, Arch, and Manjaro."
             ;;
     esac
 fi
