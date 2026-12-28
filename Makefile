@@ -5,7 +5,7 @@ DESTDIR ?=
 
 .DEFAULT_GOAL := build
 
-.PHONY: check fmt lint test makefile-test shortcut-test build install install-files install-shortcut uninstall uninstall-files
+.PHONY: check fmt lint test portal-test makefile-test shortcut-test build install install-files install-shortcut uninstall uninstall-files
 
 check: fmt lint test makefile-test shortcut-test
 
@@ -17,6 +17,12 @@ lint:
 
 test:
 	$(CARGO_CMD) test --all-features
+
+# Mock XDG portal service test for the Wayland capture path; needs python3-dbus,
+# python3-gi, dbus-run-session, and xvfb-run or DISPLAY.
+portal-test:
+	$(CARGO_CMD) build --locked
+	python3 scripts/tests/portal_mock_test.py
 
 makefile-test:
 	sh scripts/tests/makefile_test.sh
