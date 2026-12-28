@@ -163,10 +163,8 @@ pub fn build_toolbar(
         (&arrow, Tool::Arrow),
     ] {
         let controller = EditorController::clone(controller);
-        button.connect_toggled(move |toggle| {
-            if toggle.is_active() {
-                controller.set_tool(selected_tool);
-            }
+        button.connect_clicked(move |_| {
+            controller.set_tool(selected_tool);
         });
         bar.append(button);
     }

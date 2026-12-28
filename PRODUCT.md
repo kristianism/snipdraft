@@ -9,7 +9,7 @@ Snipdraft is a local-only Linux screenshot tool. It is inspired by the speed and
 3. The capture is saved immediately under `Pictures/Snipdraft` as an original PNG.
 4. The editor opens with the grouped toolbar containing New, pen, rectangle, ellipse, arrow, the annotation Color menu, Read Text, undo, clear, copy, save, and close.
 5. The user can draw pen, rectangle, ellipse, and arrow annotations in red, amber, green, blue, or purple; save an annotated copy; copy the current flattened image; or choose Read Text.
-6. Read Text runs Tesseract locally and lets the user copy selected recognized lines. Choosing Read Text in the capture toolbar runs it on the selected region as soon as the editor opens.
+6. Read Text runs Tesseract locally and lets the user copy selected recognized lines. Choosing Read Text in the capture toolbar runs it on the selected region as soon as the editor opens. Choosing any annotation tool returns from Read Text to annotation mode; OCR input is locally contrast-normalized before Tesseract.
 7. Closing the editor leaves no Snipdraft process running.
 
 ## Product boundaries

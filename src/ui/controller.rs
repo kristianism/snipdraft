@@ -71,6 +71,18 @@ impl EditorController {
 
     pub(crate) fn set_tool(&self, tool: Tool) {
         self.inner.tool.set(tool);
+        self.exit_text_mode();
+    }
+
+    /// Exits Read Text interaction, hides OCR results, and invalidates any pending request.
+    pub(crate) fn exit_text_mode(&self) {
+        self.begin_ocr_request();
+        self.set_text_selection(None);
+        let panel = self.inner.panel.borrow().clone();
+        if let Some(panel) = panel {
+            panel.hide();
+        }
+        self.notify_changed();
     }
 
     pub(crate) fn annotation_color(&self) -> Color {
@@ -387,6 +399,31 @@ mod tests {
         assert!(weak.upgrade().is_some());
         drop(controller);
         assert!(weak.upgrade().is_none());
+    }
+
+    #[test]
+    fn selecting_annotation_tool_exits_read_text_mode_and_cancels_ocr_requests() {
+        let controller = controller();
+        let line = OcrLine {
+            id: 0,
+            text: "hello".to_string(),
+            bounds: IntRect::new(0, 0, 4, 4).unwrap(),
+            confidence: 90.0,
+            words: Vec::new(),
+        };
+        let pending = controller.begin_ocr_request();
+        controller.set_text_selection(Some(TextSelection::new(vec![line])));
+        assert!(controller.text_mode());
+        controller.set_tool(Tool::Arrow);
+        assert_eq!(controller.tool(), Tool::Arrow);
+        assert!(!controller.text_mode());
+        assert_eq!(controller.selected_count(), 0);
+        assert!(!controller.is_current_ocr_request(pending));
+
+        let pending_while_loading = controller.begin_ocr_request();
+        assert!(controller.is_current_ocr_request(pending_while_loading));
+        controller.set_tool(Tool::Arrow);
+        assert!(!controller.is_current_ocr_request(pending_while_loading));
     }
 
     #[test]

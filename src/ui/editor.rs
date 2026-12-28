@@ -25,7 +25,14 @@ fn read_text(controller: &EditorController, panel: OcrPanel, status_label: gtk4:
     let generation = controller.begin_ocr_request();
     panel.show_loading();
     let png = match controller.flatten_png() {
-        Ok(png) => png,
+        Ok(png) => match crate::ocr::preprocess::prepare_png_for_ocr(&png) {
+            Ok(png) => png,
+            Err(error) => {
+                panel.show_error(&format!("OCR couldn't run: {error}"));
+                status_label.set_text("Read Text failed");
+                return;
+            }
+        },
         Err(error) => {
             panel.show_error(&format!("OCR couldn't run: {error}"));
             status_label.set_text("Read Text failed");
