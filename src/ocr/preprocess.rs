@@ -31,7 +31,7 @@ fn luminance(data: &[u8], offset: usize) -> Option<u8> {
 ///
 /// `data` is Cairo ARGB32 (`B`, `G`, `R`, `A` byte order on little-endian
 /// targets) with `stride` bytes per row. Alpha bytes are preserved. Tiles
-/// whose luminance range is below [`MIN_TILE_RANGE`] are converted to
+/// whose luminance range is below the 12-level minimum are converted to
 /// grayscale without stretching.
 pub fn normalize_luminance(data: &mut [u8], width: u32, height: u32, stride: usize, tile: u32) {
     let width = width as usize;
