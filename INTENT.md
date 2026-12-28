@@ -18,8 +18,8 @@ Where this contract and a live project register disagree, the live register wins
 
 - No upload, sharing service, telemetry, crash reporter, online account, or cloud OCR.
 - No always-running listener or tray daemon in the default installation.
-- No compositor-specific Wayland screencopy implementation.
-- No promise of identical selection UI across X11 and Wayland.
+- No compositor-specific Wayland screencopy as the only implementation. Cinnamon Wayland may use the compositor screenshot service as a fast path; other Wayland desktops and Flatpak use the standard XDG Screenshot portal fallback.
+- No promise of identical capture sourcing across X11 and Wayland; the selection overlay, toolbar, save path, and editor are shared.
 - No screen recording, delayed capture, scrolling capture, or full image editor in the MVP.
 - No publication to distro archives, Flathub, Snap Store, AUR, COPR/OBS, or GitHub Releases without a separate approved release task. Packaging and installer artifacts may be built and tested, but publication remains approval-gated.
 
@@ -29,13 +29,13 @@ Where this contract and a live project register disagree, the live register wins
 - Runtime behavior makes no IPv4 or IPv6 network request.
 - Screenshots are written locally and never overwritten.
 - X11 selection coordinates are stored in root-image physical pixels; transforms happen only at the UI boundary.
-- X11 is the first-class target on Linux Mint Cinnamon; Wayland uses the XDG Desktop Portal.
+- X11 is the first-class target on Linux Mint Cinnamon; Wayland captures a full-desktop image through the Cinnamon compositor service when available outside Flatpak or the XDG Desktop Portal fallback, then uses Snipdraft's own selection overlay.
 - The application leaves no process running after exit.
 - The repository uses the existing MIT license.
 
 ## Acceptance criteria
 
-- **SD-01 Capture:** `snipdraft capture --region` captures a region on Cinnamon X11 and uses the interactive XDG portal on Wayland. Escape or portal cancellation creates no file and exits with the documented cancellation code.
+- **SD-01 Capture:** `snipdraft capture --region` captures a region through Snipdraft's own selection overlay on Cinnamon X11 and Wayland. Wayland obtains the full-screen image through the Cinnamon compositor screenshot service when available outside Flatpak, otherwise through the non-interactive XDG Screenshot portal; no desktop screenshot application is required. Escape, selection cancellation, portal denial, or portal cancellation creates no file and exits with the documented cancellation code.
 - **SD-02 Local storage:** a successful capture is immediately saved as PNG in `${XDG_PICTURES_DIR:-$HOME/Pictures}/Snipdraft`; writes are atomic, filenames are unique, and existing files are never overwritten.
 - **SD-03 Annotation:** the editor supports pen, rectangle, ellipse, arrow, undo, and clear with selectable annotation colors (red default; existing annotations keep their stored color). Export renders annotations into a new PNG while retaining the original.
 - **SD-04 OCR:** a Read Text action runs Tesseract locally on the current flattened image or on a screen region chosen through the selection overlay's Read Text mode, displays recognized lines with bounding boxes, and copies only user-selected lines. The overlay mode still saves the cropped original and opens the editor with OCR running because Read Text was explicitly activated.
@@ -58,7 +58,7 @@ The deferred scope above is tracked on GitHub Project #6, in the slice issues fo
 
 ## Risks and known limits
 
-- Wayland selection UI and global shortcuts are controlled by the desktop and XDG portals; compositor-specific behavior is not promised.
+- Wayland screen capture depends on the Cinnamon compositor screenshot service (outside Flatpak) or the standard XDG Screenshot portal; global shortcuts remain controlled by the desktop. Portal permission prompts may appear once on non-Cinnamon desktops and Flatpak. Fractional and mixed-scale monitor layout mapping remains limited; multi-monitor selection is deferred.
 - `Shift+Print` conflicts with Linux Mint's built-in area screenshot and Cinnamon can intercept Print keys even after screenshot bindings are cleared; use non-Print shortcuts such as `Ctrl+Alt+S`, or `Super+Shift+S` after releasing Cinnamon's existing menu shortcut.
 - Auto-saved screenshots remain unencrypted in the user's Pictures folder until the user deletes them.
 - Tesseract accuracy varies; English is the only promised initial language.
@@ -81,10 +81,12 @@ The deferred scope above is tracked on GitHub Project #6, in the slice issues fo
 - Reported by Kristian on 2026-12-27: `sudo make install` was rejected and left the user to run `make install` and enter the sudo password again; accept both invocations while still building with the invoking normal user's toolchain.
 - Requested by Kristian on 2026-12-27: allow returning from Read Text to annotation by choosing an annotation tool, and improve OCR readability with local contrast normalization.
 - Directed by Kristian on 2026-12-28: skip multi-monitor selection for 0.1.0 (deferred, not required), treat Linux Mint 27 as the Mint validation target instead of Mint 22, and add a Wayland portal test path that does not require a compositor before the real-session check.
+- Directed by Kristian on 2026-12-28: Snipdraft must own the Wayland selection overlay and remain fully functional without any Mint screenshot application. Use the Cinnamon compositor screenshot service as the no-prompt fast path outside Flatpak, with the standard XDG Screenshot portal as fallback; record as Slice 43 / issue #88.
 - Repository: https://github.com/kristianism/snipdraft, default branch `main`, initial commit `b5203e7`, MIT license.
 - Project board: https://github.com/users/kristianism/projects/6.
 - Slices 0 through 7 are implemented: contract, Rust core, X11/portal capture, atomic storage, annotations, GTK selection/editor UI, local OCR, desktop metadata, and Debian packaging.
 - SD-11 slices 8 through 12 are implemented: release package workflow and checksums, checksum-verified native installer, Debian/RPM/Arch packages, and Flatpak bundle with explicit `--fallback flatpak`. Slice 13 verification is recorded in `docs/release-handoff.md`: Debian 13 arm64 installer install/uninstall and Debian 12 Flatpak-only fallback passed locally; Linux Mint 27 Cinnamon X11 capture/OCR/privacy/HiDPI/startup evidence is recorded from 2026-12-28; a real Wayland portal session, real-desktop shortcut execution, and a Mint 27 `.deb` apt install remain manual evidence. No release, tag, or package repository publication has occurred.
+- Slice 43 (#88) implements the Wayland-owned selection overlay: Cinnamon compositor full-desktop capture when available outside Flatpak, standard portal fallback elsewhere, shared selection/crop/editor flow, and removal of the portal/desktop screenshot application dependency. Real Mint 27 Cinnamon Wayland and GNOME Wayland evidence is pending.
 - Interactive Wayland desktop checks, real OCR execution, shortcut execution, and native visual review remain required manual evidence beyond the Mint 27 X11 evidence. SD-12 GTK renders were reviewed under Xvfb; they are development evidence, not real-desktop approval.
 - Slice issues: #1 through #8 on `kristianism/snipdraft`. SD-11 packaging slices are issues #19 through #24:
   - #19 Slice 8: release artifact workflow, Debian packages, and checksums.
@@ -110,4 +112,4 @@ The deferred scope above is tracked on GitHub Project #6, in the slice issues fo
   - #42 Slice 28: refresh Cinnamon application menu after `make install`.
 - SD-12 is implemented on main at 8f4ffff and 22bf8a4: shared dark theme and title bar, idle window with New, floating shortcut overlay toolbar, grouped editor toolbar, responsive footer, and omitted-control boundaries. Mint follow-up #30 adds draggable window handles, removes the OCR sidebar in favor of on-canvas selection with a compact floating action bar, documents `Ctrl+Alt+S` shortcut setup, and adds a menu-visible `make install` target. Xvfb renders reviewed for idle 600x330, overlay 1440x900, editor 640x480/1024x768/1100x750/1440x900, and OCR floating bar; real Mint desktop review remains required.
 
-Last reviewed: 2026-12-28 (multi-monitor selection deferred, Linux Mint 27 validation target, mock-portal Wayland test path).
+Last reviewed: 2026-12-28 (Slice 43 Wayland-owned selection overlay, Cinnamon compositor fast path with portal fallback).

@@ -1,6 +1,6 @@
 # Snipdraft
 
-Snipdraft is a native Linux screenshot tool for capturing a screen region, saving it locally, making simple annotations, and reading text locally with OCR. It is designed for Linux Mint Cinnamon on X11 first, with Wayland capture through the XDG Desktop Portal.
+Snipdraft is a native Linux screenshot tool for capturing a screen region, saving it locally, making simple annotations, and reading text locally with OCR. It is designed for Linux Mint Cinnamon on X11 first, with the same Snipdraft selection overlay on Wayland using the Cinnamon compositor or the XDG Desktop Portal fallback.
 
 ## Screenshots
 
@@ -288,7 +288,7 @@ Read Text is never automatic; it runs only after clicking the Read Text toolbar 
 
 ### Wayland capture does not open a selection dialog
 
-Linux Mint 27 defaults to X11; test there first. On a Wayland session, Snipdraft uses the XDG Desktop Portal interactive screenshot request. Linux Mint 27 ships a **Cinnamon (Wayland)** session; log into it and run `snipdraft capture --region` from a terminal there to check the real portal path. If no dialog appears, check that `xdg-desktop-portal` and the `xapp` portal backend are running, try `snipdraft capture --region` from a terminal, or log into the X11 session. Record the exact desktop/session when reporting a Wayland issue.
+Linux Mint 27 defaults to X11; test there first. On a Wayland session, Snipdraft captures the full desktop (Cinnamon compositor service on Mint outside Flatpak, otherwise the non-interactive XDG Screenshot portal) and then shows its own selection overlay. It does not open Mint's screenshot application. On the first non-interactive portal capture under Flatpak or another desktop, the desktop may show a portal permission dialog once; allow Snipdraft to take screenshots. Linux Mint 27 ships a **Cinnamon (Wayland)** session; log into it and run `snipdraft capture --region` from a terminal there to check the real path. If the overlay does not appear, check that `org.cinnamon.Screenshot` is owned in the session (`gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus --method org.freedesktop.DBus.NameHasOwner org.cinnamon.Screenshot`), record the exact session, or log into the X11 session.
 
 ## Usage
 
@@ -298,7 +298,7 @@ snipdraft capture --region
 snipdraft --version
 ```
 
-`snipdraft` opens the idle window with New and the `Ctrl + Alt + S` shortcut hint. `snipdraft capture --region` (or `Ctrl+Alt+S` after setup) starts the region capture directly. On X11, Snipdraft captures the desktop and shows a dimmed selection overlay with a floating toolbar on each monitor. The toolbar offers Snip (the default), Read Text, and Cancel. Choose Read Text before dragging a text region to run local OCR on that crop; the original is still saved under `${XDG_PICTURES_DIR:-$HOME/Pictures}/Snipdraft` and the editor opens with the recognized lines highlighted for copying. Snip opens the editor without running OCR. On Wayland it uses the desktop's interactive screenshot portal. A successful capture is saved automatically under `${XDG_PICTURES_DIR:-$HOME/Pictures}/Snipdraft` before the editor opens.
+`snipdraft` opens the idle window with New and the `Ctrl + Alt + S` shortcut hint. `snipdraft capture --region` (or `Ctrl+Alt+S` after setup) starts the region capture directly. On X11 and Wayland, Snipdraft shows its own dimmed selection overlay with a floating toolbar. The toolbar offers Snip (the default), Read Text, and Cancel. Choose Read Text before dragging a text region to run local OCR on that crop; the original is still saved under `${XDG_PICTURES_DIR:-$HOME/Pictures}/Snipdraft` and the editor opens with the recognized lines highlighted for copying. Snip opens the editor without running OCR. A successful capture is saved automatically under `${XDG_PICTURES_DIR:-$HOME/Pictures}/Snipdraft` before the editor opens.
 
 Editor toolbar: New starts another capture without changing the open document, then Pen, Rectangle, Ellipse, Arrow, a Color menu, Read Text, Undo, Clear, Copy, Save, and Close. The Color menu offers Red (default), Amber, Green, Blue, and Purple; the active color applies to new annotations while existing annotations keep their own color. Save writes an annotated copy; Copy copies the flattened image. Read Text is never automatic: it runs local Tesseract only after you click the Read Text button in the editor or choose Read Text in the selection overlay. OCR highlights every recognized line on the canvas; click or drag over text lines to select them, use Ctrl+A to select all and Escape to clear, or use the compact floating action bar at the bottom of the canvas for Select All, Clear Selection, and Copy Selected. Choosing any annotation tool (Pen, Rectangle, Ellipse, or Arrow, including the already active one) returns to annotation mode, clears the OCR highlights, and hides the OCR action bar; click Read Text again to run OCR another time. Before OCR, Snipdraft applies local 64 px tile contrast normalization to the flattened image on the device; no image leaves the computer. There is no OCR sidebar. Ctrl+S saves and Ctrl+Z undoes annotations. Closing with unsaved annotations asks Save and Close, Discard Annotations, or Cancel. Window title bars are draggable.
 
@@ -341,7 +341,7 @@ Every desktop uses the same command, `snipdraft capture --region`. For a Flatpak
 - MATE: System Settings -> Keyboard -> Shortcuts -> Custom Shortcuts -> Add, enter the command, and bind `Ctrl+Alt+S`.
 - Budgie: Settings -> Keyboard -> Custom Shortcuts -> add the command and bind `Ctrl+Alt+S`.
 
-On Wayland, the desktop portal may show its own confirmation dialog for each capture; that is expected.
+On Wayland under Flatpak or another desktop that enforces portal permissions, the desktop may show a one-time XDG permission dialog for the non-interactive screenshot request; that is expected. On Mint Cinnamon outside Flatpak, Snipdraft uses the compositor screenshot service and shows no desktop dialog.
 
 ## Privacy
 

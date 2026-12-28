@@ -43,7 +43,7 @@ jobs:
 
       - run: cargo audit
 
-      - name: Wayland portal mock test
+      - name: Wayland capture mock test
         run: |
           cargo build --locked
           python3 scripts/tests/portal_mock_test.py

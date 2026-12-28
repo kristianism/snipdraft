@@ -18,8 +18,7 @@ lint:
 test:
 	$(CARGO_CMD) test --all-features
 
-# Mock XDG portal service test for the Wayland capture path; needs python3-dbus,
-# python3-gi, dbus-run-session, and xvfb-run or DISPLAY.
+# Wayland capture mock test (Cinnamon compositor + portal fallback); needs python3-dbus and python3-gi
 portal-test:
 	$(CARGO_CMD) build --locked
 	python3 scripts/tests/portal_mock_test.py
