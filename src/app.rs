@@ -8,7 +8,7 @@ use std::time::Duration;
 use chrono::Local;
 use gtk4::prelude::*;
 
-use crate::capture::{CaptureError, CapturePort, CaptureResult, capture_region};
+use crate::capture::{CaptureError, CapturePort, CaptureResult};
 use crate::error::{AppError, EXIT_CANCELLED, EXIT_CAPTURE, EXIT_FAILURE, EXIT_SUCCESS};
 use crate::model::document::Document;
 use crate::session::{SessionBackend, SystemEnvironment, detect_session};
@@ -161,7 +161,7 @@ where
             return;
         }
     };
-    match backend {
+    let (root, scale_mode) = match backend {
         SessionBackend::X11 => {
             let root = match crate::capture::x11::capture_root() {
                 Ok(root) => root,
@@ -171,39 +171,51 @@ where
                     return;
                 }
             };
-            let app_for_selection = app.clone();
-            let done_for_selection = Rc::clone(&on_done);
-            let done_for_cancel = on_done;
-            crate::ui::selection::start_selection(
-                app,
+            (
                 root,
-                move |root, rect, mode| {
-                    let outcome = match crate::render::crop_surface(&root, rect) {
-                        Ok(cropped) => {
-                            open_surface_and_classify(&app_for_selection, cropped, mode.runs_ocr())
-                        }
-                        Err(error) => {
-                            eprintln!("capture failed: {error}");
-                            CaptureOutcome::CaptureFailed
-                        }
-                    };
-                    done_for_selection(outcome);
-                },
-                move || done_for_cancel(CaptureOutcome::Cancelled),
-            );
+                crate::ui::selection::SelectionScaleMode::MonitorScaleFactor,
+            )
         }
         SessionBackend::Portal => {
-            let outcome = match capture_region(SessionBackend::Portal) {
-                Ok(result) => open_surface_and_classify(app, result.surface, false),
-                Err(CaptureError::Cancelled) => CaptureOutcome::Cancelled,
+            let root = match crate::runtime::block_on(crate::capture::wayland::capture_screen()) {
+                Ok(root) => root,
+                Err(CaptureError::Cancelled) => {
+                    on_done(CaptureOutcome::Cancelled);
+                    return;
+                }
+                Err(error) => {
+                    eprintln!("capture failed: {error}");
+                    on_done(CaptureOutcome::CaptureFailed);
+                    return;
+                }
+            };
+            (
+                root,
+                crate::ui::selection::SelectionScaleMode::FitRootToLogicalMonitors,
+            )
+        }
+    };
+    let app_for_selection = app.clone();
+    let done_for_selection = Rc::clone(&on_done);
+    let done_for_cancel = on_done;
+    crate::ui::selection::start_selection(
+        app,
+        root,
+        scale_mode,
+        move |root, rect, mode| {
+            let outcome = match crate::render::crop_surface(&root, rect) {
+                Ok(cropped) => {
+                    open_surface_and_classify(&app_for_selection, cropped, mode.runs_ocr())
+                }
                 Err(error) => {
                     eprintln!("capture failed: {error}");
                     CaptureOutcome::CaptureFailed
                 }
             };
-            on_done(outcome);
-        }
-    }
+            done_for_selection(outcome);
+        },
+        move || done_for_cancel(CaptureOutcome::Cancelled),
+    );
 }
 
 fn schedule_capture_flow<F>(app: &gtk4::Application, on_done: F)

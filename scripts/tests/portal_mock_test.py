@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""End-to-end tests for the Wayland XDG portal capture path with a mock portal.
+"""End-to-end tests for Wayland full-desktop capture with mock D-Bus services.
 
 Runs the real snipdraft binary in a private D-Bus session against a fake
-org.freedesktop.portal.Screenshot service. This exercises session detection,
-the portal request/Response handshake, URI validation, and the saved PNG
-without needing a Wayland compositor.
+Cinnamon compositor screenshot service and a fake XDG portal Screenshot
+service. This exercises source selection, request options, URI validation,
+cancellation, and temp/portal file cleanup without a Wayland compositor.
 """
 
 from __future__ import annotations
@@ -19,7 +19,11 @@ import tempfile
 import time
 import zlib
 
-ROOT = pathlib.Path(__file__).resolve().parents[2] if len(pathlib.Path(__file__).resolve().parents) > 2 else pathlib.Path.cwd()
+ROOT = (
+    pathlib.Path(__file__).resolve().parents[2]
+    if len(pathlib.Path(__file__).resolve().parents) > 2
+    else pathlib.Path.cwd()
+)
 DEFAULT_BIN = ROOT / "target" / "debug" / "snipdraft"
 REQUEST_PREFIX = "/org/freedesktop/portal/desktop/request"
 
@@ -39,13 +43,6 @@ def make_png(width: int, height: int) -> bytes:
         + chunk(b"IDAT", zlib.compress(raw))
         + chunk(b"IEND", b"")
     )
-
-
-def png_dimensions(path: pathlib.Path) -> tuple[int, int]:
-    data = path.read_bytes()
-    if data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR":
-        raise AssertionError(f"{path} is not a PNG")
-    return struct.unpack(">II", data[16:24])
 
 
 def find_saved_pngs(root: pathlib.Path) -> list[pathlib.Path]:
@@ -95,6 +92,10 @@ def pump_until(predicate, timeout: float) -> bool:
     return predicate()
 
 
+def pump_for(seconds: float) -> None:
+    pump_until(lambda: False, seconds)
+
+
 def run_tests() -> None:
     reexec_if_needed()
     import dbus
@@ -104,8 +105,18 @@ def run_tests() -> None:
 
     dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
     bus = dbus.SessionBus()
-    bus_name = dbus.service.BusName("org.freedesktop.portal.Desktop", bus)
-    state: dict[str, object] = {"mode": "success", "uri": "", "requests": []}
+    _portal_name = dbus.service.BusName("org.freedesktop.portal.Desktop", bus)
+    state: dict[str, object] = {
+        "mode": "success",
+        "uri": "",
+        "requests": [],
+        "version": 2,
+        "targets": 1,
+        "cinnamon_calls": [],
+        "cinnamon_ok": True,
+        "cinnamon_png": make_png(800, 600),
+        "cinnamon_last_filename": "",
+    }
 
     class Request(dbus.service.Object):
         def __init__(self, connection, path):
@@ -131,7 +142,9 @@ def run_tests() -> None:
         )
         def Get(self, interface, prop):
             if interface == "org.freedesktop.portal.Screenshot" and prop == "version":
-                return dbus.UInt32(2, variant_level=1)
+                return dbus.UInt32(int(state["version"]), variant_level=1)
+            if interface == "org.freedesktop.portal.Screenshot" and prop == "AvailableTargets":
+                return dbus.UInt32(int(state["targets"]), variant_level=1)
             raise dbus.exceptions.DBusException(
                 f"Unknown property {interface}.{prop}",
                 name="org.freedesktop.DBus.Error.InvalidArgs",
@@ -144,7 +157,12 @@ def run_tests() -> None:
         )
         def GetAll(self, interface):
             if interface == "org.freedesktop.portal.Screenshot":
-                return {"version": dbus.UInt32(2, variant_level=1)}
+                props = {"version": dbus.UInt32(int(state["version"]), variant_level=1)}
+                if int(state["version"]) >= 3:
+                    props["AvailableTargets"] = dbus.UInt32(
+                        int(state["targets"]), variant_level=1
+                    )
+                return props
             return {}
 
         @dbus.service.method(
@@ -160,6 +178,7 @@ def run_tests() -> None:
                 "handle_token": token,
                 "modal": bool(options.get("modal", False)),
                 "interactive": bool(options.get("interactive", False)),
+                "target": int(options["target"]) if "target" in options else None,
                 "options": sorted(str(key) for key in options.keys()),
             }
             state["requests"].append(record)
@@ -182,19 +201,53 @@ def run_tests() -> None:
             GLib.timeout_add(80, emit)
             return dbus.ObjectPath(request_path)
 
-    portal = Portal(bus)
+    class CinnamonScreenshot(dbus.service.Object):
+        def __init__(self, connection):
+            super().__init__(connection, "/org/cinnamon/Screenshot")
+
+        @dbus.service.method(
+            "org.cinnamon.Screenshot",
+            in_signature="bsb",
+            out_signature="bs",
+        )
+        def Screenshot(self, include_cursor, filename, copy_to_clipboard):
+            path = str(filename)
+            state["cinnamon_calls"].append(
+                {
+                    "include_cursor": bool(include_cursor),
+                    "filename": path,
+                    "copy_to_clipboard": bool(copy_to_clipboard),
+                }
+            )
+            if not state["cinnamon_ok"]:
+                return (dbus.Boolean(False), dbus.String(""))
+            pathlib.Path(path).write_bytes(bytes(state["cinnamon_png"]))
+            state["cinnamon_last_filename"] = path
+            return (dbus.Boolean(True), dbus.String(path))
+
+    _portal = Portal(bus)
     binary = pathlib.Path(os.environ.get("SNIPDRAFT_BIN", DEFAULT_BIN))
     if not binary.is_file():
         raise SystemExit(f"snipdraft binary not found: {binary} (run cargo build)")
     base_env = os.environ.copy()
     base_env.pop("SNIPDRAFT_BACKEND", None)
+    base_env.pop("FLATPAK_ID", None)
     base_env["GDK_BACKEND"] = "x11"
 
-    def scenario(mode: str, uri: str = ""):
+    def scenario(
+        mode: str,
+        uri: str = "",
+        version: int = 2,
+        targets: int = 1,
+        desktop: str = "GNOME",
+    ):
         state["mode"] = mode
         state["uri"] = uri
         state["requests"] = []
-        with tempfile.TemporaryDirectory(prefix="snipdraft-portal-") as tmp:
+        state["version"] = version
+        state["targets"] = targets
+        state["cinnamon_calls"] = []
+        with tempfile.TemporaryDirectory(prefix="snipdraft-wayland-capture-") as tmp:
             home = pathlib.Path(tmp) / "home"
             home.mkdir()
             runtime = pathlib.Path(tmp) / "runtime"
@@ -206,7 +259,7 @@ def run_tests() -> None:
                     "XDG_RUNTIME_DIR": str(runtime),
                     "XDG_SESSION_TYPE": "wayland",
                     "WAYLAND_DISPLAY": "wayland-mock",
-                    "XDG_CURRENT_DESKTOP": "X-Cinnamon",
+                    "XDG_CURRENT_DESKTOP": desktop,
                 }
             )
             proc = subprocess.Popen(
@@ -218,41 +271,58 @@ def run_tests() -> None:
             )
             return proc, home
 
-    # 1. Successful portal response: saved PNG has mock dimensions and options are correct.
-    with tempfile.TemporaryDirectory(prefix="snipdraft-portal-src-") as src:
-        mock_png = pathlib.Path(src) / "capture.png"
-        mock_png.write_bytes(make_png(640, 400))
-        uri = mock_png.as_uri()
-        proc, home = scenario("success", uri)
+    def stop(proc: subprocess.Popen[str]) -> None:
+        proc.terminate()
         try:
-            found = pump_until(lambda: bool(find_saved_pngs(home)), timeout=15)
-            assert found, f"no PNG saved; stderr={proc.stderr.read() if proc.poll() is not None else 'running'}"
-            saved = find_saved_pngs(home)
-            assert len(saved) == 1, f"expected one saved PNG, got {saved}"
-            assert png_dimensions(saved[0]) == (640, 400), png_dimensions(saved[0])
-            assert not proc.poll() == 0, "editor flow should still be running after save"
-            reqs = state["requests"]
-            assert len(reqs) == 1, reqs
-            req = reqs[0]
-            assert req["modal"] is True and req["interactive"] is True, req
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait(timeout=5)
+
+    # 1. Portal success captures the full desktop and opens the selection overlay.
+    with tempfile.TemporaryDirectory(prefix="snipdraft-portal-src-") as src:
+        source_png = pathlib.Path(src) / "Screenshot from test.png"
+        source_png.write_bytes(make_png(800, 600))
+        proc, home = scenario("success", source_png.as_uri())
+        try:
+            assert pump_until(lambda: len(state["requests"]) == 1, timeout=15), "portal request not recorded"
+            pump_for(0.6)
+            assert proc.poll() is None, f"selection overlay exited: {proc.stderr.read() if proc.poll() is not None else ''}"
+            assert not find_saved_pngs(home), "capture must wait for user selection"
+            req = state["requests"][0]
+            assert req["modal"] is True, req
+            assert req["interactive"] is False, req
+            assert req["target"] is None, req
+            assert "target" not in req["options"], req
             assert req["parent_window"] == ""
             assert req["handle_token"]
-            assert "handle_token" in req["options"]
+            assert "handle_token" in req["options"], req
+            assert pump_until(lambda: not source_png.exists(), timeout=5), "portal source PNG not cleaned up"
         finally:
-            proc.terminate()
-            try:
-                proc.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-                proc.wait(timeout=5)
+            stop(proc)
 
-    # 2. Portal cancellation exits 2 and creates no file.
+    # 2. Version 3 portal with Area support still uses non-interactive capture and no target.
+    with tempfile.TemporaryDirectory(prefix="snipdraft-portal-v3-") as src:
+        source_png = pathlib.Path(src) / "Screenshot from v3.png"
+        source_png.write_bytes(make_png(800, 600))
+        proc, home = scenario("success", source_png.as_uri(), version=3, targets=1 | 2 | 4 | 8)
+        try:
+            assert pump_until(lambda: len(state["requests"]) == 1, timeout=15)
+            pump_for(0.5)
+            assert proc.poll() is None
+            req = state["requests"][0]
+            assert req["interactive"] is False, req
+            assert req["target"] is None, req
+            assert "target" not in req["options"], req
+        finally:
+            stop(proc)
+
+    # 3. Portal cancellation exits 2 and creates no file.
     proc, home = scenario("cancel")
-    rc = None
     try:
         pump_until(lambda: proc.poll() is not None, timeout=15)
         rc = proc.wait(timeout=1)
-        out, err = proc.communicate(timeout=1)
+        _out, err = proc.communicate(timeout=1)
         assert rc == 2, f"expected exit 2, got {rc}, stderr={err!r}"
         assert not find_saved_pngs(home), find_saved_pngs(home)
         assert "capture failed" not in err, err
@@ -261,12 +331,12 @@ def run_tests() -> None:
         if proc.poll() is None:
             proc.kill()
 
-    # 3. Non-local portal URI is rejected with exit 3 and creates no file.
+    # 4. Non-local portal URI is rejected with exit 3 and creates no file.
     proc, home = scenario("success", "https://example.invalid/shot.png")
     try:
         pump_until(lambda: proc.poll() is not None, timeout=15)
         rc = proc.wait(timeout=1)
-        out, err = proc.communicate(timeout=1)
+        _out, err = proc.communicate(timeout=1)
         assert rc == 3, f"expected exit 3, got {rc}, stderr={err!r}"
         assert "invalid portal URI" in err, err
         assert not find_saved_pngs(home), find_saved_pngs(home)
@@ -274,12 +344,12 @@ def run_tests() -> None:
         if proc.poll() is None:
             proc.kill()
 
-    # 4. Portal "other" error maps to capture failure exit 3.
+    # 5. Portal "other" error maps to capture failure exit 3.
     proc, home = scenario("other")
     try:
         pump_until(lambda: proc.poll() is not None, timeout=15)
         rc = proc.wait(timeout=1)
-        out, err = proc.communicate(timeout=1)
+        _out, err = proc.communicate(timeout=1)
         assert rc == 3, f"expected exit 3, got {rc}, stderr={err!r}"
         assert "portal capture failed" in err, err
         assert not find_saved_pngs(home), find_saved_pngs(home)
@@ -287,7 +357,48 @@ def run_tests() -> None:
         if proc.poll() is None:
             proc.kill()
 
-    print("portal mock tests passed (4 scenarios)")
+    # Cinnamon compositor service is present only for the Cinnamon scenarios.
+    _cinnamon_name = dbus.service.BusName("org.cinnamon.Screenshot", bus)
+    _cinnamon = CinnamonScreenshot(bus)
+
+    # 6. Cinnamon compositor captures full-screen and opens the selection overlay.
+    with tempfile.TemporaryDirectory(prefix="snipdraft-cinnamon-src-") as src:
+        source_png = pathlib.Path(src) / "Screenshot from fallback.png"
+        source_png.write_bytes(make_png(800, 600))
+        state["cinnamon_png"] = make_png(800, 600)
+        state["cinnamon_ok"] = True
+        proc, home = scenario("success", source_png.as_uri(), desktop="X-Cinnamon")
+        try:
+            assert pump_until(lambda: len(state["cinnamon_calls"]) == 1, timeout=15)
+            pump_for(0.6)
+            assert proc.poll() is None, f"selection overlay exited: {proc.stderr.read() if proc.poll() is not None else ''}"
+            assert not find_saved_pngs(home), "capture must wait for user selection"
+            assert len(state["requests"]) == 0, "portal must not be called when Cinnamon succeeds"
+            call = state["cinnamon_calls"][0]
+            assert call["include_cursor"] is False, call
+            assert call["copy_to_clipboard"] is False, call
+            temp_file = pathlib.Path(str(state["cinnamon_last_filename"]))
+            assert pump_until(lambda: not temp_file.exists(), timeout=5), "Cinnamon temp PNG not cleaned up"
+        finally:
+            stop(proc)
+
+    # 7. Cinnamon failure falls back to the standard portal path.
+    with tempfile.TemporaryDirectory(prefix="snipdraft-cinnamon-fallback-") as src:
+        source_png = pathlib.Path(src) / "Screenshot from portal.png"
+        source_png.write_bytes(make_png(800, 600))
+        state["cinnamon_ok"] = False
+        proc, home = scenario("success", source_png.as_uri(), desktop="X-Cinnamon")
+        try:
+            assert pump_until(lambda: len(state["requests"]) == 1, timeout=15)
+            pump_for(0.6)
+            assert proc.poll() is None, "selection overlay exited after portal fallback"
+            assert len(state["cinnamon_calls"]) == 1
+            assert state["requests"][0]["interactive"] is False
+            assert state["requests"][0]["target"] is None
+        finally:
+            stop(proc)
+
+    print("wayland capture mock tests passed (7 scenarios)")
 
 
 if __name__ == "__main__":

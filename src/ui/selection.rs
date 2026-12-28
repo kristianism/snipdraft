@@ -28,6 +28,66 @@ impl SelectionMode {
     }
 }
 
+/// How logical monitor geometry maps to pixels in the captured root surface.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SelectionScaleMode {
+    /// X11: multiply by each monitor's GDK scale factor.
+    MonitorScaleFactor,
+    /// Wayland: derive one uniform physical/logical scale from the full-desktop image.
+    FitRootToLogicalMonitors,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct LogicalBounds {
+    min_x: f64,
+    min_y: f64,
+    width: f64,
+    height: f64,
+}
+
+fn logical_bounds(monitors: &[(f64, f64, f64, f64)]) -> Option<LogicalBounds> {
+    let first = *monitors.first()?;
+    let mut min_x = first.0;
+    let mut min_y = first.1;
+    let mut max_x = first.0 + first.2;
+    let mut max_y = first.1 + first.3;
+    for &(x, y, width, height) in monitors {
+        min_x = min_x.min(x);
+        min_y = min_y.min(y);
+        max_x = max_x.max(x + width);
+        max_y = max_y.max(y + height);
+    }
+    let width = max_x - min_x;
+    let height = max_y - min_y;
+    if width <= 0.0 || height <= 0.0 || !width.is_finite() || !height.is_finite() {
+        return None;
+    }
+    Some(LogicalBounds {
+        min_x,
+        min_y,
+        width,
+        height,
+    })
+}
+
+fn fit_root_scale(root_width: i32, root_height: i32, bounds: LogicalBounds) -> Option<f64> {
+    let root_width = f64::from(root_width);
+    let root_height = f64::from(root_height);
+    if root_width <= 0.0 || root_height <= 0.0 {
+        return None;
+    }
+    let scale_x = root_width / bounds.width;
+    let scale_y = root_height / bounds.height;
+    if !scale_x.is_finite() || !scale_y.is_finite() || scale_x <= 0.0 || scale_y <= 0.0 {
+        return None;
+    }
+    let largest = scale_x.max(scale_y);
+    if (scale_x - scale_y).abs() / largest > 0.01 {
+        return None;
+    }
+    Some(f64::midpoint(scale_x, scale_y))
+}
+
 fn mode_tooltip(mode: SelectionMode, selected: bool) -> &'static str {
     match (mode, selected) {
         (SelectionMode::Snip, true) => "Snip region (selected)",
@@ -148,6 +208,7 @@ fn draw_surface(cr: &cairo::Context, surface: &ImageSurface, transform: CanvasTr
 pub fn start_selection<F, G>(
     app: &gtk4::Application,
     root: ImageSurface,
+    scale_mode: SelectionScaleMode,
     on_selected: F,
     on_cancel: G,
 ) where
@@ -175,19 +236,60 @@ pub fn start_selection<F, G>(
         return;
     }
 
+    let monitor_geometries: Vec<(f64, f64, f64, f64)> = (0..monitor_count)
+        .filter_map(|index| monitors.item(index).and_downcast::<gdk::Monitor>())
+        .map(|monitor| {
+            let geometry = monitor.geometry();
+            (
+                f64::from(geometry.x()),
+                f64::from(geometry.y()),
+                f64::from(geometry.width()),
+                f64::from(geometry.height()),
+            )
+        })
+        .collect();
+    let fit_root = if scale_mode == SelectionScaleMode::FitRootToLogicalMonitors {
+        logical_bounds(&monitor_geometries).and_then(|bounds| {
+            fit_root_scale(controller.root.width(), controller.root.height(), bounds)
+                .map(|scale| (bounds, scale))
+        })
+    } else {
+        None
+    };
+
     for index in 0..monitor_count {
         let Some(monitor) = monitors.item(index).and_downcast::<gdk::Monitor>() else {
             continue;
         };
         let geometry = monitor.geometry();
-        let scale = f64::from(monitor.scale_factor());
+        let monitor_scale = f64::from(monitor.scale_factor());
+        let (origin_x, origin_y, width, height, scale, default_width, default_height) =
+            if let Some((bounds, fit_scale)) = fit_root {
+                let x = (f64::from(geometry.x()) - bounds.min_x) * fit_scale;
+                let y = (f64::from(geometry.y()) - bounds.min_y) * fit_scale;
+                let w = f64::from(geometry.width()) * fit_scale;
+                let h = f64::from(geometry.height()) * fit_scale;
+                (x, y, w, h, fit_scale, geometry.width(), geometry.height())
+            } else {
+                let scale = monitor_scale.max(1.0);
+                let x = f64::from(geometry.x()) * scale;
+                let y = f64::from(geometry.y()) * scale;
+                let w = f64::from(geometry.width()) * scale;
+                let h = f64::from(geometry.height()) * scale;
+                (x, y, w, h, scale, 0, 0)
+            };
         let (Ok(origin_x), Ok(origin_y), Ok(width), Ok(height)) = (
-            rounded_i32(f64::from(geometry.x()) * scale),
-            rounded_i32(f64::from(geometry.y()) * scale),
-            rounded_i32(f64::from(geometry.width()) * scale),
-            rounded_i32(f64::from(geometry.height()) * scale),
+            rounded_i32(origin_x),
+            rounded_i32(origin_y),
+            rounded_i32(width),
+            rounded_i32(height),
         ) else {
             continue;
+        };
+        let (default_width, default_height) = if fit_root.is_some() {
+            (default_width, default_height)
+        } else {
+            (width, height)
         };
         let Some(crop_rect) = IntRect::new(origin_x, origin_y, width, height)
             .and_then(|rect| rect.clamp_inside(controller.root.width(), controller.root.height()))
@@ -198,11 +300,9 @@ pub fn start_selection<F, G>(
         let Ok(monitor_surface) = crop_surface(&controller.root, crop_rect) else {
             continue;
         };
-        let Ok(mapping) = MonitorMapping::new(
-            f64::from(crop_rect.x()),
-            f64::from(crop_rect.y()),
-            scale.max(1.0),
-        ) else {
+        let Ok(mapping) =
+            MonitorMapping::new(f64::from(crop_rect.x()), f64::from(crop_rect.y()), scale)
+        else {
             continue;
         };
         let image = Rc::new(monitor_surface);
@@ -422,7 +522,7 @@ pub fn start_selection<F, G>(
         };
         window.add_controller(keys);
 
-        window.set_default_size(width, height);
+        window.set_default_size(default_width.max(1), default_height.max(1));
         window.fullscreen_on_monitor(&monitor);
         window.present();
         area.grab_focus();
@@ -473,5 +573,37 @@ mod tests {
             mode_accessible_label(SelectionMode::ReadText, false),
             "Read Text"
         );
+    }
+
+    #[test]
+    fn fit_root_scale_handles_fractional_wayland_scale() {
+        let bounds = logical_bounds(&[(0.0, 0.0, 1600.0, 1000.0)]).unwrap();
+        assert_eq!(fit_root_scale(2560, 1600, bounds), Some(1.6));
+    }
+
+    #[test]
+    fn fit_root_scale_handles_integer_hidpi_and_offsets() {
+        let bounds = logical_bounds(&[(0.0, 0.0, 800.0, 600.0)]).unwrap();
+        assert_eq!(fit_root_scale(1600, 1200, bounds), Some(2.0));
+
+        let offset_bounds =
+            logical_bounds(&[(-800.0, 0.0, 800.0, 600.0), (0.0, 0.0, 800.0, 600.0)]).unwrap();
+        assert_eq!(offset_bounds.min_x, -800.0);
+        assert_eq!(offset_bounds.width, 1600.0);
+        assert_eq!(fit_root_scale(3200, 1200, offset_bounds), Some(2.0));
+    }
+
+    #[test]
+    fn fit_root_scale_rejects_non_uniform_layout() {
+        let bounds = logical_bounds(&[(0.0, 0.0, 1600.0, 1000.0)]).unwrap();
+        let mismatched = LogicalBounds {
+            min_x: 0.0,
+            min_y: 0.0,
+            width: 1600.0,
+            height: 1200.0,
+        };
+        assert_eq!(fit_root_scale(2560, 1600, mismatched), None);
+        assert_eq!(fit_root_scale(0, 1600, bounds), None);
+        assert_eq!(logical_bounds(&[]), None);
     }
 }

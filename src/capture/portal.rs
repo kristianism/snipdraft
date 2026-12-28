@@ -1,13 +1,24 @@
-//! XDG desktop portal interactive screenshot capture.
+//! XDG desktop portal full-screen screenshot capture.
+
+use std::path::Path;
+use std::time::Duration;
 
 use ashpd::desktop::ResponseError;
 use ashpd::desktop::screenshot::Screenshot;
 
 use crate::capture::CaptureError;
 
-pub async fn capture_interactive() -> Result<cairo::ImageSurface, CaptureError> {
+/// Requests a non-interactive full-screen screenshot through the portal and
+/// decodes it into a Cairo surface.
+///
+/// # Errors
+///
+/// Returns [`CaptureError::Cancelled`] when the portal denies or cancels the
+/// request, [`CaptureError::InvalidPortalUri`] for a non-local URI, or
+/// [`CaptureError::Portal`]/[`CaptureError::Image`] for call or decode failures.
+pub async fn capture_screen() -> Result<cairo::ImageSurface, CaptureError> {
     let response = Screenshot::request()
-        .interactive(true)
+        .interactive(false)
         .modal(true)
         .send()
         .await
@@ -21,13 +32,76 @@ pub async fn capture_interactive() -> Result<cairo::ImageSurface, CaptureError> 
         .map_err(|()| CaptureError::InvalidPortalUri)?;
     let mut file =
         std::fs::File::open(&path).map_err(|error| CaptureError::Image(error.to_string()))?;
-    cairo::ImageSurface::create_from_png(&mut file)
-        .map_err(|error| CaptureError::Image(error.to_string()))
+    let surface = cairo::ImageSurface::create_from_png(&mut file)
+        .map_err(|error| CaptureError::Image(error.to_string()))?;
+    if should_cleanup_portal_file(&path) && portal_file_is_recent(&path) {
+        let _ = std::fs::remove_file(&path);
+    }
+    Ok(surface)
+}
+
+fn portal_file_is_recent(path: &Path) -> bool {
+    let Ok(modified) = std::fs::metadata(path).and_then(|metadata| metadata.modified()) else {
+        return false;
+    };
+    modified
+        .elapsed()
+        .is_ok_and(|age| age <= Duration::from_secs(30))
 }
 
 fn map_portal_error(error: ashpd::Error) -> CaptureError {
     match error {
         ashpd::Error::Response(ResponseError::Cancelled) => CaptureError::Cancelled,
         other => CaptureError::Portal(other.to_string()),
+    }
+}
+
+fn should_cleanup_portal_file(path: &Path) -> bool {
+    let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+        return false;
+    };
+    let in_snipdraft_folder = path
+        .parent()
+        .and_then(Path::file_name)
+        .and_then(|name| name.to_str())
+        .is_some_and(|parent| parent == "Snipdraft");
+    !in_snipdraft_folder
+        && name.starts_with("Screenshot from ")
+        && path
+            .extension()
+            .and_then(|extension| extension.to_str())
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("png"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn portal_cleanup_only_removes_generated_screenshot_files() {
+        assert!(should_cleanup_portal_file(Path::new(
+            "/home/user/Pictures/Screenshot from 2026-12-28 23-00-00.png"
+        )));
+        assert!(should_cleanup_portal_file(Path::new(
+            "/run/user/1000/doc/abc/Screenshot from 2026-12-28 23-00-00.png"
+        )));
+        assert!(!should_cleanup_portal_file(Path::new(
+            "/home/user/Pictures/Snipdraft/Screenshot from note.png"
+        )));
+        assert!(!should_cleanup_portal_file(Path::new(
+            "/home/user/Pictures/holiday.png"
+        )));
+        assert!(!should_cleanup_portal_file(Path::new(
+            "/home/user/Pictures/Screenshot from note.jpg"
+        )));
+    }
+
+    #[test]
+    fn portal_cleanup_requires_a_recent_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let fresh = dir.path().join("Screenshot from now.png");
+        std::fs::write(&fresh, b"png").unwrap();
+        assert!(portal_file_is_recent(&fresh));
+        assert!(!portal_file_is_recent(&dir.path().join("missing.png")));
     }
 }

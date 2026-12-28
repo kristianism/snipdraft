@@ -1,11 +1,11 @@
 //! Local screenshot capture backends and capture result types.
 
+pub(crate) mod cinnamon;
 pub(crate) mod portal;
+pub(crate) mod wayland;
 pub mod x11;
 
 use thiserror::Error;
-
-use crate::session::SessionBackend;
 
 /// Failures reported by capture backends and pixel conversion.
 #[derive(Debug, Error)]
@@ -38,6 +38,9 @@ pub enum CaptureError {
     /// The XDG desktop portal screenshot request failed.
     #[error("portal capture failed: {0}")]
     Portal(String),
+    /// The Cinnamon compositor screenshot request failed.
+    #[error("Cinnamon compositor capture failed: {0}")]
+    Cinnamon(String),
     /// Image decoding or Cairo surface creation failed.
     #[error("image decode failed: {0}")]
     Image(String),
@@ -48,8 +51,8 @@ pub enum CaptureError {
 pub enum CaptureOrigin {
     /// Captured from the X11 root window for the custom selection overlay.
     X11Selection,
-    /// Captured through the interactive XDG desktop portal.
-    PortalImage,
+    /// Captured through the Wayland full-desktop path.
+    WaylandImage,
 }
 
 /// Captured image surface together with the backend that produced it.
@@ -70,19 +73,4 @@ pub trait CapturePort {
     /// Returns [`CaptureError::Cancelled`] on user cancellation or a backend
     /// specific error when capture fails.
     fn capture_region(&self) -> Result<CaptureResult, CaptureError>;
-}
-
-pub(crate) fn capture_region(backend: SessionBackend) -> Result<CaptureResult, CaptureError> {
-    match backend {
-        SessionBackend::X11 => x11::capture_root().map(|surface| CaptureResult {
-            surface,
-            origin: CaptureOrigin::X11Selection,
-        }),
-        SessionBackend::Portal => {
-            crate::runtime::block_on(portal::capture_interactive()).map(|surface| CaptureResult {
-                surface,
-                origin: CaptureOrigin::PortalImage,
-            })
-        }
-    }
 }
