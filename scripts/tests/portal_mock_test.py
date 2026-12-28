@@ -105,7 +105,7 @@ def run_tests() -> None:
 
     dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
     bus = dbus.SessionBus()
-    dbus.service.BusName("org.freedesktop.portal.Desktop", bus)
+    _portal_name = dbus.service.BusName("org.freedesktop.portal.Desktop", bus)
     state: dict[str, object] = {
         "mode": "success",
         "uri": "",
@@ -225,7 +225,7 @@ def run_tests() -> None:
             state["cinnamon_last_filename"] = path
             return (dbus.Boolean(True), dbus.String(path))
 
-    Portal(bus)
+    _portal = Portal(bus)
     binary = pathlib.Path(os.environ.get("SNIPDRAFT_BIN", DEFAULT_BIN))
     if not binary.is_file():
         raise SystemExit(f"snipdraft binary not found: {binary} (run cargo build)")
@@ -296,7 +296,7 @@ def run_tests() -> None:
             assert "target" not in req["options"], req
             assert req["parent_window"] == ""
             assert req["handle_token"]
-            assert req["handle_token"] in req["options"]
+            assert "handle_token" in req["options"], req
             assert pump_until(lambda: not source_png.exists(), timeout=5), "portal source PNG not cleaned up"
         finally:
             stop(proc)
@@ -359,7 +359,7 @@ def run_tests() -> None:
 
     # Cinnamon compositor service is present only for the Cinnamon scenarios.
     _cinnamon_name = dbus.service.BusName("org.cinnamon.Screenshot", bus)
-    CinnamonScreenshot(bus)
+    _cinnamon = CinnamonScreenshot(bus)
 
     # 6. Cinnamon compositor captures full-screen and opens the selection overlay.
     with tempfile.TemporaryDirectory(prefix="snipdraft-cinnamon-src-") as src:

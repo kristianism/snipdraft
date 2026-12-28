@@ -1,6 +1,7 @@
 //! XDG desktop portal full-screen screenshot capture.
 
 use std::path::Path;
+use std::time::Duration;
 
 use ashpd::desktop::ResponseError;
 use ashpd::desktop::screenshot::Screenshot;
@@ -33,10 +34,19 @@ pub async fn capture_screen() -> Result<cairo::ImageSurface, CaptureError> {
         std::fs::File::open(&path).map_err(|error| CaptureError::Image(error.to_string()))?;
     let surface = cairo::ImageSurface::create_from_png(&mut file)
         .map_err(|error| CaptureError::Image(error.to_string()))?;
-    if should_cleanup_portal_file(&path) {
+    if should_cleanup_portal_file(&path) && portal_file_is_recent(&path) {
         let _ = std::fs::remove_file(&path);
     }
     Ok(surface)
+}
+
+fn portal_file_is_recent(path: &Path) -> bool {
+    let Ok(modified) = std::fs::metadata(path).and_then(|metadata| metadata.modified()) else {
+        return false;
+    };
+    modified
+        .elapsed()
+        .is_ok_and(|age| age <= Duration::from_secs(30))
 }
 
 fn map_portal_error(error: ashpd::Error) -> CaptureError {
@@ -84,5 +94,14 @@ mod tests {
         assert!(!should_cleanup_portal_file(Path::new(
             "/home/user/Pictures/Screenshot from note.jpg"
         )));
+    }
+
+    #[test]
+    fn portal_cleanup_requires_a_recent_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let fresh = dir.path().join("Screenshot from now.png");
+        std::fs::write(&fresh, b"png").unwrap();
+        assert!(portal_file_is_recent(&fresh));
+        assert!(!portal_file_is_recent(&dir.path().join("missing.png")));
     }
 }
