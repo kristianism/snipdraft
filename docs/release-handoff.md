@@ -93,11 +93,18 @@ Recorded evidence is from the engineering container host (aarch64) and package w
 - Flatpak `flatpak info --show-permissions` for the installed bundle showed only `shared=ipc`, `sockets=x11;wayland;fallback-x11`, `devices=dri`, `filesystems=xdg-pictures/Snipdraft:create`, and `TESSDATA_PREFIX=/app/share/tessdata`; no `share=network`, no host/home filesystem access.
 - Bundle contents checked: `/app/bin/snipdraft`, desktop entry, AppStream metainfo, app icon, and 15 action icons (at least the 12 required).
 - `appstreamcli validate --no-net assets/io.github.kristianism.Snipdraft.metainfo.xml` succeeds; the Flatpak build also ran the host `appstreamcli compose` step successfully after installing `librsvg2-common` and `elfutils`.
-- A syscall-level `strace -f -e trace=network` during interactive capture/annotate/OCR/save/copy/close was not run because those actions need a real display session; record as a remaining manual evidence gap. The codebase contains no network client and the Flatpak permissions grant no network.
+- A syscall-level `strace -f -e trace=network` run through interactive capture/annotate/OCR/save/copy/close on the Mint 27 laptop under Xvfb recorded only AF_UNIX sockets and zero IPv4/IPv6 network syscalls (details below). The codebase contains no network client and the Flatpak permissions grant no network.
+- **2026-12-28 laptop evidence (KRISTIAN-YOGA):** Linux Mint 27, kernel `7.0.0-56-generic`, Intel i7-1360P, 16 GB RAM, eDP-1 3200x2000 at GDK scale 2 (Xft.dpi 173), X11 Cinnamon session, `snipdraft 0.1.0` installed at `/usr/local/bin` (built 2026-12-28 16:12 +0800), Tesseract 5.5.0. Scripted capture/OCR flows ran under Xvfb `:99` (1600x900) on the laptop with temporary HOME and synthetic desktop; idle measurements ran on real `DISPLAY=:0`.
+  - Startup: `snipdraft --version` 10 runs median 24.63 ms (21.06-34.22 ms); idle window visible on 3 launches 286.53 / 423.07 / 384.05 ms; idle VmRSS 125,648 / 125,688 / 125,612 kB.
+  - RSS after near-full-screen capture/editor 268,972 kB; with OCR results open 270,168 kB and 272,896 kB on a repeat trace run.
+  - Privacy trace (`strace -f -e trace=network -o ... snipdraft capture --region` through Read Text OCR, return to Pen, pen annotation, Copy flattened, Save annotated, Close): **0** lines with AF_INET/AF_INET6/sin_addr/sin6_addr; only 26 AF_UNIX socket lines; saved original and annotated PNGs in temp HOME. Raw trace was retained on the laptop at `/tmp/snipdraft-issue75/network-2026-12-28.trace` (335,868 bytes).
+  - HiDPI: GDK_SCALE=1 and GDK_SCALE=2 Xvfb drags of physical (200,150)-(800,550) both saved 600x400 PNG; real laptop GDK scale is 2 (1600x1000 logical over 3200x2000 physical). 125%/150% were not separately tested (X11 integer GDK scaling; Cinnamon fractional scaling disabled).
+  - Multi-monitor and Wayland portal checks remain pending: laptop has one output `eDP-1`; active session is X11 (`cinnamon-wayland.desktop` exists but switching would end the active session).
 
 ## Skips and known gaps
 
-- Real Mint 22 x86_64 installer run, real desktop capture/OCR/annotation interaction, global shortcut execution, HiDPI multi-monitor verification, and syscall network trace remain manual checks.
+- Real Mint 22 x86_64 installer run remains a manual check; Mint 27 owner confirmation is recorded above.
+- Multi-monitor real-hardware selection and a real Wayland portal session remain untested (laptop has one X11 output); Flatpak real-session desktop interaction and immutable-host validation remain manual.
 - Flatpak-only desktop with immutable/ostree software (for example Fedora Silverblue) was not run; the Flatpak fallback path was exercised on Debian 12 arm64.
 - Flathub, AUR, COPR/OBS, and APT repository publication are out of scope and require separate approval.
 
