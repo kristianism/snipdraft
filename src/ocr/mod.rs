@@ -1,5 +1,6 @@
 //! Local OCR result types and Tesseract-backed parsing modules.
 
+pub mod preprocess;
 pub mod selection;
 pub mod tesseract;
 pub mod tsv;
@@ -52,4 +53,7 @@ pub enum OcrError {
     /// Tesseract TSV output could not be decoded or contained invalid bounds.
     #[error("OCR output could not be parsed: {0}")]
     Parse(String),
+    /// The image could not be prepared for local OCR.
+    #[error("OCR image preparation failed: {0}")]
+    Prepare(String),
 }

@@ -79,6 +79,7 @@ The deferred scope above is tracked on GitHub Project #6, in the slice issues fo
 - Requested by Kristian on 2026-12-27: replace the inert rectangular control on the selection overlay toolbar with a Read Text mode that selects a screen region and runs local OCR on that portion.
 - Requested by Kristian on 2026-12-27: increase toolbar and action icons by at least 3 points for visibility (16 px glyphs to 20 px; title-bar app icon 18 px to 22 px).
 - Reported by Kristian on 2026-12-27: `sudo make install` was rejected and left the user to run `make install` and enter the sudo password again; accept both invocations while still building with the invoking normal user's toolchain.
+- Requested by Kristian on 2026-12-27: allow returning from Read Text to annotation by choosing an annotation tool, and improve OCR readability with local contrast normalization.
 - Repository: https://github.com/kristianism/snipdraft, default branch `main`, initial commit `b5203e7`, MIT license.
 - Project board: https://github.com/users/kristianism/projects/6.
 - Slices 0 through 7 are implemented: contract, Rust core, X11/portal capture, atomic storage, annotations, GTK selection/editor UI, local OCR, desktop metadata, and Debian packaging.
@@ -108,4 +109,4 @@ The deferred scope above is tracked on GitHub Project #6, in the slice issues fo
   - #42 Slice 28: refresh Cinnamon application menu after `make install`.
 - SD-12 is implemented on main at 8f4ffff and 22bf8a4: shared dark theme and title bar, idle window with New, floating shortcut overlay toolbar, grouped editor toolbar, responsive footer, and omitted-control boundaries. Mint follow-up #30 adds draggable window handles, removes the OCR sidebar in favor of on-canvas selection with a compact floating action bar, documents `Ctrl+Alt+S` shortcut setup, and adds a menu-visible `make install` target. Xvfb renders reviewed for idle 600x330, overlay 1440x900, editor 640x480/1024x768/1100x750/1440x900, and OCR floating bar; real Mint desktop review remains required.
 
-Last reviewed: 2026-12-27 (selection-overlay Read Text region mode, 20 px toolbar/action icon glyphs, and single-step `sudo make install`).
+Last reviewed: 2026-12-27 (Read Text mode exits to annotation, local tile contrast OCR preprocessing, 20 px toolbar/action icons, single-step `sudo make install`).

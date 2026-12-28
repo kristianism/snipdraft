@@ -103,6 +103,11 @@ impl OcrPanel {
         }
     }
 
+    pub fn hide(&self) {
+        self.widget.set_visible(false);
+        self.copy.set_sensitive(false);
+    }
+
     fn clear_results(&self) {
         if let Some(controller) = self.controller.upgrade() {
             controller.set_text_selection(None);
