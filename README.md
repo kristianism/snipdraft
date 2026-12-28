@@ -64,12 +64,15 @@ sudo apt update
 sudo apt install -y build-essential pkg-config libgtk-4-dev libcairo2-dev \
   tesseract-ocr tesseract-ocr-eng librsvg2-common desktop-file-utils python3
 
-# Rust 1.100 or newer; skip this block if rustc --version already qualifies
+# Rust 1.100 or newer; skip this block if rustc --version already qualifies.
+# --profile minimal avoids rust-docs (~1.5 GB) and components not needed to build.
 if ! command -v rustup >/dev/null 2>&1; then
-  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.100.0
 fi
 source "$HOME/.cargo/env"
 rustc --version
+# Only for development checks: rustup component add rustfmt clippy
+# Already installed with rust-docs? Reclaim ~1.5 GB: rustup component remove rust-docs
 ```
 
 ### Build and install
@@ -101,6 +104,12 @@ Remove the local install with:
 ```bash
 make uninstall
 ```
+
+### Storage footprint
+
+- Native package (`.deb`, `.rpm`, Arch): roughly 1 to 1.5 MB downloaded and 3.3 MB installed for Snipdraft itself. GTK 4, Cairo, and Tesseract are shared system packages normally already present on Linux Mint desktop installs; Tesseract and its English data are about 15 MB.
+- Source install: the installed files are the same ~3.3 MB, but compiling needs a one-time Rust 1.100 toolchain (minimal profile ~0.5 GB), a Cargo crate cache (~0.2 GB), and temporary `target/` build scratch. None of that is needed at runtime: after `make install`, `cargo clean` and `rustup self uninstall` remove it. The default rustup profile adds `rust-docs`, about 1.5 GB on its own; the minimal command above skips it, and `rustup component remove rust-docs` removes it from an existing install.
+- Flatpak fallback: the Snipdraft bundle is about 5.4 MB, but the first install also downloads the shared `org.gnome.Platform//51` runtime (~1.1 GB installed) because GTK 4 is provided there. That runtime is shared with other GNOME Flatpak apps and is not needed on native-package targets; use the native package on Linux Mint, Ubuntu, Debian, Fedora, openSUSE, and Arch.
 
 ## Build and check
 
