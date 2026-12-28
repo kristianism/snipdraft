@@ -19,7 +19,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential pkg-config libgtk-4-dev libcairo2-dev xvfb xauth
+            build-essential pkg-config libgtk-4-dev libcairo2-dev xvfb xauth \
+            python3-dbus python3-gi dbus
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -41,6 +42,11 @@ jobs:
           tool: cargo-audit
 
       - run: cargo audit
+
+      - name: Wayland portal mock test
+        run: |
+          cargo build --locked
+          python3 scripts/tests/portal_mock_test.py
 
       - name: X11 capture tests when present
         run: |

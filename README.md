@@ -45,8 +45,9 @@ No release artifact is published yet. On Linux Mint, Ubuntu, or Debian, install 
 | Distribution (current as of 2026-12) | Native install | Notes |
 | --- | --- | --- |
 | Ubuntu 24.04 LTS | `.deb` (amd64/arm64) or source | GTK 4.14; apt rustc 1.75 is older than 1.100, so use rustup for source installs |
-| Ubuntu 26.04 LTS / Linux Mint 27 base | `.deb` (amd64/arm64) or source | GTK 4.22; apt rustc 1.93, use rustup for source installs |
-| Linux Mint 22.x (Ubuntu 24.04 base) | `.deb` or source | Primary Cinnamon X11 target; GTK 4.14 |
+| Linux Mint 27 (Ubuntu 26.04 base) | `.deb` (amd64/arm64) or source | Primary Cinnamon X11 target; GTK 4.22; apt rustc 1.93, use rustup for source installs |
+| Ubuntu 26.04 LTS | `.deb` (amd64/arm64) or source | Same base as Linux Mint 27; GTK 4.22 |
+| Linux Mint 22.x (Ubuntu 24.04 base) | `.deb` or source | Supported previous Mint release; GTK 4.14 |
 | Debian 13 stable | `.deb` or source | GTK 4.18; apt rustc 1.85, use rustup for source installs |
 | Debian 12 / Ubuntu 22.04 LTS | Flatpak only | GTK 4.8 / 4.6 is older than the required 4.10; pass `--fallback flatpak` explicitly |
 | Fedora 45 | Fedora RPM (x86_64) or source | GTK 4.24, distro Rust 1.100.1; arm64 uses Flatpak |
@@ -278,7 +279,7 @@ Read Text is never automatic; it runs only after clicking the Read Text toolbar 
 
 ### Wayland capture does not open a selection dialog
 
-Linux Mint 27 defaults to X11; test there first. On a Wayland session, Snipdraft uses the XDG Desktop Portal interactive screenshot request. If no dialog appears, check that the session portal is running, try `snipdraft capture --region` from a terminal, or log into the X11 session. Record the exact desktop/session when reporting a Wayland issue.
+Linux Mint 27 defaults to X11; test there first. On a Wayland session, Snipdraft uses the XDG Desktop Portal interactive screenshot request. Linux Mint 27 ships a **Cinnamon (Wayland)** session; log into it and run `snipdraft capture --region` from a terminal there to check the real portal path. If no dialog appears, check that `xdg-desktop-portal` and the `xapp` portal backend are running, try `snipdraft capture --region` from a terminal, or log into the X11 session. Record the exact desktop/session when reporting a Wayland issue.
 
 ## Usage
 
