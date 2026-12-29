@@ -111,6 +111,10 @@ esac
 case "$OUTPUT" in
     *" "*|*"	"*) die "output directory must not contain whitespace: $OUTPUT" ;;
 esac
+case "$OUTPUT" in
+    /*) ;;
+    *) OUTPUT="$PWD/$OUTPUT" ;;
+esac
 
 if [ -e "$OUTPUT" ]; then
     [ -d "$OUTPUT" ] || die "output path is not a directory: $OUTPUT"

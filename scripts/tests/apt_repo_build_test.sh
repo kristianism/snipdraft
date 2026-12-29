@@ -220,5 +220,19 @@ fi
 check test "$expect_fail" -eq 0
 check test ! -e "$TMP/out-nokey"
 
+# 14. Relative output paths build correctly from the caller's directory.
+REL_DIR="$TMP/relative-cwd"
+mkdir -p "$REL_DIR"
+expect_ok=0
+if (cd "$REL_DIR" && sh "$BUILDER" --input "$IN" --output rel-out --architectures amd64,arm64 --key "$FPR" >/dev/null 2>&1); then
+    expect_ok=1
+fi
+check test "$expect_ok" -eq 1
+check test -f "$REL_DIR/rel-out/dists/stable/InRelease"
+check test -f "$REL_DIR/rel-out/dists/stable/main/binary-amd64/Packages"
+check test -f "$REL_DIR/rel-out/dists/stable/main/binary-arm64/Packages"
+check test -f "$REL_DIR/rel-out/pool/main/s/snipdraft/snipdraft_0.1.0-1_amd64.deb"
+check test -z "$(find "$REL_DIR" -maxdepth 1 -name 'rel-out.tmp.*' -print)"
+
 printf '%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
