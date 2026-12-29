@@ -20,7 +20,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential pkg-config libgtk-4-dev libcairo2-dev xvfb xauth \
-            python3-dbus python3-gi dbus dpkg-dev apt-utils gnupg gpgv gzip
+            python3-dbus python3-gi dbus dpkg-dev apt-utils gnupg gpgv gzip \
+            openbox xdotool
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -59,6 +60,11 @@ jobs:
           if [ -f tests/x11_capture.rs ]; then
             xvfb-run -a -s "-screen 0 800x600x24" cargo test --all-features -- --ignored
           fi
+
+      - name: Title-bar click, drag, and double-click test
+        run: |
+          cargo build --locked
+          xvfb-run -a -s "-screen 0 1440x900x24" sh scripts/tests/titlebar_test.sh
 
   apt-repo-e2e:
     runs-on: ubuntu-24.04
