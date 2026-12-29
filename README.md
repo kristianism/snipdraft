@@ -1,34 +1,26 @@
 # Snipdraft
 
-Native Linux screenshot tool: capture a screen region, annotate it in place, and read text on-device with local OCR. Local-first, with no account, upload, or telemetry. Built for Linux Mint Cinnamon on X11, with the same selection overlay on Wayland.
+Native Linux screenshot tool: capture a screen region, annotate it in place, and read text from it with on-device OCR. Local-first, with no account, upload, or telemetry. Built for Linux Mint Cinnamon on X11, with the same selection overlay on Wayland.
 
 <p align="center">
   <img src="docs/screenshots/demo.gif" width="860" alt="Snipdraft demo: the region selection overlay dims a notes window, the capture opens in the editor with red annotations, and Read Text highlights the recognized lines and copies two of them">
 </p>
 
-*Demo recorded under Xvfb with a synthetic demo desktop: capture, annotate, then Read Text and copy selected lines. The OCR wait is cut in the clip. Reproduce it with `sh scripts/demo/record-demo.sh`.*
+*Demo recorded under Xvfb with a synthetic demo desktop: capture, annotate, then Read Text and copy selected lines. The OCR wait is cut in the clip.*
 
-## Install
+## Features
 
-Linux Mint, Ubuntu, Debian, Fedora, openSUSE, and Arch: the installer detects your distribution and architecture, verifies the release checksum, and installs with the system package manager.
-
-```bash
-curl -fsSL https://github.com/kristianism/snipdraft/releases/latest/download/install.sh | sh
-```
-
-Signed APT repository for automatic updates (Debian 13+, Ubuntu 24.04+, Linux Mint 22+, amd64 and arm64):
-
-```bash
-curl -fsSL https://kristianism.github.io/snipdraft/apt/install-apt-repo.sh | sh
-```
-
-Debian 12, Ubuntu 22.04, the RHEL family, and arm64 Fedora, openSUSE, or Arch are not packaged. Flatpak distribution is paused until a Flathub listing exists; build from source where the required GTK and Rust versions are available.
-
-Then run `snipdraft capture --region`, or bind `Ctrl+Alt+S` as shown in [Linux Mint Cinnamon shortcut setup](#linux-mint-cinnamon-shortcut-setup). Pinning a release, uninstalling, and the full support matrix are in [CLI installer](#cli-installer); building from a checkout is in [Install from source](#install-from-source-linux-mint-ubuntu-debian).
+- **Region capture:** press `Ctrl+Alt+S` or run `snipdraft capture --region`, then drag a rectangle on the dimmed overlay. The selected size is shown while dragging, and the overlay toolbar offers Snip and Read Text modes.
+- **Automatic local save:** every capture is saved as a PNG in `${XDG_PICTURES_DIR:-$HOME/Pictures}/Snipdraft` before the editor opens, with unique names and no overwrites.
+- **Annotations:** draw pen, rectangle, ellipse, arrow, and line marks in red, amber, green, blue, or purple, with undo and clear. Existing marks keep their color; Save writes a flattened copy and keeps the original.
+- **Local OCR:** Read Text runs Tesseract on the device, highlights recognized lines on the canvas, and copies only the lines you select. English is the supported language, and no image leaves the computer.
+- **Copy and output:** copy the current flattened image to the clipboard, save an annotated copy, or close without keeping annotations. `Ctrl+S` saves and `Ctrl+Z` undoes.
+- **Quiet by design:** no background process, tray icon, autostart entry, or running listener. Cinnamon launches Snipdraft on demand.
+- **Native installation:** packages for Debian/Ubuntu/Mint, Fedora, openSUSE, and Arch/Manjaro, plus a signed APT repository for automatic updates.
 
 ## Screenshots
 
-The clip above and the stills below are real renders of the current build under Xvfb with a synthetic demo desktop and no personal data; reproduce the clip with `sh scripts/demo/record-demo.sh`. Real Linux Mint desktop checks remain required manual evidence; see `docs/release-handoff.md`.
+The clip above and the stills below are real renders of the current build under Xvfb with a synthetic demo desktop and no personal data. Reproduce the clip with `sh scripts/demo/record-demo.sh`.
 
 <p align="center">
   <img src="docs/screenshots/home.png" width="420" alt="Snipdraft idle window with New, the selected Snip mode, and the Ctrl + Alt + S shortcut hint">
@@ -40,207 +32,135 @@ The clip above and the stills below are real renders of the current build under 
   <img src="docs/screenshots/capture.png" width="820" alt="Snipdraft region selection overlay: a dimmed desktop with a floating capture toolbar offering Snip and Read Text modes and a selected notes window labeled 820 x 608">
 </p>
 
-*Region selection: the desktop is dimmed outside the selected region, with the floating capture toolbar (Snip and Read Text modes) and a pixel-size label.*
+*Region selection: the desktop is dimmed outside the selection, with the floating Snip and Read Text toolbar and a pixel-size label.*
 
 <p align="center">
   <img src="docs/screenshots/editor.png" width="860" alt="Snipdraft editor showing a captured notes page with red pen, green rectangle, blue ellipse, and amber arrow annotations, the grouped toolbar, and the saved original path">
 </p>
 
-*Editor: non-destructive pen, rectangle, ellipse, arrow, and line annotations with selectable red, amber, green, blue, or purple color; existing marks keep their color, Save writes a flattened copy, and the footer keeps the original path.*
+*Editor: pen, rectangle, ellipse, arrow, and line annotations with selectable colors; Save writes a flattened copy and keeps the original path in the footer.*
 
 <p align="center">
   <img src="docs/screenshots/colors.png" width="500" alt="Snipdraft annotation color menu open under the toolbar color button, with Red, Amber, Green, Blue, and Purple swatches and Red selected">
 </p>
 
-*Annotation color: five swatches with tooltips and accessible names; the active swatch uses the checked state plus the accent border, and the chosen color applies to new annotations only.*
+*Annotation colors: five swatches apply to new annotations only; existing marks keep their color.*
 
 <p align="center">
   <img src="docs/screenshots/ocr.png" width="860" alt="Snipdraft Read Text result: recognized lines highlighted on the canvas, two lines selected, and a floating action bar reporting Copied 2 line(s)">
 </p>
 
-*Local OCR: Read Text runs Tesseract on the device, highlights recognized lines on the canvas, and copies only the selected lines from the floating action bar.*
+*Local OCR: Read Text highlights recognized lines on the canvas and copies only the selected lines from the floating action bar.*
 
-## Install from source (Linux Mint, Ubuntu, Debian)
+## Install
 
-Build from source when you want the current checkout or your distribution is not covered. On Linux Mint, Ubuntu, or Debian, install from a checkout with one build-and-install command. `make install` builds with your normal user's Rust toolchain, then asks for sudo only to copy the installed files. `sudo make install` also works: it rebuilds as your normal user before installing as root, so the password is entered only once.
+Snipdraft needs a 64-bit desktop with GTK 4.10 or newer. Debian 12, Ubuntu 22.04, and older systems are not supported; RHEL-family distributions and arm64 Fedora, openSUSE, and Arch are not packaged. No Flatpak package is available.
 
-### Linux distribution compatibility
-
-| Distribution (current as of 2026-12) | Native install | Notes |
+| System | Package | Architecture |
 | --- | --- | --- |
-| Ubuntu 24.04 LTS | `.deb` (amd64/arm64) or source | GTK 4.14; apt rustc 1.75 is older than 1.100, so use rustup for source installs |
-| Linux Mint 27 (Ubuntu 26.04 base) | `.deb` (amd64/arm64) or source | Primary Cinnamon X11 target; GTK 4.22; apt rustc 1.93, use rustup for source installs |
-| Ubuntu 26.04 LTS | `.deb` (amd64/arm64) or source | Same base as Linux Mint 27; GTK 4.22 |
-| Linux Mint 22.x (Ubuntu 24.04 base) | `.deb` or source | Supported previous Mint release; GTK 4.14 |
-| Debian 13 stable | `.deb` or source | GTK 4.18; apt rustc 1.85, use rustup for source installs |
-| Debian 12 / Ubuntu 22.04 LTS | Not supported | GTK 4.8 / 4.6 is older than the required 4.10; Flatpak is paused |
-| Fedora 45 | Fedora RPM (x86_64) or source | GTK 4.24, distro Rust 1.100.1; arm64 has no RPM |
-| openSUSE Leap 16.0 | openSUSE RPM (x86_64) or source | GTK 4.18, distro Rust 1.100.0; Tumbleweed shares the package names; arm64 has no RPM |
-| Arch / Manjaro x86_64 | Arch package or source | Arch ARM is not packaged |
-| RHEL / Rocky / Alma / CentOS | Not supported | No native RPM package; Flatpak is paused |
+| Debian 13+, Ubuntu 24.04+, Linux Mint 22+ | `.deb` | amd64, arm64 |
+| Fedora 45, openSUSE Leap 16.0 | `.rpm` | x86_64 |
+| Arch, Manjaro | `.pkg.tar.zst` | x86_64 |
 
-Release [v0.1.1](https://github.com/kristianism/snipdraft/releases/tag/v0.1.1) publishes `.deb`, RPM, and Arch artifacts built by the Package workflow, plus `install.sh` and `SHA256SUMS`; its Flatpak bundles are no longer offered (see [Packaging](#packaging)). Source installs on Debian 13, Ubuntu 24.04/26.04, and Linux Mint 22/27 still need rustup because the distro Rust packages are older than the 1.100 MSRV.
+### Recommended: automatic updates on Debian, Ubuntu, or Linux Mint
 
-### Prerequisites (one time)
-
-```bash
-sudo apt update
-sudo apt install -y build-essential pkg-config libgtk-4-dev libcairo2-dev \
-  tesseract-ocr tesseract-ocr-eng librsvg2-common desktop-file-utils python3
-
-# Rust 1.100 or newer; skip this block if rustc --version already qualifies.
-# --profile minimal avoids rust-docs (~1.5 GB) and components not needed to build.
-if ! command -v rustup >/dev/null 2>&1; then
-  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.100.0
-fi
-source "$HOME/.cargo/env"
-rustc --version
-# Only for development checks: rustup component add rustfmt clippy
-# Already installed with rust-docs? Reclaim ~1.5 GB: rustup component remove rust-docs
-```
-
-### Build and install
-
-```bash
-git clone https://github.com/kristianism/snipdraft.git
-cd snipdraft
-make install
-```
-
-`make install` builds `target/release/snipdraft`, installs the binary, desktop entry, AppStream metadata, icons, license, and copyright under `/usr/local`, refreshes desktop and icon caches when available, and tries to reload Cinnamon's menu applet for the invoking desktop user. It uses sudo only for the copy and cache step. On Cinnamon it also runs the best-effort shortcut helper for `Ctrl+Alt+S`; run `make install-shortcut` if you need to retry after resolving a binding conflict. `sudo make install` is also supported: it rebuilds as the invoking normal user with their Rust toolchain, installs as root without a second sudo call, and runs the shortcut helper as that user. A true root shell with no `SUDO_USER` still fails with normal-user guidance.
-
-Verify the installed binary:
-
-```bash
-hash -r
-command -v snipdraft
-snipdraft --version
-```
-
-`PREFIX` and `DESTDIR` can be overridden. Staged installs do not use sudo:
-
-```bash
-make install DESTDIR="$PWD/.stage" PREFIX=/usr
-```
-
-Remove the local install with:
-
-```bash
-make uninstall
-```
-
-### Storage footprint
-
-- Native package (`.deb`, `.rpm`, Arch): roughly 1 to 1.5 MB downloaded and 3.3 MB installed for Snipdraft itself. GTK 4, Cairo, and Tesseract are shared system packages normally already present on Linux Mint desktop installs; Tesseract and its English data are about 15 MB.
-- Source install: the installed files are the same ~3.3 MB, but compiling needs a one-time Rust 1.100 toolchain (minimal profile ~0.5 GB), a Cargo crate cache (~0.2 GB), and temporary `target/` build scratch. None of that is needed at runtime: after `make install`, `cargo clean` and `rustup self uninstall` remove it. The default rustup profile adds `rust-docs`, about 1.5 GB on its own; the minimal command above skips it, and `rustup component remove rust-docs` removes it from an existing install.
-
-## Build and check
-
-`make` and `make build` build `target/release/snipdraft`; `make check` runs formatting, lint, and tests. Additional developer verification packages: `xvfb xauth lintian appstream strace xdotool openbox`. `make titlebar-test` runs the title-bar click, drag, and double-click checks under Xvfb and Openbox. To re-record `docs/screenshots/demo.gif` under Xvfb, run `sh scripts/demo/record-demo.sh`; it also needs `scrot ffmpeg tesseract-ocr` and `python3` with Pillow and PyGObject.
-
-```bash
-make
-make check
-
-cargo fmt --all -- --check
-cargo clippy --all-targets --all-features -- -D warnings
-cargo test --all-features
-cargo build --release
-```
-
-`make check` is the declared verification-gate target. CI also runs `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps` and `cargo audit`; `unsafe_code` is forbidden by the shared lint baseline.
-
-## CLI installer
-
-The package workflow builds native artifacts for Debian, Ubuntu, Linux Mint (`snipdraft_<version>-1_amd64.deb` and `_arm64.deb`), Fedora (`snipdraft-<version>-fedora-x86_64.rpm`), openSUSE (`snipdraft-<version>-opensuse-x86_64.rpm`), and Arch/Manjaro (`snipdraft-<version>-1-x86_64.pkg.tar.zst`). Fedora/openSUSE RPMs and the Arch package are x86_64 only; arm64 Fedora/openSUSE/Arch, RHEL-family systems (RHEL, Rocky, AlmaLinux, CentOS), Debian 12, Ubuntu 22.04, and other unsupported systems are not packaged, and the installer fails closed with the supported target list.
-
-The latest release is [Snipdraft 0.1.1](https://github.com/kristianism/snipdraft/releases/tag/v0.1.1). Each release bundles `install.sh` and `SHA256SUMS`; the POSIX installer detects `/etc/os-release` and architecture, verifies the selected artifact's SHA-256 checksum, and installs through the distribution package manager:
-
-```bash
-curl -fsSL https://github.com/kristianism/snipdraft/releases/latest/download/install.sh | sh
-sh scripts/install.sh --release v0.1.1 --dry-run
-sh scripts/install.sh --release v0.1.1
-sh scripts/install.sh --uninstall
-```
-
-It refuses to run as root, never edits shortcuts, and supports:
-
-- Debian, Ubuntu, Linux Mint: `apt-get install -y <verified .deb>`
-- Fedora x86_64: `dnf install -y <verified .rpm>`
-- openSUSE x86_64: `zypper --non-interactive install <verified .rpm>`
-- Arch, Manjaro x86_64: `pacman -U --noconfirm <verified .pkg.tar.zst>`
-
-On systems without a supported native package (including Debian 12, Ubuntu 22.04, arm64 Fedora/openSUSE/Arch, RHEL-family systems, and immutable desktops), the installer stops before downloading anything and prints the supported targets. Flatpak distribution is paused until a Flathub listing exists; build from source where GTK 4.10+ and Rust 1.100+ are available.
-
-Uninstall with the installer or the desktop's package manager:
-
-```bash
-sh scripts/install.sh --uninstall
-sudo apt-get remove snipdraft        # Debian, Ubuntu, Linux Mint
-sudo dnf remove snipdraft            # Fedora
-sudo zypper remove snipdraft         # openSUSE
-sudo pacman -R snipdraft             # Arch, Manjaro
-```
-
-The installer can be tested without root or network via `sh scripts/tests/install_test.sh`. See `docs/release-handoff.md` for the recorded verification matrix, artifact checksums, and release approval checklist.
-
-## APT repository (automatic updates)
-
-Release tags are also published to the signed, project-hosted APT repository at `https://kristianism.github.io/snipdraft/apt` (suite `stable`, component `main`, architectures `amd64` and `arm64`). The repository is signed and APT verifies metadata and packages through `/etc/apt/keyrings/snipdraft.gpg` with `signed-by=`; `[trusted=yes]` is never used. Only release tags are published, so every package corresponds to an approved Snipdraft release. Release `v0.1.1` is published for `amd64` and `arm64`.
-
-Supported native bases: Debian 13+, Ubuntu 24.04+, and Linux Mint 22+ on amd64 or arm64. Debian 12, Ubuntu 22.04, and non-Debian systems are not supported by this repository or the native installer.
-
-One-time setup as your normal user (uses sudo for the repository files and apt):
+Run as your normal user, not root:
 
 ```bash
 curl -fsSL https://kristianism.github.io/snipdraft/apt/install-apt-repo.sh | sh
 ```
 
-Or from a checkout: `sh scripts/install-apt-repo.sh`. Add `--dry-run` to preview without changing anything. The helper installs `/etc/apt/keyrings/snipdraft.gpg`, writes `/etc/apt/sources.list.d/snipdraft.list` with `signed-by=/etc/apt/keyrings/snipdraft.gpg`, runs `sudo apt update`, and installs `snipdraft`. New releases then arrive through:
+This one-time setup installs the signed Snipdraft APT repository, adds its key to `/etc/apt/keyrings/snipdraft.gpg` with `signed-by=`, and installs the package. Later releases arrive through `sudo apt update && sudo apt upgrade` or Linux Mint Update Manager.
+
+### One-time install on any supported system
 
 ```bash
-sudo apt update && sudo apt upgrade
+curl -fsSL https://github.com/kristianism/snipdraft/releases/latest/download/install.sh | sh
 ```
 
-or Linux Mint Update Manager.
+The installer detects the distribution and architecture, downloads the matching package, verifies its SHA-256 checksum, and installs it with the system package manager (`apt`, `dnf`, `zypper`, or `pacman`). It refuses to run as root and does not edit shortcuts.
 
-**Source-install shadowing:** the APT package installs `/usr/bin/snipdraft`, while `make install` writes `/usr/local/bin/snipdraft`. `/usr/local/bin` comes before `/usr/bin` in `PATH`, so an existing source install shadows the package and you will keep running the old binary. The helper warns when `/usr/local/bin/snipdraft` exists. Remove the source install before relying on APT updates:
+To remove a package installed this way:
 
 ```bash
-cd /path/to/snipdraft && make uninstall
-# or: sudo rm -f /usr/local/bin/snipdraft
-hash -r
-command -v snipdraft   # should print /usr/bin/snipdraft
+sudo apt remove snipdraft        # Debian, Ubuntu, Linux Mint
+sudo dnf remove snipdraft        # Fedora
+sudo zypper remove snipdraft     # openSUSE
+sudo pacman -R snipdraft         # Arch, Manjaro
 ```
 
-Remove the repository configuration (the installed package stays until removed explicitly):
+To remove the APT repository configuration, run `sh scripts/install-apt-repo.sh --remove` from a source checkout; the installed package stays until you remove it with `apt`.
+
+### Start using it
+
+Open **Snipdraft** from the application menu, or run one of these:
 
 ```bash
-sh scripts/install-apt-repo.sh --remove
-sudo apt-get remove snipdraft
+snipdraft
+snipdraft capture --region
+snipdraft --version
 ```
 
-The helper is documented in `docs/apt-repository.md`; it never adds `[trusted=yes]`, refuses root, and requires a supported base.
+Bind `Ctrl+Alt+S` to `snipdraft capture --region` so capture works from any window (see [Shortcut setup](#shortcut-setup)). A source install with `make install` on Cinnamon tries to create this shortcut for you.
+
+## Use
+
+`snipdraft` opens the idle window with New and the `Ctrl + Alt + S` hint. `snipdraft capture --region` opens the capture overlay directly.
+
+1. **Select a region.** Drag on the dimmed overlay; press Escape to cancel without creating a file. Choose **Read Text** in the floating overlay toolbar before dragging to run OCR on that crop right away.
+2. **The capture is already saved.** A PNG is written to `${XDG_PICTURES_DIR:-$HOME/Pictures}/Snipdraft` and the editor opens with the image.
+3. **Annotate.** Use Pen, Rectangle, Ellipse, Arrow, Line, the Color menu, Undo, and Clear. Click Clear to remove marks without deleting the original capture.
+4. **Save or copy.** **Save** (or `Ctrl+S`) writes an annotated copy; **Copy** copies the flattened image. Closing with unsaved annotations asks to save, discard annotations, or cancel.
+5. **Read text (optional).** Click **Read Text**. Tesseract runs locally, and recognized lines are highlighted on the canvas. Click or drag to select lines, use `Ctrl+A` to select all and Escape to clear, or use the floating action bar for Select All, Clear Selection, and Copy Selected. Choosing any annotation tool clears the OCR highlights and returns to annotation mode.
+6. **Close.** Snipdraft leaves no process running.
+
+## Shortcut setup
+
+The command to bind is always `snipdraft capture --region`. Avoid Print-based shortcuts where the desktop intercepts them; `Ctrl+Alt+S` is the recommended binding. On Wayland desktops that enforce portal permissions, the first capture may show a one-time permission dialog.
+
+### Linux Mint Cinnamon
+
+`make install` from a source checkout runs a helper as your user to add `Snipdraft Region` on `Ctrl+Alt+S` when that binding is free. Re-run it any time with `make install-shortcut` from the checkout.
+
+To add it manually, open **System Settings -> Keyboard -> Shortcuts -> Custom Shortcuts -> Add Custom Shortcut**, set Name to `Snipdraft Region`, Command to `snipdraft capture --region`, and the binding to `Ctrl+Alt+S`.
+
+Cinnamon intercepts Print-based screenshot keys before custom shortcuts, and Cinnamon 6.4.14+ can intercept Print even after its screenshot bindings are cleared. `Super+Shift+S` also works if you first release Cinnamon's existing binding. To clear Mint's native screenshot keys (back up the values first with `gsettings list-recursively org.cinnamon.desktop.keybindings.media-keys | grep -i screenshot`):
+
+```bash
+for key in screenshot screenshot-clip window-screenshot window-screenshot-clip area-screenshot area-screenshot-clip; do
+  gsettings set org.cinnamon.desktop.keybindings.media-keys "$key" "[]"
+done
+```
+
+To restore Mint's defaults:
+
+```bash
+for key in screenshot screenshot-clip window-screenshot window-screenshot-clip area-screenshot area-screenshot-clip; do
+  gsettings reset org.cinnamon.desktop.keybindings.media-keys "$key"
+done
+```
+
+### Other desktops
+
+- **GNOME:** Settings -> Keyboard -> View and Customize Shortcuts -> Custom Shortcuts.
+- **KDE Plasma:** System Settings -> Keyboard -> Shortcuts -> Custom -> Add New -> Command or Action.
+- **XFCE:** Settings -> Keyboard -> Application Shortcuts -> Add.
+- **MATE:** System Settings -> Keyboard -> Shortcuts -> Custom Shortcuts -> Add.
+- **Budgie:** Settings -> Keyboard -> Custom Shortcuts.
+
+In each case, add a shortcut named `Snipdraft Region` with the command `snipdraft capture --region` and bind `Ctrl+Alt+S`.
 
 ## Troubleshooting
 
-### `cargo: No such file or directory` or `cargo` not found under sudo
+### `cargo` not found, or not found under sudo
 
-`sudo` resets `PATH`, so a raw root build cannot see a Rust toolchain installed under `~/.cargo/bin`. Run `make install` as your normal user (it builds with your toolchain and uses sudo only for the copy step), or `sudo make install`, which rebuilds as `SUDO_USER` with that user's home directory and toolchain before installing as root. `make` also finds `$HOME/.cargo/bin/cargo` when `~/.cargo/bin` is not on `PATH`.
-
-If a normal shell still cannot find `cargo`:
+`sudo` resets `PATH`, so a root shell cannot see Rust installed under `~/.cargo/bin`. Run `make install` as your normal user (it uses sudo only for the file copy), or `sudo make install`, which rebuilds as `SUDO_USER` first. In a normal shell:
 
 ```bash
 source "$HOME/.cargo/env"
 rustc --version
 cargo --version
 ```
-
-If Rust is not installed, install rustup with the prerequisites commands above.
-
-### `target/release/snipdraft: No such file or directory`
-
-Run `make` or `make install`; `make` builds the release binary by default. `make check` only runs formatting, lint, and tests. `make install CARGO=true` skips the build and requires `target/release/snipdraft` to already exist; it is not needed with the current instructions.
 
 ### `rustc` is older than 1.100
 
@@ -253,8 +173,6 @@ rustc --version
 
 ### GTK, Cairo, or `pkg-config` errors while building
 
-Install the development packages printed in the error, then verify:
-
 ```bash
 sudo apt install build-essential pkg-config libgtk-4-dev libcairo2-dev
 pkg-config --modversion gtk4 cairo
@@ -262,7 +180,7 @@ pkg-config --modversion gtk4 cairo
 
 ### Permission denied or files owned by root
 
-Avoid running `sudo cargo build`; `sudo make install` now rebuilds as your normal user before copying files. If a previous root build left root-owned files in the checkout, restore ownership and rerun the install:
+Avoid `sudo cargo build`. If an earlier root build left root-owned files in the checkout:
 
 ```bash
 sudo chown -R "$USER:$USER" ~/Projects/snipdraft
@@ -270,155 +188,114 @@ cd ~/Projects/snipdraft
 make install
 ```
 
-Use the actual path to your checkout if it is not `~/Projects/snipdraft`.
+Use your actual checkout path instead of `~/Projects/snipdraft`.
 
 ### `snipdraft` is missing, stale, or resolves to `/usr/bin/snipdraft`
 
-`make install` writes `/usr/local/bin/snipdraft`. If an older package is installed under `/usr/bin`, remove it and refresh the shell command cache:
+A source install writes `/usr/local/bin/snipdraft`, which comes before the package copy in `/usr/bin/snipdraft`. Keep one of them:
 
 ```bash
 command -v snipdraft
-dpkg -l snipdraft | grep '^ii' && sudo apt remove snipdraft
+sudo apt remove snipdraft     # remove the package copy (or run: make uninstall)
 hash -r
-command -v snipdraft
 snipdraft --version
 ```
 
-### `Snipdraft` is not in the Cinnamon menu
+### Snipdraft is not in the Cinnamon menu
 
-Cinnamon caches desktop entries in its menu applet and does not always notice a new install immediately. Refresh it without changing settings:
+Cinnamon caches desktop entries. Refresh it from a checkout, or restart Cinnamon from Troubleshoot -> Restart Cinnamon:
 
 ```bash
 sh scripts/refresh-cinnamon-menu.sh
-```
-
-If that does not update the menu, restart Cinnamon from Troubleshoot -> Restart Cinnamon or log out and back in. Confirm the installed entry and binary:
-
-```bash
 grep -n '^Exec=' /usr/local/share/applications/io.github.kristianism.Snipdraft.desktop
 command -v snipdraft
 ```
 
 ### Toolbar icons are blank or broken
 
-Earlier builds used stroke-only symbolic icons, which GTK 4.22 on Linux Mint 27 fails to render. The current icon set uses filled paths. Update the checkout, reinstall, and restart Snipdraft:
+Older builds used stroke-only icons that GTK 4.22 on Linux Mint 27 fails to render. Update the checkout and reinstall:
 
 ```bash
 git pull --ff-only
 make install
 ```
 
-If only the menu icon is stale, log out and back in or run `sh scripts/refresh-cinnamon-menu.sh`.
-
 ### A Snipdraft window appears in a captured screenshot
 
-The current app hides every Snipdraft home or editor window, sets its opacity to zero, and waits 250 ms for Cinnamon's hide animation before reading the screen. If you still see a Snipdraft ghost, update the checkout, rerun `make install`, and report the exact session (`X11` or `Wayland`) and compositor.
+Current builds hide Snipdraft windows and wait 250 ms before reading the screen. If a ghost still appears, update and reinstall, then report your session (`X11` or `Wayland`) and compositor.
 
 ### `Ctrl+Alt+S` does not start a capture
 
-First run `snipdraft capture --region` from a terminal. It should open the selection overlay even when Snipdraft is not running. If that works, retry the Cinnamon shortcut registration:
-
-```bash
-make install-shortcut
-```
-
-The helper adds or repairs `Snipdraft Region` (`snipdraft capture --region`) on `Ctrl+Alt+S`; if another command owns that binding it leaves it untouched and prints a warning. Free the conflicting binding or choose another non-Print shortcut, then follow [Linux Mint Cinnamon shortcut setup](#linux-mint-cinnamon-shortcut-setup). No background process is required: Cinnamon launches `snipdraft` on demand.
+Run `snipdraft capture --region` in a terminal. It should open the overlay even when Snipdraft is not running. If that works, rerun `make install-shortcut` from a source checkout, or repeat the manual shortcut steps above. If another command owns `Ctrl+Alt+S`, free the binding or choose another non-Print shortcut.
 
 ### Read Text reports a missing OCR engine
-
-Install Tesseract and the English language data, then check the command:
 
 ```bash
 sudo apt install tesseract-ocr tesseract-ocr-eng
 tesseract --version
 ```
 
-Read Text is never automatic; it runs only after clicking the Read Text toolbar button in the editor or choosing Read Text in the selection overlay.
+Read Text is never automatic; it runs only when you choose it in the overlay or click the editor button.
 
 ### Wayland capture does not open a selection dialog
 
-Linux Mint 27 defaults to X11; test there first. On a Wayland session, Snipdraft captures the full desktop (Cinnamon compositor service on Mint, otherwise the non-interactive XDG Screenshot portal) and then shows its own selection overlay. It does not open Mint's screenshot application. On the first non-interactive portal capture on a desktop that enforces portal permissions, the desktop may show a portal permission dialog once; allow Snipdraft to take screenshots. Linux Mint 27 ships a **Cinnamon (Wayland)** session; log into it and run `snipdraft capture --region` from a terminal there to check the real path. If the overlay does not appear, check that `org.cinnamon.Screenshot` is owned in the session (`gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus --method org.freedesktop.DBus.NameHasOwner org.cinnamon.Screenshot`), record the exact session, or log into the X11 session.
+Test on X11 first; Linux Mint 27 defaults to X11. On Wayland, Snipdraft captures the full desktop through the Cinnamon compositor service or the standard XDG Screenshot portal, then shows its own selection overlay. On a desktop that enforces portal permissions, allow Snipdraft in the one-time dialog. If the overlay does not appear, check that the compositor service exists (`gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus --method org.freedesktop.DBus.NameHasOwner org.cinnamon.Screenshot`), record the session, or log into the X11 session.
 
-## Usage
+## Build from source (Linux Mint, Ubuntu, Debian)
 
-```bash
-snipdraft
-snipdraft capture --region
-snipdraft --version
-```
-
-`snipdraft` opens the idle window with New and the `Ctrl + Alt + S` shortcut hint. `snipdraft capture --region` (or `Ctrl+Alt+S` after setup) starts the region capture directly. On X11 and Wayland, Snipdraft shows its own dimmed selection overlay with a floating toolbar. The toolbar offers Snip (the default), Read Text, and Cancel. Choose Read Text before dragging a text region to run local OCR on that crop; the original is still saved under `${XDG_PICTURES_DIR:-$HOME/Pictures}/Snipdraft` and the editor opens with the recognized lines highlighted for copying. Snip opens the editor without running OCR. A successful capture is saved automatically under `${XDG_PICTURES_DIR:-$HOME/Pictures}/Snipdraft` before the editor opens.
-
-Editor toolbar: New starts another capture without changing the open document, then Pen, Rectangle, Ellipse, Arrow, Line, a Color menu, Read Text, Undo, Clear, Copy, Save, and Close. The Color menu offers Red (default), Amber, Green, Blue, and Purple; the active color applies to new annotations while existing annotations keep their own color. Save writes an annotated copy; Copy copies the flattened image. Read Text is never automatic: it runs local Tesseract only after you click the Read Text button in the editor or choose Read Text in the selection overlay. OCR highlights every recognized line on the canvas; click or drag over text lines to select them, use Ctrl+A to select all and Escape to clear, or use the compact floating action bar at the bottom of the canvas for Select All, Clear Selection, and Copy Selected. Choosing any annotation tool (Pen, Rectangle, Ellipse, Arrow, or Line, including the already active one) returns to annotation mode, clears the OCR highlights, and hides the OCR action bar; click Read Text again to run OCR another time. Before OCR, Snipdraft applies local 64 px tile contrast normalization to the flattened image on the device; no image leaves the computer. There is no OCR sidebar. Ctrl+S saves and Ctrl+Z undoes annotations. Closing with unsaved annotations asks Save and Close, Discard Annotations, or Cancel. Window title bars are draggable; a plain click or a click with slight pointer jitter leaves the window in place until the pointer moves past an 8 px threshold.
-
-### Linux Mint Cinnamon shortcut setup
-
-On Cinnamon, `make install` runs `scripts/install-cinnamon-shortcut.py` as your user. It adds or repairs `Ctrl+Alt+S` -> `snipdraft capture --region` when that binding is free and leaves another command's binding untouched. No background process or autostart entry is needed: Cinnamon launches `snipdraft` on demand even when Snipdraft is not running. Re-run it any time with `make install-shortcut`.
-
-Cinnamon intercepts Print-based screenshot keys before custom shortcuts, and Cinnamon 6.4.14+ can intercept Print even after its screenshot bindings are cleared. Use a non-Print shortcut instead. `Ctrl+Alt+S` is the recommended default; `Super+Shift+S` matches Windows 11 but requires releasing Cinnamon's existing `Super+Shift+S` binding (check the Sound applet's configure dialog and the main menu's Show menu binding first).
-
-Manual setup remains available if a binding conflict prevents automatic registration:
-
-1. Open System Settings -> Keyboard -> Shortcuts -> Custom Shortcuts -> Add Custom Shortcut.
-2. Set Name to `Snipdraft Region`, Command to `snipdraft capture --region`, and the binding to `Ctrl+Alt+S`.
-3. Optional: release Mint's native screenshot keys so they cannot fire accidentally. Back up the current values first, then clear them:
+Build from a checkout when you want the current code or your distribution is not packaged. Rust 1.100 or newer is required; the distro Rust packages on Debian 13, Ubuntu 24.04/26.04, and Linux Mint 22/27 are older, so use rustup.
 
 ```bash
-gsettings list-recursively org.cinnamon.desktop.keybindings.media-keys | grep -i screenshot
-for key in screenshot screenshot-clip window-screenshot window-screenshot-clip area-screenshot area-screenshot-clip; do
-  gsettings set org.cinnamon.desktop.keybindings.media-keys "$key" "[]"
-done
+sudo apt update
+sudo apt install -y build-essential pkg-config libgtk-4-dev libcairo2-dev \
+  tesseract-ocr tesseract-ocr-eng librsvg2-common desktop-file-utils python3
+
+# Skip this block if rustc --version is already 1.100 or newer.
+# --profile minimal skips rust-docs, which saves about 1.5 GB.
+if ! command -v rustup >/dev/null 2>&1; then
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.100.0
+fi
+source "$HOME/.cargo/env"
+
+git clone https://github.com/kristianism/snipdraft.git
+cd snipdraft
+make install
 ```
 
-To restore Mint's original defaults:
+`make install` builds with your user's Rust toolchain, asks for sudo only to copy files under `/usr/local` and refresh desktop caches, and tries to register the Cinnamon shortcut. `sudo make install` also works: it rebuilds as your normal user before installing as root. Verify the result with `hash -r && command -v snipdraft && snipdraft --version`.
+
+Remove a source install with `make uninstall` from the checkout. `PREFIX` and `DESTDIR` can be overridden for staged installs.
+
+### Development checks
+
+`make check` is the declared verification-gate target and runs formatting, lint, tests, and packaging helpers. Individual checks:
 
 ```bash
-for key in screenshot screenshot-clip window-screenshot window-screenshot-clip area-screenshot area-screenshot-clip; do
-  gsettings reset org.cinnamon.desktop.keybindings.media-keys "$key"
-done
+cargo fmt --all -- --check
+cargo clippy --all-targets --all-features -- -D warnings
+cargo test --all-features
+cargo build --release
 ```
 
-The shortcut helper only creates or updates the Snipdraft shortcut; it never overwrites another command's binding. The release CLI installer (`scripts/install.sh`) never edits shortcuts.
+Developer test packages: `xvfb xauth lintian appstream strace xdotool openbox`. CI also runs `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps` and `cargo audit`.
 
-### Other desktop shortcut setup
+### Storage footprint
 
-Every desktop uses the same command, `snipdraft capture --region`. Avoid Print-based shortcuts where the desktop intercepts them; `Ctrl+Alt+S` is the recommended binding. Menu names vary slightly by desktop version:
-
-- GNOME: Settings -> Keyboard -> View and Customize Shortcuts -> Custom Shortcuts -> add `Snipdraft Region` with the command and bind `Ctrl+Alt+S`.
-- KDE Plasma: System Settings -> Keyboard -> Shortcuts -> Custom -> Add New -> Command or Action, enter the command, and assign `Ctrl+Alt+S`.
-- XFCE: Settings -> Keyboard -> Application Shortcuts -> Add, enter the command, and press `Ctrl+Alt+S`.
-- MATE: System Settings -> Keyboard -> Shortcuts -> Custom Shortcuts -> Add, enter the command, and bind `Ctrl+Alt+S`.
-- Budgie: Settings -> Keyboard -> Custom Shortcuts -> add the command and bind `Ctrl+Alt+S`.
-
-On Wayland on a desktop that enforces portal permissions, the desktop may show a one-time XDG permission dialog for the non-interactive screenshot request; that is expected. On Mint Cinnamon, Snipdraft uses the compositor screenshot service and shows no desktop dialog.
+- Native package: about 1 to 1.5 MB downloaded and 3.3 MB installed. GTK 4, Cairo, and Tesseract are shared system packages; Tesseract with English data is about 15 MB.
+- Source install: the same installed files, plus a one-time Rust toolchain (minimal profile about 0.5 GB), a Cargo cache (about 0.2 GB), and temporary `target/` build files. After `make install`, `cargo clean` and `rustup self uninstall` remove the build-only files.
 
 ## Privacy
 
-Snipdraft is local-first: capture, annotation, OCR, and save run on the device with no account, telemetry, or network upload. OCR uses the locally installed `tesseract` binary with English language data. Auto-saved screenshots remain unencrypted in `Pictures/Snipdraft` until you delete them. See `SECURITY.md` for reporting guidance.
+Snipdraft is local-first: capture, annotation, OCR, and save run on the device with no account, telemetry, or network upload. OCR uses the locally installed `tesseract` binary with English data. Auto-saved screenshots remain unencrypted in `Pictures/Snipdraft` until you delete them. See [SECURITY.md](SECURITY.md) for reporting guidance.
 
-## Packaging
+## Project documents
 
-```bash
-cargo deb
-dpkg-deb --info target/debian/snipdraft_*.deb
-dpkg-deb --contents target/debian/snipdraft_*.deb
-```
-
-The `.deb` installs `/usr/bin/snipdraft`, the desktop entry, AppStream metadata, the SVG icon, license/copyright files, and the action icons. Runtime dependencies include `tesseract-ocr` and `tesseract-ocr-eng`.
-
-RPM packaging lives in `packaging/rpm/snipdraft.spec` and `packaging/rpm/build-rpm.sh`; the package workflow builds x86_64 RPMs for Fedora 45 and openSUSE Leap 16.0 and smoke-installs each RPM in a clean container. The installer selects the target-specific RPM by suffix on x86_64 (`-fedora-x86_64.rpm` or `-opensuse-x86_64.rpm`). aarch64 Fedora/openSUSE, RHEL, Rocky, AlmaLinux, and CentOS are not packaged; the installer fails closed with the supported target list.
-
-Arch packaging lives in `packaging/arch/PKGBUILD` and `packaging/arch/build-arch.sh`; the workflow builds an x86_64 `snipdraft-<version>-<release>-x86_64.pkg.tar.zst` as a non-root `builder` in `archlinux:latest`, pins the source tarball SHA-256 through `SNIPDRAFT_SOURCE_SHA256`, and smoke-installs it in a clean Arch container. Arch ARM is not packaged; the installer fails closed with the supported target list.
-
-Flatpak packaging was removed on 2026-12-29 while Flathub submission is deferred until the project has more public history. Releases now build native packages only; the v0.1.0 and v0.1.1 Flatpak bundles remain in those release archives but are no longer offered or supported.
-
-Validate desktop metadata with:
-
-```bash
-desktop-file-validate assets/io.github.kristianism.Snipdraft.desktop
-appstreamcli validate assets/io.github.kristianism.Snipdraft.metainfo.xml
-```
+- [CONTRIBUTING.md](CONTRIBUTING.md): development flow, tests, and commit style.
+- [INTENT.md](INTENT.md): purpose, non-goals, invariants, and acceptance criteria.
+- [DESIGN.md](DESIGN.md): interface tokens and visual direction.
+- [docs/release-handoff.md](docs/release-handoff.md): recorded verification matrix and release checks.
+- [docs/apt-repository.md](docs/apt-repository.md): APT repository details.
 
 ## License
 
-MIT. See `LICENSE`.
+MIT. See [LICENSE](LICENSE).
