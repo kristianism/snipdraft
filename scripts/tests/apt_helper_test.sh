@@ -194,7 +194,7 @@ for os_file in "$OS_UBUNTU22" "$OS_DEBIAN12" "$OS_FEDORA"; do
         expect_fail=1
     fi
     check test "$expect_fail" -eq 0
-    check grep -q -- "--fallback flatpak" "$ERR"
+    check grep -q "unsupported distribution" "$ERR"
     check test -z "$(cat "$LOG")"
     check test ! -e "$APT_ROOT"
 done
