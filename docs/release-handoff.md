@@ -1,10 +1,29 @@
-# Snipdraft 0.1.0 release handoff
+# Snipdraft release handoff
 
 Status: `v0.1.0` is published (2026-12-29). Tag `v0.1.0` points at commit `eb9ffd7`; package workflow run [`52465548797`](https://github.com/kristianism/snipdraft/actions/runs/52465548797) passed every job (`checks`, `installer-tests`, Debian amd64/arm64, Fedora/openSUSE x86_64 RPMs, Arch x86_64, Flatpak x86_64/aarch64, all Debian/RPM/Arch/Flatpak smoke jobs). The GitHub Release carries `install.sh`, `SHA256SUMS`, both `.deb`s, both RPMs, the Arch package, and both Flatpak bundles; every asset URL was checked and re-downloaded checksums verified. The signed APT repository workflow run [`52465548853`](https://github.com/kristianism/snipdraft/actions/runs/52465548853) deployed the signed repository to GitHub Pages on the same tag. Flathub, AUR, COPR/OBS, and official distro archives were not published.
 
 This document tracks the SD-11 install matrix, SD-09 metadata checks, SD-06 privacy evidence, skipped checks, and the approval gates for the first release. The checksum manifest below is the collected artifact manifest from the green package workflow run; it is recorded for handoff only and does not publish anything.
 
-## Current state (2026-12-29)
+## Current state: 0.1.1 (2026-12-29)
+
+Release [`v0.1.1`](https://github.com/kristianism/snipdraft/releases/tag/v0.1.1) is public (annotated signed tag `v0.1.1` at commit `37eaa20`). Package workflow run [`52517287196`](https://github.com/kristianism/snipdraft/actions/runs/52517287196) passed every job (`checks`, `installer-tests`, Debian amd64/arm64, Fedora 45 and openSUSE Leap 16.0 x86_64 RPMs, Arch x86_64, Flatpak x86_64/aarch64, `smoke-deb` for Ubuntu 24.04/26.04 and Debian 13, `smoke-rpm`, `smoke-arch`, and both `smoke-flatpak`). The GitHub Release carries `install.sh`, `SHA256SUMS`, both `.deb`s, both RPMs, the Arch package, and both Flatpak bundles; all 9 asset URLs returned HTTP 200, and a fresh `gh release download v0.1.1` verified with `sha256sum -c SHA256SUMS`. The signed APT repository workflow run [`52517287163`](https://github.com/kristianism/snipdraft/actions/runs/52517287163) deployed `snipdraft_0.1.1-1` for `amd64` and `arm64` to GitHub Pages; `InRelease` verified with the committed keyring (`F061E20F30E0BE9635AC304E48B0DEA326B5EDBE`), the published `Packages` indexes list `0.1.1-1`, and both `.deb` SHA-256 values match the release assets. In a disposable Debian 13 arm64 container, `releases/latest/download/install.sh` installed `snipdraft 0.1.1-1` (`snipdraft --version` printed `snipdraft 0.1.1`), and `--uninstall` removed the package and `/usr/bin/snipdraft`; `install.sh --dry-run` on Debian 13 arm64 resolved latest to the `v0.1.1` checksum manifest.
+
+### 0.1.1 checksum manifest (package workflow run 52517287196)
+
+```text
+60e8983c7be9a46cc0bc07cbfb336656154093eee3c7d4939734ddc74f1bdccf  install.sh
+866d45589c15e6cb8edef51c2af89ea0795d4597676a6b078dee9a25362790f5  snipdraft_0.1.1-1_amd64.deb
+450c6ea7bfe4176a5942d6237c564926c0a839530eb9abf730375f93417dcc7a  snipdraft_0.1.1-1_arm64.deb
+626147cf60fe40235b9b352b679a635fae29f268ad02331d3c48d6720880c9c8  snipdraft-0.1.1-fedora-x86_64.rpm
+c1b02287c68d97ca26baaf691e0956cae74f443be044d01b74e83b4c5e786895  snipdraft-0.1.1-opensuse-x86_64.rpm
+bba31b4f4528706e05eda78dc249bfa843c66236012fa7bc3d4bc7e6d93779e4  snipdraft-0.1.1-1-x86_64.pkg.tar.zst
+f7c5cbfa5d347444e6536fb528fa81fba4efda3e7ee65a6ca70e731c5f0771a0  snipdraft-0.1.1-aarch64.flatpak
+df45be8f0d5a430651484fc70045798cda194b8b9944f2f777a6bd5035ac24b4  snipdraft-0.1.1-x86_64.flatpak
+```
+
+The signed APT repository publishes `snipdraft_0.1.1-1_amd64.deb` (SHA-256 `866d4558...`) and `snipdraft_0.1.1-1_arm64.deb` (SHA-256 `450c6ea7...`), matching the release artifacts.
+
+## 0.1.0 release state (2026-12-29, historical)
 
 Release [`v0.1.0`](https://github.com/kristianism/snipdraft/releases/tag/v0.1.0) is public (annotated signed tag `v0.1.0`, commit `eb9ffd7`). Package workflow run [`52465548797`](https://github.com/kristianism/snipdraft/actions/runs/52465548797) on the tag passed all jobs, including `smoke-deb` for Ubuntu 24.04/26.04 and Debian 13, both RPM smoke jobs, `smoke-arch`, and both Flatpak smoke jobs. Artifacts were downloaded from that run, combined into one root `SHA256SUMS`, verified with `sha256sum -c`, and uploaded with the release. Every release asset URL returned HTTP 200, and a fresh `gh release download v0.1.0` verified with `sha256sum -c SHA256SUMS`.
 
