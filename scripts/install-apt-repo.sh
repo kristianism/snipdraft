@@ -181,7 +181,7 @@ command -v "$SUDO_CMD" >/dev/null 2>&1 || die "$SUDO_CMD is required for system 
 TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/snipdraft-apt-repo.XXXXXX")
 trap 'rm -rf "$TMP_DIR"' EXIT HUP INT TERM
 
-curl -fsSL "${BASE_URL}/snipdraft-archive-keyring.gpg" -o "$TMP_DIR/keyring.gpg" ||
+curl -fsSL --connect-timeout 15 --max-time 180 "${BASE_URL}/snipdraft-archive-keyring.gpg" -o "$TMP_DIR/keyring.gpg" ||
     die "could not download the Snipdraft archive keyring from ${BASE_URL}"
 [ -s "$TMP_DIR/keyring.gpg" ] || die "downloaded archive keyring is empty"
 if command -v gpg >/dev/null 2>&1; then

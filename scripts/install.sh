@@ -237,7 +237,7 @@ command -v sha256sum >/dev/null 2>&1 || die "sha256sum is required to verify the
 TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/snipdraft-install.XXXXXX")
 trap 'rm -rf "$TMP_DIR"' EXIT HUP INT TERM
 
-curl -fsSL "${RELEASE_URL}/SHA256SUMS" -o "$TMP_DIR/SHA256SUMS" ||
+curl -fsSL --connect-timeout 15 --max-time 180 "${RELEASE_URL}/SHA256SUMS" -o "$TMP_DIR/SHA256SUMS" ||
     die "could not download SHA256SUMS for $RELEASE_LABEL"
 
 PACKAGE_NAME=""
@@ -266,7 +266,7 @@ EXPECTED_SHA=$(awk -v wanted="$PACKAGE_NAME" 'NF >= 2 {
 }' "$TMP_DIR/SHA256SUMS")
 [ -n "$EXPECTED_SHA" ] || die "checksum for $PACKAGE_NAME is missing"
 
-curl -fsSL "${RELEASE_URL}/${PACKAGE_NAME}" -o "$TMP_DIR/$PACKAGE_NAME" ||
+curl -fsSL --connect-timeout 15 --max-time 180 "${RELEASE_URL}/${PACKAGE_NAME}" -o "$TMP_DIR/$PACKAGE_NAME" ||
     die "could not download $PACKAGE_NAME"
 
 ACTUAL_SHA=$(sha256sum "$TMP_DIR/$PACKAGE_NAME" | awk '{print $1}')

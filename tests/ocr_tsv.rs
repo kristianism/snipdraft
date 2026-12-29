@@ -13,7 +13,7 @@ fn tsv_words_become_copyable_lines_with_union_bounds() {
     assert_eq!(lines[0].bounds, IntRect::new(10, 20, 55, 14).unwrap());
     assert!((lines[0].confidence - 94.75).abs() < 0.001);
     assert_eq!(lines[1].id, 1);
-    assert_eq!(lines[1].text, "Second,line ok");
+    assert_eq!(lines[1].text, "\"Second,line\" ok");
     assert_eq!(lines[1].words.len(), 2);
 }
 
@@ -47,11 +47,17 @@ fn malformed_level_five_row_is_an_error() {
 }
 
 #[test]
-fn quoted_comma_text_is_preserved() {
+fn tesseract_quotes_and_commas_are_literal_text() {
     let input = "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n\
-5\t1\t1\t1\t1\t1\t1\t1\t5\t5\t90\t\"a,b\"\n";
+5\t1\t1\t1\t1\t1\t1\t1\t5\t5\t90\t\"a,b\"\n\
+5\t1\t1\t1\t1\t2\t6\t1\t5\t5\t90\t\"\n\
+5\t1\t1\t1\t2\t1\t1\t8\t20\t5\t90\tHe\n\
+5\t1\t1\t1\t2\t2\t22\t8\t10\t5\t90\tsaid\n\
+5\t1\t1\t1\t2\t3\t33\t8\t8\t5\t90\t\"hi\"\n";
     let lines = parse_tsv(input).unwrap();
-    assert_eq!(lines[0].text, "a,b");
+    assert_eq!(lines.len(), 2);
+    assert_eq!(lines[0].text, "\"a,b\" \"");
+    assert_eq!(lines[1].text, "He said \"hi\"");
 }
 
 #[test]

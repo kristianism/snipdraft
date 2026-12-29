@@ -5,9 +5,9 @@ DESTDIR ?=
 
 .DEFAULT_GOAL := build
 
-.PHONY: check fmt lint test portal-test makefile-test shortcut-test apt-helper-test apt-repo-test apt-repo-e2e-test build install install-files install-shortcut uninstall uninstall-files
+.PHONY: check fmt lint test portal-test makefile-test shortcut-test packaging-test apt-helper-test apt-repo-test apt-repo-e2e-test build install install-files install-shortcut uninstall uninstall-files
 
-check: fmt lint test makefile-test shortcut-test apt-helper-test
+check: fmt lint test makefile-test shortcut-test packaging-test apt-helper-test
 
 fmt:
 	$(CARGO_CMD) fmt --all -- --check
@@ -28,6 +28,9 @@ makefile-test:
 
 shortcut-test:
 	python3 scripts/tests/cinnamon_shortcut_test.py
+
+packaging-test:
+	sh scripts/tests/packaging_test.sh
 
 apt-helper-test:
 	sh scripts/tests/apt_helper_test.sh

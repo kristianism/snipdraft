@@ -36,8 +36,9 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --all-targets --all-features -- -D warnings
       - run: cargo test --all-features
-      - name: Test APT helper and repository tooling
+      - name: Test packaging metadata and APT tooling
         run: |
+          sh scripts/tests/packaging_test.sh
           sh scripts/tests/apt_helper_test.sh
           sh scripts/tests/apt_repo_build_test.sh
 
