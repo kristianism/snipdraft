@@ -38,7 +38,7 @@ These are GTK renders of Snipdraft under Xvfb, using a synthetic demo desktop an
 
 ## Install from source (Linux Mint, Ubuntu, Debian)
 
-No release artifact is published yet. On Linux Mint, Ubuntu, or Debian, install from a checkout with one build-and-install command. `make install` builds with your normal user's Rust toolchain, then asks for sudo only to copy the installed files. `sudo make install` also works: it rebuilds as your normal user before installing as root, so the password is entered only once.
+Prefer a release artifact on supported distributions: [Snipdraft 0.1.0](https://github.com/kristianism/snipdraft/releases/tag/v0.1.0) provides the `.deb`, RPM, Arch, Flatpak, `install.sh`, and checksum manifest, and the signed APT repository below installs updates through apt. Build from source when you want the current checkout or your distribution is not covered. On Linux Mint, Ubuntu, or Debian, install from a checkout with one build-and-install command. `make install` builds with your normal user's Rust toolchain, then asks for sudo only to copy the installed files. `sudo make install` also works: it rebuilds as your normal user before installing as root, so the password is entered only once.
 
 ### Linux distribution compatibility
 
@@ -55,7 +55,7 @@ No release artifact is published yet. On Linux Mint, Ubuntu, or Debian, install 
 | Arch / Manjaro x86_64 | Arch package or source | Arch ARM is not packaged |
 | RHEL / Rocky / Alma / CentOS | Flatpak recommended | Not a native RPM target; use `--fallback flatpak` |
 
-Until the first release is published, `.deb`, RPM, Arch, and Flatpak entries describe the artifacts produced by the Package workflow; install from source for immediate use. Source installs on Debian 13, Ubuntu 24.04/26.04, and Linux Mint 22/27 need rustup because the distro Rust packages are older than the 1.100 MSRV.
+Release [v0.1.0](https://github.com/kristianism/snipdraft/releases/tag/v0.1.0) publishes `.deb`, RPM, Arch, and Flatpak artifacts built by the Package workflow, plus `install.sh` and `SHA256SUMS`. Source installs on Debian 13, Ubuntu 24.04/26.04, and Linux Mint 22/27 still need rustup because the distro Rust packages are older than the 1.100 MSRV.
 
 ### Prerequisites (one time)
 
@@ -131,9 +131,7 @@ cargo build --release
 
 The package workflow builds native artifacts for Debian, Ubuntu, Linux Mint (`snipdraft_<version>-1_amd64.deb` and `_arm64.deb`), Fedora (`snipdraft-<version>-fedora-x86_64.rpm`), openSUSE (`snipdraft-<version>-opensuse-x86_64.rpm`), Arch/Manjaro (`snipdraft-<version>-1-x86_64.pkg.tar.zst`), and Flatpak (`snipdraft-<version>-x86_64.flatpak` and `-aarch64.flatpak`). Fedora/openSUSE RPMs and the Arch package are x86_64 only; arm64 Fedora/openSUSE/Arch, RHEL-family systems (RHEL, Rocky, AlmaLinux, CentOS), and other unsupported systems use the explicit `--fallback flatpak` path.
 
-**No release is published yet.** The `releases/latest/download/install.sh` command below works only after the `v0.1.0` release is approved and published. Until then, install from source with `make install` or `cargo deb`, or use artifacts from a green Package workflow run.
-
-A release bundles `install.sh` and `SHA256SUMS`; once published, the POSIX installer detects `/etc/os-release` and architecture, verifies the selected artifact's SHA-256 checksum, and installs through the distribution package manager:
+The latest release is [Snipdraft 0.1.0](https://github.com/kristianism/snipdraft/releases/tag/v0.1.0). Each release bundles `install.sh` and `SHA256SUMS`; the POSIX installer detects `/etc/os-release` and architecture, verifies the selected artifact's SHA-256 checksum, and installs through the distribution package manager:
 
 ```bash
 curl -fsSL https://github.com/kristianism/snipdraft/releases/latest/download/install.sh | sh
@@ -175,7 +173,7 @@ The installer can be tested without root or network via `sh scripts/tests/instal
 
 ## APT repository (automatic updates)
 
-Release tags are also published to the signed, project-hosted APT repository at `https://kristianism.github.io/snipdraft/apt` (suite `stable`, component `main`, architectures `amd64` and `arm64`). The repository is signed and APT verifies metadata and packages through `/etc/apt/keyrings/snipdraft.gpg` with `signed-by=`; `[trusted=yes]` is never used. Only release tags are published, so every package corresponds to an approved Snipdraft release. The repository appears when a release tag is pushed.
+Release tags are also published to the signed, project-hosted APT repository at `https://kristianism.github.io/snipdraft/apt` (suite `stable`, component `main`, architectures `amd64` and `arm64`). The repository is signed and APT verifies metadata and packages through `/etc/apt/keyrings/snipdraft.gpg` with `signed-by=`; `[trusted=yes]` is never used. Only release tags are published, so every package corresponds to an approved Snipdraft release. Release `v0.1.0` is published for `amd64` and `arm64`.
 
 Supported native bases: Debian 13+, Ubuntu 24.04+, and Linux Mint 22+ on amd64 or arm64. Debian 12, Ubuntu 22.04, and non-Debian systems keep the explicit Flatpak fallback (`install.sh --fallback flatpak`).
 
