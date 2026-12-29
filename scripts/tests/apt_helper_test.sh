@@ -122,7 +122,7 @@ run_helper() {
 }
 
 # 1. Version and help do not touch the system.
-check test "$(sh "$HELPER" --version)" = "snipdraft-apt-repo 0.1.0"
+check test "$(sh "$HELPER" --version)" = "snipdraft-apt-repo 0.1.1"
 check test -n "$(sh "$HELPER" --help)"
 
 # 2. First install writes the keyring and signed-by source, then updates and installs.

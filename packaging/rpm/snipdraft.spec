@@ -1,4 +1,4 @@
-%{!?snipdraft_version:%global snipdraft_version 0.1.0}
+%{!?snipdraft_version:%global snipdraft_version 0.1.1}
 
 Name:           snipdraft
 Version:        %{snipdraft_version}
@@ -53,5 +53,7 @@ install -m644 assets/icons/hicolor/scalable/actions/*.svg %{buildroot}%{_datadir
 %doc packaging/copyright
 
 %changelog
+* Tue Dec 29 2026 Kristian <kristianism@pm.me> - 0.1.1-1
+- Patch release: title-bar drag threshold and OCR quote handling
 * Fri Dec 25 2026 Kristian <kristianism@pm.me> - 0.1.0-1
 - Initial RPM packaging

@@ -14,6 +14,7 @@
     <binary>snipdraft</binary>
   </provides>
   <url type="homepage">https://github.com/kristianism/snipdraft</url>
+  <url type="vcs-browser">https://github.com/kristianism/snipdraft</url>
   <developer id="io.github.kristianism">
     <name>Kristian</name>
   </developer>
@@ -28,7 +29,30 @@
     <keyword>capture</keyword>
     <keyword>ocr</keyword>
   </keywords>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/kristianism/snipdraft/v0.1.1/docs/screenshots/capture.png</image>
+      <caption>Select a screen region in Snip or Read Text mode</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/kristianism/snipdraft/v0.1.1/docs/screenshots/editor.png</image>
+      <caption>Annotate a captured region with pen, rectangle, ellipse, arrow, and line tools</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/kristianism/snipdraft/v0.1.1/docs/screenshots/ocr.png</image>
+      <caption>Read text on-device with local OCR, select lines, and copy them</caption>
+    </screenshot>
+  </screenshots>
   <releases>
+    <release version="0.1.1" date="2026-12-29">
+      <description>
+        <ul>
+          <li>Clicking the title bar no longer starts a window move; dragging begins only after the pointer moves 8 px.</li>
+          <li>Read Text keeps literal quote characters in recognized text.</li>
+          <li>Installer downloads use explicit connection and overall timeouts, and Arch packaging fails closed without a source checksum.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-23">
       <description>
         <p>Initial local screenshot capture, annotation, and OCR preview.</p>
