@@ -56,6 +56,7 @@ impl EditorDrag {
             Tool::Ellipse => IntRect::from_drag(start, end)
                 .ok()
                 .and_then(|rect| Annotation::ellipse(rect, color, Annotation::DEFAULT_WIDTH).ok()),
+            Tool::Line => Annotation::line(start, end, color, Annotation::DEFAULT_WIDTH).ok(),
             Tool::Arrow => Annotation::arrow(start, end, color, Annotation::DEFAULT_WIDTH).ok(),
         }
     }

@@ -66,6 +66,16 @@ fn arrow() -> Annotation {
     .expect("valid arrow")
 }
 
+fn line() -> Annotation {
+    Annotation::line(
+        Point { x: 5.0, y: 25.0 },
+        Point { x: 25.0, y: 25.0 },
+        Color::RED,
+        3.0,
+    )
+    .expect("valid line")
+}
+
 #[test]
 fn undo_removes_only_the_last_completed_annotation() {
     let mut doc = document();
@@ -142,6 +152,46 @@ fn zero_length_arrow_is_rejected() {
             .iter()
             .all(|point| point.x.is_finite() && point.y.is_finite())
     );
+}
+
+#[test]
+fn line_requires_distinct_finite_endpoints_and_positive_width() {
+    assert_eq!(
+        Annotation::line(
+            Point { x: 4.0, y: 4.0 },
+            Point { x: 4.0, y: 4.0 },
+            Color::BLUE,
+            3.0,
+        )
+        .unwrap_err(),
+        AnnotationError::ZeroLengthLine
+    );
+    assert_eq!(
+        Annotation::line(
+            Point {
+                x: f64::NAN,
+                y: 4.0
+            },
+            Point { x: 10.0, y: 4.0 },
+            Color::BLUE,
+            3.0,
+        )
+        .unwrap_err(),
+        AnnotationError::NonFinitePoint
+    );
+    for width in [0.0, -1.0, f64::INFINITY, f64::NAN] {
+        assert_eq!(
+            Annotation::line(
+                Point { x: 4.0, y: 4.0 },
+                Point { x: 10.0, y: 4.0 },
+                Color::BLUE,
+                width,
+            )
+            .unwrap_err(),
+            AnnotationError::InvalidWidth
+        );
+    }
+    assert_eq!(line(), line());
 }
 
 #[test]

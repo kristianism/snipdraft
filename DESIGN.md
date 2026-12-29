@@ -8,10 +8,10 @@ Snipdraft borrows the supplied dark screen-capture reference's compact Operate s
 
 - Use the system UI font only. Do not ship a web font.
 - Type scale: 12 px footer/status and OCR action bar, 13 px window title, 14 px toolbar labels and controls, 20 px idle shortcut hint. OCR text uses the system UI font.
-- Spacing rhythm: 2 px dense toolbar control gap, 4 px, 8 px, 12 px, 18 px. Toolbar controls are 44x44 px hit targets. The editor toolbar uses 8 px horizontal padding and 4 px horizontal separator insets so the full grouped row fits at 640x480 without clipping. Editor default window: 1100x750; minimum 640x480. Idle window default: 600x330; minimum 420x280. The canvas fits images without enlarging them.
+- Spacing rhythm: 1 px editor toolbar control gap, 2 px, 4 px, 8 px, 12 px, 18 px. Toolbar controls are 44x44 px hit targets. The editor toolbar uses 6 px horizontal padding and 2 px horizontal separator insets so the full grouped row fits at 640x480 without clipping. Editor default window: 1100x750; minimum 640x480. Idle window default: 600x330; minimum 420x280. The canvas fits images without enlarging them.
 - Window chrome: 1 px `#2e2e2e` outer border on all sides with a 40 px dark title bar. The title bar background and bottom divider span the full window width with no horizontal inset, and the title bar is wrapped in a window handle so pointer drag moves the window. On `solid-csd` the frame padding is removed and corners stay square; composited CSD may keep its 8 px corners.
-- Editor toolbar: single row, 56 px high, grouped as `New | Pen, Rectangle, Ellipse, Arrow, Color | Read Text, Undo, Clear | Copy, Save, Close`. The Ellipse tool is an explicit direct button, not a shape menu. Use 1 px separators with 10 px vertical inset. All controls except New are icon-only with tooltips and accessible labels. Gaps are 2 px and New uses 8/10 px horizontal padding so the row fits at 640x480.
-- The Color menu is one 44x44 toolbar button after Arrow. Its icon takes the active annotation color; pressing it opens a compact popover with a muted `Annotation color` heading and five 44x44 swatches in the order Red, Amber, Green, Blue, Purple. The active swatch uses the checked toggle state plus the accent border and selected fill so color is not the only signal. Selecting a swatch updates new annotations only, closes the popover, and updates the button tooltip and accessible name to `Annotation color: <Color>`.
+- Editor toolbar: single row, 56 px high, grouped as `New | Pen, Rectangle, Ellipse, Arrow, Line, Color | Read Text, Undo, Clear | Copy, Save, Close`. The Ellipse and Line tools are explicit direct buttons, not a shape menu. Use 1 px separators with 10 px vertical inset. All controls except New are icon-only with tooltips and accessible labels. Gaps are 1 px and New uses 4 px horizontal padding so the row fits at 640x480.
+- The Color menu is one 44x44 toolbar button after Line. Its icon takes the active annotation color; pressing it opens a compact popover with a muted `Annotation color` heading and five 44x44 swatches in the order Red, Amber, Green, Blue, Purple. The active swatch uses the checked toggle state plus the accent border and selected fill so color is not the only signal. Selecting a swatch updates new annotations only, closes the popover, and updates the button tooltip and accessible name to `Annotation color: <Color>`.
 - Icons are the authored symbolic SVG set in `assets/icons/hicolor/scalable/actions/`; no unicode glyphs or emoji. Symbolic action icons use filled paths only, with no `stroke` or `fill="none"`, so GTK 4.22 restores them reliably on Linux Mint 27. Toolbar, selection-overlay, and OCR action-bar glyphs render at 20 px (at least 3 pt larger than the earlier 16 px); the title-bar app icon renders at 22 px. OCR action-bar buttons keep 36x36 px targets.
 - Home body contains one centered shortcut line only. Home toolbar exposes only New, selected Snip, and the overflow menu; there is no inert shape control. The capture selection overlay toolbar exposes only Snip, Read Text, and Cancel. Snip is the default selection mode; choosing Read Text and dragging a region crops it, saves the original as usual, opens the editor, and runs local OCR on it. There is no inert rectangle control. Editor footer is one muted path/status line, never a second toolbar. OCR results never open a sidebar or right-side result list; the only OCR chrome is a compact floating action bar at the bottom center of the canvas.
 - Deliberately omitted reference controls: video/record mode, delay timer, freeform/window/full-screen shape menus, highlighter, eraser, crop, redo, Edit in Paint, and share/export. Do not add them without an approved INTENT scope change.
@@ -25,7 +25,7 @@ App-owned CSS tokens are authoritative across the idle window, editor, OCR actio
 | Base surface | `#202020` | Window, toolbar, editor canvas, idle body, footer | n/a |
 | Raised surface | `#2b2b2b` | New button, hover cells, popover, menu | n/a |
 | Raised hover | `#333333` | Hover on New button and raised cells | n/a |
-| Selected tool | `#2a2a2a` | Active pen, rectangle, or arrow button fill | n/a |
+| Selected tool | `#2a2a2a` | Active pen, rectangle, ellipse, arrow, or line button fill | n/a |
 | OCR action bar | `#252525` | Floating Read Text action bar | n/a |
 | Border | `#3d3d3d` | Button borders, toolbar group edges | decorative |
 | Subtle border | `#2e2e2e` | Toolbar and footer separators | decorative |
@@ -34,18 +34,18 @@ App-owned CSS tokens are authoritative across the idle window, editor, OCR actio
 | Disabled text and icons | `#7a7a7a` | Disabled toolbar actions | 2.95:1, non-body state |
 | Accent | `#4cc2ff` | New plus, selected-tool border, selected-mode underline, focus ring, OCR highlights | 8.12:1 |
 | Accent hover | `#60cdff` | Accent hover and pressed emphasis | 9.06:1 |
-| Annotation red (default) | `#d93025` | Pen, rectangle, ellipse, and arrow strokes at 3 px; default swatch | 3.41:1 on base; 4.57:1 on light |
-| Annotation amber | `#b86e00` | Swatch; pen, rectangle, ellipse, and arrow strokes | 4.09:1 on base; 3.82:1 on light |
-| Annotation green | `#1e8e4f` | Swatch; pen, rectangle, ellipse, and arrow strokes | 3.91:1 on base; 3.99:1 on light |
-| Annotation blue | `#1f6feb` | Swatch; pen, rectangle, ellipse, and arrow strokes | 3.52:1 on base; 4.44:1 on light |
-| Annotation purple | `#9a4fd0` | Swatch; pen, rectangle, ellipse, and arrow strokes | 3.42:1 on base; 4.57:1 on light |
+| Annotation red (default) | `#d93025` | Pen, rectangle, ellipse, arrow, and line strokes at 3 px; default swatch | 3.41:1 on base; 4.57:1 on light |
+| Annotation amber | `#b86e00` | Swatch; pen, rectangle, ellipse, arrow, and line strokes | 4.09:1 on base; 3.82:1 on light |
+| Annotation green | `#1e8e4f` | Swatch; pen, rectangle, ellipse, arrow, and line strokes | 3.91:1 on base; 3.99:1 on light |
+| Annotation blue | `#1f6feb` | Swatch; pen, rectangle, ellipse, arrow, and line strokes | 3.52:1 on base; 4.44:1 on light |
+| Annotation purple | `#9a4fd0` | Swatch; pen, rectangle, ellipse, arrow, and line strokes | 3.42:1 on base; 4.57:1 on light |
 | Scrim | `rgba(0, 0, 0, 0.55)` | Selection overlay dim | n/a |
 
 Documented contrast checks: primary text on base is 14.55:1 and on raised is 12.65:1; secondary text on base is 7.77:1 and on raised is 6.75:1; accent on base is 8.12:1 and on raised is 7.06:1. Disabled text is a non-text state signal paired with `sensitive=false`, not body copy. Border tokens are decorative and never the sole carrier of state.
 
 Overlay and annotation tokens:
 
-- Annotation palette: red `#d93025` is the default; amber `#b86e00`, green `#1e8e4f`, blue `#1f6feb`, and purple `#9a4fd0` are the alternatives. Every color clears 3:1 contrast on the dark chrome and 3.8:1 on the light captured page. The chosen color applies to new pen, rectangle, ellipse, and arrow annotations; already committed annotations keep their own stored color. Color is local editor state and resets to red for each new editor.
+- Annotation palette: red `#d93025` is the default; amber `#b86e00`, green `#1e8e4f`, blue `#1f6feb`, and purple `#9a4fd0` are the alternatives. Every color clears 3:1 contrast on the dark chrome and 3.8:1 on the light captured page. The chosen color applies to new pen, rectangle, ellipse, arrow, and line annotations; already committed annotations keep their own stored color. Color is local editor state and resets to red for each new editor.
 - Selection border: 2 physical pixels white with a 4 px dark outer edge at 65 percent opacity for contrast on light and dark content.
 - OCR highlight: accent `#4cc2ff` at 32 percent fill and 95 percent stroke for selected lines, 10 percent fill and 55 percent stroke for unselected lines.
 - Focus ring: 2 px accent `#4cc2ff` with 2 px offset, visible on base, raised, and canvas surfaces.

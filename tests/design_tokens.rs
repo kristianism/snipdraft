@@ -55,7 +55,7 @@ fn symbolic_action_icons_use_filled_paths_only() {
             "{name} must use the symbolic fill color"
         );
     }
-    assert!(count >= 17, "expected the full symbolic action icon set");
+    assert!(count >= 18, "expected the full symbolic action icon set");
 }
 
 #[test]
@@ -66,6 +66,7 @@ fn reference_icons_exist_for_every_new_toolbar_control() {
         "assets/icons/hicolor/scalable/actions/snipdraft-more-symbolic.svg",
         "assets/icons/hicolor/scalable/actions/snipdraft-color-symbolic.svg",
         "assets/icons/hicolor/scalable/actions/snipdraft-ellipse-symbolic.svg",
+        "assets/icons/hicolor/scalable/actions/snipdraft-line-symbolic.svg",
         "assets/icons/hicolor/scalable/apps/io.github.kristianism.Snipdraft.svg",
     ] {
         assert!(std::path::Path::new(path).is_file(), "missing {path}");
