@@ -7,7 +7,7 @@
 # snipdraft. Re-run with --remove to delete the repository configuration.
 set -eu
 
-SCRIPT_VERSION="0.1.0"
+SCRIPT_VERSION="0.1.1"
 PROG=$(basename "$0")
 OS_RELEASE_FILE="${SNIPDRAFT_OS_RELEASE:-/etc/os-release}"
 APT_ROOT="${SNIPDRAFT_APT_ROOT:-}"

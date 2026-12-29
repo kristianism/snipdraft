@@ -2,7 +2,7 @@
 # Snipdraft installer for Debian-family systems. Run as the desktop user, not root.
 set -eu
 
-SCRIPT_VERSION="0.1.0"
+SCRIPT_VERSION="0.1.1"
 PROG=$(basename "$0")
 OS_RELEASE_FILE="${SNIPDRAFT_OS_RELEASE:-/etc/os-release}"
 BASE_URL="${SNIPDRAFT_BASE_URL:-https://github.com/kristianism/snipdraft/releases}"
