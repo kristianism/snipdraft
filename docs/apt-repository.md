@@ -32,7 +32,7 @@ defaults to `false`); only a dispatch with `publish=true` deploys.
 
 Supported native bases are Debian 13+, Ubuntu 24.04+, and Linux Mint 22+ on
 amd64 and arm64, matching the GTK 4.10 floor. Debian 12, Ubuntu 22.04, and
-non-Debian systems keep the explicit Flatpak fallback.
+non-Debian systems are not supported by this repository or the native installer.
 
 ## Signing key
 

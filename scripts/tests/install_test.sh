@@ -21,7 +21,6 @@ OS_CENTOS="$TMP/centos-release"
 DEB="$TMP/fixture.deb"
 MANIFEST_GOOD="$TMP/SHA256SUMS.good"
 MANIFEST_BAD="$TMP/SHA256SUMS.bad"
-MANIFEST_BAD_FLATPAK="$TMP/SHA256SUMS.bad-flatpak"
 MANIFEST_TRAVERSAL="$TMP/SHA256SUMS.traversal"
 
 printf 'ID=linuxmint\nID_LIKE="ubuntu debian"\nPRETTY_NAME="Linux Mint 22"\n' > "$OS_DEBIAN"
@@ -35,9 +34,8 @@ printf 'ID="almalinux"\nID_LIKE="rhel centos fedora"\nPRETTY_NAME="AlmaLinux Tes
 printf 'ID="centos"\nID_LIKE="rhel fedora"\nPRETTY_NAME="CentOS Stream Test"\n' > "$OS_CENTOS"
 printf 'fixture package bytes\n' > "$DEB"
 HASH=$(sha256sum "$DEB" | awk '{print $1}')
-printf '%s  ./snipdraft_0.1.0-1_amd64.deb\n%s  ./snipdraft_0.1.0-1_arm64.deb\n%s  ./snipdraft_0.1.0-fedora-x86_64.rpm\n%s  ./snipdraft_0.1.0-opensuse-x86_64.rpm\n%s  ./snipdraft-0.1.0-1-x86_64.pkg.tar.zst\n%s  ./snipdraft-0.1.0-x86_64.flatpak\n' "$HASH" "$HASH" "$HASH" "$HASH" "$HASH" "$HASH" > "$MANIFEST_GOOD"
+printf '%s  ./snipdraft_0.1.0-1_amd64.deb\n%s  ./snipdraft_0.1.0-1_arm64.deb\n%s  ./snipdraft_0.1.0-fedora-x86_64.rpm\n%s  ./snipdraft_0.1.0-opensuse-x86_64.rpm\n%s  ./snipdraft-0.1.0-1-x86_64.pkg.tar.zst\n' "$HASH" "$HASH" "$HASH" "$HASH" "$HASH" > "$MANIFEST_GOOD"
 printf '0000  ./snipdraft_0.1.0-1_amd64.deb\n' > "$MANIFEST_BAD"
-printf '0000  ./snipdraft-0.1.0-x86_64.flatpak\n' > "$MANIFEST_BAD_FLATPAK"
 printf '0000  ../escape_amd64.deb\n' > "$MANIFEST_TRAVERSAL"
 
 cat > "$FAKES/id" <<'EOF'
@@ -96,7 +94,7 @@ case "$url" in
     */SHA256SUMS)
         cp "$FAKE_MANIFEST" "$output"
         ;;
-    *.deb|*.rpm|*.pkg.tar.zst|*.flatpak)
+    *.deb|*.rpm|*.pkg.tar.zst)
         cp "$FAKE_DEB" "$output"
         ;;
     *)
@@ -159,7 +157,7 @@ check expect_fail env FAKE_MANIFEST="$MANIFEST_BAD" PATH="$FAKES:$PATH" \
     sh "$INSTALL" --release v0.1.0
 if grep -q "apt-get install" "$LOG"; then check false; else check true; fi
 
-# 4. Unsupported distribution fails closed with the exact Flatpak fallback command.
+# 4. Unsupported distribution fails closed with the supported targets.
 : > "$LOG"
 ERR="$TMP/unsupported.err"
 expect_fail=0
@@ -169,7 +167,8 @@ if env PATH="$FAKES:$PATH" SNIPDRAFT_OS_RELEASE="$OS_ALPINE" \
     expect_fail=1
 fi
 check test "$expect_fail" -eq 0
-check grep -q -- "--release v0.1.0 --fallback flatpak" "$ERR"
+check grep -q "unsupported distribution 'alpine'" "$ERR"
+check grep -q "Supported native packages:" "$ERR"
 if grep -q "curl " "$LOG"; then check false; else check true; fi
 
 # 5. Dry-run performs no network or install actions.
@@ -227,69 +226,16 @@ if run_install env SNIPDRAFT_OS_RELEASE="$OS_ARCH" sh "$INSTALL" --release v0.1.
 check test "$expect_ok" -eq 1
 check grep -q "sudo pacman -U --noconfirm .*snipdraft-0.1.0-1-x86_64.pkg.tar.zst" "$LOG"
 
-# 12. Unsupported distro with --fallback flatpak installs the bundle without sudo.
+# 12. The removed --fallback option is rejected before any action.
 : > "$LOG"
-cat > "$FAKES/flatpak" <<'EOF'
-#!/bin/sh
-printf 'flatpak %s\n' "$*" >> "$FAKE_LOG"
-EOF
-chmod +x "$FAKES/flatpak"
-expect_ok=0
-if run_install env SNIPDRAFT_OS_RELEASE="$OS_ALPINE" sh "$INSTALL" --release v0.1.0 --fallback flatpak >/dev/null 2>&1; then expect_ok=1; fi
-check test "$expect_ok" -eq 1
-check grep -q "flatpak install --user --noninteractive .*snipdraft-0.1.0-x86_64.flatpak" "$LOG"
-if grep -q "sudo " "$LOG"; then check false; else check true; fi
-
-# 13. Fallback flag requires flatpak and performs no network or package actions when absent.
-MIN_BIN="$TMP/min-bin"
-mkdir -p "$MIN_BIN"
-for cmd in basename sed head tr; do
-    ln -s "$(command -v "$cmd")" "$MIN_BIN/$cmd"
-done
-cp "$FAKES/id" "$FAKES/uname" "$MIN_BIN/"
-: > "$LOG"
-ERR="$TMP/no-flatpak.err"
+ERR="$TMP/fallback-rejected.err"
 expect_fail=0
-if env PATH="$MIN_BIN" SNIPDRAFT_OS_RELEASE="$OS_ALPINE" FAKE_LOG="$LOG" \
-    /bin/sh "$INSTALL" --fallback flatpak >/dev/null 2>"$ERR"; then
+if env PATH="$FAKES:$PATH" SNIPDRAFT_OS_RELEASE="$OS_ALPINE" FAKE_LOG="$LOG" FAKE_DEB="$DEB" FAKE_MANIFEST="$MANIFEST_GOOD" \
+    sh "$INSTALL" --fallback flatpak >/dev/null 2>"$ERR"; then
     expect_fail=1
 fi
 check test "$expect_fail" -eq 0
-check grep -q "flatpak is required" "$ERR"
-check test -z "$(cat "$LOG")"
-
-# 14. Flatpak checksum mismatch aborts before installing the bundle.
-: > "$LOG"
-expect_fail=0
-if run_install env FAKE_MANIFEST="$MANIFEST_BAD_FLATPAK" sh "$INSTALL" --release v0.1.0 --fallback flatpak >/dev/null 2>&1; then
-    expect_fail=1
-fi
-check test "$expect_fail" -eq 0
-if grep -q "flatpak install" "$LOG"; then check false; else check true; fi
-
-# 15. Flatpak fallback uninstall removes the user bundle without sudo or downloads.
-: > "$LOG"
-expect_ok=0
-if run_install sh "$INSTALL" --uninstall --fallback flatpak >/dev/null 2>&1; then expect_ok=1; fi
-check test "$expect_ok" -eq 1
-check grep -q "flatpak uninstall --user --noninteractive io.github.kristianism.Snipdraft" "$LOG"
-if grep -q "sudo " "$LOG"; then check false; else check true; fi
-if grep -q "curl " "$LOG"; then check false; else check true; fi
-
-# 16. Fallback dry-run prints the resolved Flatpak plan without actions.
-: > "$LOG"
-DRY=$(run_install sh "$INSTALL" --release v0.1.0 --dry-run --fallback flatpak)
-check test -z "$(cat "$LOG")"
-if printf '%s\n' "$DRY" | grep -q "flatpak install --user --noninteractive"; then
-    check true
-else
-    check false
-fi
-
-# 17. Unsupported fallback value is rejected.
-: > "$LOG"
-check expect_fail env PATH="$FAKES:$PATH" SNIPDRAFT_OS_RELEASE="$OS_ALPINE" \
-    FAKE_LOG="$LOG" sh "$INSTALL" --fallback appimage
+check grep -q "unknown option: --fallback" "$ERR"
 check test -z "$(cat "$LOG")"
 
 # 18. Traversal package names in SHA256SUMS are rejected before download/install.
@@ -303,7 +249,7 @@ check test "$expect_fail" -eq 0
 check grep -q "invalid package name" "$ERR"
 if grep -q "escape_amd64.deb" "$LOG"; then check false; else check true; fi
 
-# 19. RHEL-family distributions fail closed with Flatpak guidance and no actions.
+# 19. RHEL-family distributions fail closed with the supported targets and no actions.
 for name in rhel rocky alma centos; do
     case "$name" in
         rhel) os_file="$OS_RHEL" ;;
@@ -320,11 +266,11 @@ for name in rhel rocky alma centos; do
         expect_fail=1
     fi
     check test "$expect_fail" -eq 0
-    check grep -q -- "--release v0.1.0 --fallback flatpak" "$ERR"
+    check grep -q "Supported native packages:" "$ERR"
     check test -z "$(cat "$LOG")"
 done
 
-# 20. aarch64 Fedora/openSUSE/Arch fail closed with Flatpak guidance and no actions.
+# 20. aarch64 Fedora/openSUSE/Arch fail closed with the supported targets and no actions.
 for name in fedora opensuse arch; do
     case "$name" in
         fedora) os_file="$OS_FEDORA" ;;
@@ -340,7 +286,7 @@ for name in fedora opensuse arch; do
         expect_fail=1
     fi
     check test "$expect_fail" -eq 0
-    check grep -q -- "--release v0.1.0 --fallback flatpak" "$ERR"
+    check grep -q "Supported native packages:" "$ERR"
     check test -z "$(cat "$LOG")"
 done
 

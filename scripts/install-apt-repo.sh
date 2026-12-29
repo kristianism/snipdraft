@@ -146,14 +146,14 @@ case "$DISTRO_ID" in
 esac
 
 if [ "$REPO_SUPPORTED" -ne 1 ]; then
-    die "unsupported distribution '${DISTRO_ID:-unknown} ${VERSION_ID:-}' (${DISTRO_NAME:-unknown}) for the Snipdraft APT repository; supported: Debian 13+, Ubuntu 24.04+, Linux Mint 22+. On older or non-Debian systems use: sh install.sh --fallback flatpak"
+    die "unsupported distribution '${DISTRO_ID:-unknown} ${VERSION_ID:-}' (${DISTRO_NAME:-unknown}) for the Snipdraft APT repository; supported: Debian 13+, Ubuntu 24.04+, Linux Mint 22+."
 fi
 
 ARCH_RAW=$(uname -m)
 case "$ARCH_RAW" in
     x86_64|amd64) ARCH=amd64 ;;
     aarch64|arm64) ARCH=arm64 ;;
-    *) die "unsupported architecture '$ARCH_RAW' for the Snipdraft APT repository; use: sh install.sh --fallback flatpak" ;;
+    *) die "unsupported architecture '$ARCH_RAW' for the Snipdraft APT repository; supported: amd64, arm64." ;;
 esac
 
 case "$BASE_URL" in

@@ -22,11 +22,7 @@ Signed APT repository for automatic updates (Debian 13+, Ubuntu 24.04+, Linux Mi
 curl -fsSL https://kristianism.github.io/snipdraft/apt/install-apt-repo.sh | sh
 ```
 
-Other systems, including Debian 12, Ubuntu 22.04, the RHEL family, and arm64 Fedora, openSUSE, or Arch, use the explicit Flatpak fallback:
-
-```bash
-curl -fsSL https://github.com/kristianism/snipdraft/releases/latest/download/install.sh | sh -s -- --fallback flatpak
-```
+Debian 12, Ubuntu 22.04, the RHEL family, and arm64 Fedora, openSUSE, or Arch are not packaged. Flatpak distribution is paused until a Flathub listing exists; build from source where the required GTK and Rust versions are available.
 
 Then run `snipdraft capture --region`, or bind `Ctrl+Alt+S` as shown in [Linux Mint Cinnamon shortcut setup](#linux-mint-cinnamon-shortcut-setup). Pinning a release, uninstalling, and the full support matrix are in [CLI installer](#cli-installer); building from a checkout is in [Install from source](#install-from-source-linux-mint-ubuntu-debian).
 
@@ -77,13 +73,13 @@ Build from source when you want the current checkout or your distribution is not
 | Ubuntu 26.04 LTS | `.deb` (amd64/arm64) or source | Same base as Linux Mint 27; GTK 4.22 |
 | Linux Mint 22.x (Ubuntu 24.04 base) | `.deb` or source | Supported previous Mint release; GTK 4.14 |
 | Debian 13 stable | `.deb` or source | GTK 4.18; apt rustc 1.85, use rustup for source installs |
-| Debian 12 / Ubuntu 22.04 LTS | Flatpak only | GTK 4.8 / 4.6 is older than the required 4.10; pass `--fallback flatpak` explicitly |
-| Fedora 45 | Fedora RPM (x86_64) or source | GTK 4.24, distro Rust 1.100.1; arm64 uses Flatpak |
-| openSUSE Leap 16.0 | openSUSE RPM (x86_64) or source | GTK 4.18, distro Rust 1.100.0; Tumbleweed shares the package names |
+| Debian 12 / Ubuntu 22.04 LTS | Not supported | GTK 4.8 / 4.6 is older than the required 4.10; Flatpak is paused |
+| Fedora 45 | Fedora RPM (x86_64) or source | GTK 4.24, distro Rust 1.100.1; arm64 has no RPM |
+| openSUSE Leap 16.0 | openSUSE RPM (x86_64) or source | GTK 4.18, distro Rust 1.100.0; Tumbleweed shares the package names; arm64 has no RPM |
 | Arch / Manjaro x86_64 | Arch package or source | Arch ARM is not packaged |
-| RHEL / Rocky / Alma / CentOS | Flatpak recommended | Not a native RPM target; use `--fallback flatpak` |
+| RHEL / Rocky / Alma / CentOS | Not supported | No native RPM package; Flatpak is paused |
 
-Release [v0.1.1](https://github.com/kristianism/snipdraft/releases/tag/v0.1.1) publishes `.deb`, RPM, Arch, and Flatpak artifacts built by the Package workflow, plus `install.sh` and `SHA256SUMS`. Source installs on Debian 13, Ubuntu 24.04/26.04, and Linux Mint 22/27 still need rustup because the distro Rust packages are older than the 1.100 MSRV.
+Release [v0.1.1](https://github.com/kristianism/snipdraft/releases/tag/v0.1.1) publishes `.deb`, RPM, and Arch artifacts built by the Package workflow, plus `install.sh` and `SHA256SUMS`; its Flatpak bundles are no longer offered (see [Packaging](#packaging)). Source installs on Debian 13, Ubuntu 24.04/26.04, and Linux Mint 22/27 still need rustup because the distro Rust packages are older than the 1.100 MSRV.
 
 ### Prerequisites (one time)
 
@@ -137,7 +133,6 @@ make uninstall
 
 - Native package (`.deb`, `.rpm`, Arch): roughly 1 to 1.5 MB downloaded and 3.3 MB installed for Snipdraft itself. GTK 4, Cairo, and Tesseract are shared system packages normally already present on Linux Mint desktop installs; Tesseract and its English data are about 15 MB.
 - Source install: the installed files are the same ~3.3 MB, but compiling needs a one-time Rust 1.100 toolchain (minimal profile ~0.5 GB), a Cargo crate cache (~0.2 GB), and temporary `target/` build scratch. None of that is needed at runtime: after `make install`, `cargo clean` and `rustup self uninstall` remove it. The default rustup profile adds `rust-docs`, about 1.5 GB on its own; the minimal command above skips it, and `rustup component remove rust-docs` removes it from an existing install.
-- Flatpak fallback: the Snipdraft bundle is about 5.4 MB, but the first install also downloads the shared `org.gnome.Platform//51` runtime (~1.1 GB installed) because GTK 4 is provided there. That runtime is shared with other GNOME Flatpak apps and is not needed on native-package targets; use the native package on Linux Mint, Ubuntu, Debian, Fedora, openSUSE, and Arch.
 
 ## Build and check
 
@@ -157,7 +152,7 @@ cargo build --release
 
 ## CLI installer
 
-The package workflow builds native artifacts for Debian, Ubuntu, Linux Mint (`snipdraft_<version>-1_amd64.deb` and `_arm64.deb`), Fedora (`snipdraft-<version>-fedora-x86_64.rpm`), openSUSE (`snipdraft-<version>-opensuse-x86_64.rpm`), Arch/Manjaro (`snipdraft-<version>-1-x86_64.pkg.tar.zst`), and Flatpak (`snipdraft-<version>-x86_64.flatpak` and `-aarch64.flatpak`). Fedora/openSUSE RPMs and the Arch package are x86_64 only; arm64 Fedora/openSUSE/Arch, RHEL-family systems (RHEL, Rocky, AlmaLinux, CentOS), and other unsupported systems use the explicit `--fallback flatpak` path.
+The package workflow builds native artifacts for Debian, Ubuntu, Linux Mint (`snipdraft_<version>-1_amd64.deb` and `_arm64.deb`), Fedora (`snipdraft-<version>-fedora-x86_64.rpm`), openSUSE (`snipdraft-<version>-opensuse-x86_64.rpm`), and Arch/Manjaro (`snipdraft-<version>-1-x86_64.pkg.tar.zst`). Fedora/openSUSE RPMs and the Arch package are x86_64 only; arm64 Fedora/openSUSE/Arch, RHEL-family systems (RHEL, Rocky, AlmaLinux, CentOS), Debian 12, Ubuntu 22.04, and other unsupported systems are not packaged, and the installer fails closed with the supported target list.
 
 The latest release is [Snipdraft 0.1.1](https://github.com/kristianism/snipdraft/releases/tag/v0.1.1). Each release bundles `install.sh` and `SHA256SUMS`; the POSIX installer detects `/etc/os-release` and architecture, verifies the selected artifact's SHA-256 checksum, and installs through the distribution package manager:
 
@@ -174,27 +169,17 @@ It refuses to run as root, never edits shortcuts, and supports:
 - Fedora x86_64: `dnf install -y <verified .rpm>`
 - openSUSE x86_64: `zypper --non-interactive install <verified .rpm>`
 - Arch, Manjaro x86_64: `pacman -U --noconfirm <verified .pkg.tar.zst>`
-- Flatpak fallback on other systems: `--fallback flatpak`
 
-On systems without a supported native package (including older glibc/GTK systems, arm64 Fedora/openSUSE/Arch, RHEL-family systems, and immutable desktops), install Flatpak and explicitly request the verified Flatpak bundle:
-
-```bash
-curl -fsSL https://github.com/kristianism/snipdraft/releases/latest/download/install.sh | sh -s -- --fallback flatpak
-sh scripts/install.sh --release v0.1.1 --fallback flatpak
-```
-
-The Flatpak fallback path requires `flatpak` to already be installed, verifies the bundle against `SHA256SUMS`, and runs `flatpak install --user --noninteractive <bundle>` without sudo. The installer never installs Flatpak or adds a remote itself. To upgrade, re-run the install command for the newer release tag; package managers replace the installed package and the Flatpak bundle installs the updated user build.
+On systems without a supported native package (including Debian 12, Ubuntu 22.04, arm64 Fedora/openSUSE/Arch, RHEL-family systems, and immutable desktops), the installer stops before downloading anything and prints the supported targets. Flatpak distribution is paused until a Flathub listing exists; build from source where GTK 4.10+ and Rust 1.100+ are available.
 
 Uninstall with the installer or the desktop's package manager:
 
 ```bash
 sh scripts/install.sh --uninstall
-sh scripts/install.sh --uninstall --fallback flatpak
 sudo apt-get remove snipdraft        # Debian, Ubuntu, Linux Mint
 sudo dnf remove snipdraft            # Fedora
 sudo zypper remove snipdraft         # openSUSE
 sudo pacman -R snipdraft             # Arch, Manjaro
-flatpak uninstall --user io.github.kristianism.Snipdraft  # Flatpak
 ```
 
 The installer can be tested without root or network via `sh scripts/tests/install_test.sh`. See `docs/release-handoff.md` for the recorded verification matrix, artifact checksums, and release approval checklist.
@@ -203,7 +188,7 @@ The installer can be tested without root or network via `sh scripts/tests/instal
 
 Release tags are also published to the signed, project-hosted APT repository at `https://kristianism.github.io/snipdraft/apt` (suite `stable`, component `main`, architectures `amd64` and `arm64`). The repository is signed and APT verifies metadata and packages through `/etc/apt/keyrings/snipdraft.gpg` with `signed-by=`; `[trusted=yes]` is never used. Only release tags are published, so every package corresponds to an approved Snipdraft release. Release `v0.1.1` is published for `amd64` and `arm64`.
 
-Supported native bases: Debian 13+, Ubuntu 24.04+, and Linux Mint 22+ on amd64 or arm64. Debian 12, Ubuntu 22.04, and non-Debian systems keep the explicit Flatpak fallback (`install.sh --fallback flatpak`).
+Supported native bases: Debian 13+, Ubuntu 24.04+, and Linux Mint 22+ on amd64 or arm64. Debian 12, Ubuntu 22.04, and non-Debian systems are not supported by this repository or the native installer.
 
 One-time setup as your normal user (uses sudo for the repository files and apt):
 
@@ -235,7 +220,7 @@ sh scripts/install-apt-repo.sh --remove
 sudo apt-get remove snipdraft
 ```
 
-The helper is documented in `docs/apt-repository.md`; it never adds `[trusted=yes]`, refuses root, and requires a supported base or the explicit Flatpak fallback.
+The helper is documented in `docs/apt-repository.md`; it never adds `[trusted=yes]`, refuses root, and requires a supported base.
 
 ## Troubleshooting
 
@@ -352,7 +337,7 @@ Read Text is never automatic; it runs only after clicking the Read Text toolbar 
 
 ### Wayland capture does not open a selection dialog
 
-Linux Mint 27 defaults to X11; test there first. On a Wayland session, Snipdraft captures the full desktop (Cinnamon compositor service on Mint outside Flatpak, otherwise the non-interactive XDG Screenshot portal) and then shows its own selection overlay. It does not open Mint's screenshot application. On the first non-interactive portal capture under Flatpak or another desktop, the desktop may show a portal permission dialog once; allow Snipdraft to take screenshots. Linux Mint 27 ships a **Cinnamon (Wayland)** session; log into it and run `snipdraft capture --region` from a terminal there to check the real path. If the overlay does not appear, check that `org.cinnamon.Screenshot` is owned in the session (`gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus --method org.freedesktop.DBus.NameHasOwner org.cinnamon.Screenshot`), record the exact session, or log into the X11 session.
+Linux Mint 27 defaults to X11; test there first. On a Wayland session, Snipdraft captures the full desktop (Cinnamon compositor service on Mint, otherwise the non-interactive XDG Screenshot portal) and then shows its own selection overlay. It does not open Mint's screenshot application. On the first non-interactive portal capture on a desktop that enforces portal permissions, the desktop may show a portal permission dialog once; allow Snipdraft to take screenshots. Linux Mint 27 ships a **Cinnamon (Wayland)** session; log into it and run `snipdraft capture --region` from a terminal there to check the real path. If the overlay does not appear, check that `org.cinnamon.Screenshot` is owned in the session (`gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus --method org.freedesktop.DBus.NameHasOwner org.cinnamon.Screenshot`), record the exact session, or log into the X11 session.
 
 ## Usage
 
@@ -397,7 +382,7 @@ The shortcut helper only creates or updates the Snipdraft shortcut; it never ove
 
 ### Other desktop shortcut setup
 
-Every desktop uses the same command, `snipdraft capture --region`. For a Flatpak install use `flatpak run --command=snipdraft io.github.kristianism.Snipdraft capture --region`. Avoid Print-based shortcuts where the desktop intercepts them; `Ctrl+Alt+S` is the recommended binding. Menu names vary slightly by desktop version:
+Every desktop uses the same command, `snipdraft capture --region`. Avoid Print-based shortcuts where the desktop intercepts them; `Ctrl+Alt+S` is the recommended binding. Menu names vary slightly by desktop version:
 
 - GNOME: Settings -> Keyboard -> View and Customize Shortcuts -> Custom Shortcuts -> add `Snipdraft Region` with the command and bind `Ctrl+Alt+S`.
 - KDE Plasma: System Settings -> Keyboard -> Shortcuts -> Custom -> Add New -> Command or Action, enter the command, and assign `Ctrl+Alt+S`.
@@ -405,7 +390,7 @@ Every desktop uses the same command, `snipdraft capture --region`. For a Flatpak
 - MATE: System Settings -> Keyboard -> Shortcuts -> Custom Shortcuts -> Add, enter the command, and bind `Ctrl+Alt+S`.
 - Budgie: Settings -> Keyboard -> Custom Shortcuts -> add the command and bind `Ctrl+Alt+S`.
 
-On Wayland under Flatpak or another desktop that enforces portal permissions, the desktop may show a one-time XDG permission dialog for the non-interactive screenshot request; that is expected. On Mint Cinnamon outside Flatpak, Snipdraft uses the compositor screenshot service and shows no desktop dialog.
+On Wayland on a desktop that enforces portal permissions, the desktop may show a one-time XDG permission dialog for the non-interactive screenshot request; that is expected. On Mint Cinnamon, Snipdraft uses the compositor screenshot service and shows no desktop dialog.
 
 ## Privacy
 
@@ -421,11 +406,11 @@ dpkg-deb --contents target/debian/snipdraft_*.deb
 
 The `.deb` installs `/usr/bin/snipdraft`, the desktop entry, AppStream metadata, the SVG icon, license/copyright files, and the action icons. Runtime dependencies include `tesseract-ocr` and `tesseract-ocr-eng`.
 
-RPM packaging lives in `packaging/rpm/snipdraft.spec` and `packaging/rpm/build-rpm.sh`; the package workflow builds x86_64 RPMs for Fedora 45 and openSUSE Leap 16.0 and smoke-installs each RPM in a clean container. The installer selects the target-specific RPM by suffix on x86_64 (`-fedora-x86_64.rpm` or `-opensuse-x86_64.rpm`) and directs aarch64 Fedora/openSUSE to the explicit Flatpak fallback. RHEL, Rocky, AlmaLinux, and CentOS are not native targets; the installer fails closed with `--fallback flatpak` guidance.
+RPM packaging lives in `packaging/rpm/snipdraft.spec` and `packaging/rpm/build-rpm.sh`; the package workflow builds x86_64 RPMs for Fedora 45 and openSUSE Leap 16.0 and smoke-installs each RPM in a clean container. The installer selects the target-specific RPM by suffix on x86_64 (`-fedora-x86_64.rpm` or `-opensuse-x86_64.rpm`). aarch64 Fedora/openSUSE, RHEL, Rocky, AlmaLinux, and CentOS are not packaged; the installer fails closed with the supported target list.
 
-Arch packaging lives in `packaging/arch/PKGBUILD` and `packaging/arch/build-arch.sh`; the workflow builds an x86_64 `snipdraft-<version>-<release>-x86_64.pkg.tar.zst` as a non-root `builder` in `archlinux:latest`, pins the source tarball SHA-256 through `SNIPDRAFT_SOURCE_SHA256`, and smoke-installs it in a clean Arch container. Arch ARM is not packaged and the installer directs aarch64 Arch to the explicit Flatpak fallback.
+Arch packaging lives in `packaging/arch/PKGBUILD` and `packaging/arch/build-arch.sh`; the workflow builds an x86_64 `snipdraft-<version>-<release>-x86_64.pkg.tar.zst` as a non-root `builder` in `archlinux:latest`, pins the source tarball SHA-256 through `SNIPDRAFT_SOURCE_SHA256`, and smoke-installs it in a clean Arch container. Arch ARM is not packaged; the installer fails closed with the supported target list.
 
-Flatpak packaging lives in `packaging/flatpak/io.github.kristianism.Snipdraft.yml` with offline Cargo sources generated from `Cargo.lock` in `packaging/flatpak/cargo-sources.json`. It pins the GNOME 51 runtime/SDK (based on freedesktop 26.08), the `org.freedesktop.Sdk.Extension.rust-stable` 26.08 extension (Rust 1.100.1, matching MSRV 1.100), Leptonica 1.85.0, Tesseract 5.5.2, and `tessdata_fast` English data. The workflow builds and checksums `snipdraft-<version>-x86_64.flatpak` and `snipdraft-<version>-aarch64.flatpak`, smoke-installs each bundle with `flatpak install --user --noninteractive`, checks that its permissions grant no network or host/home filesystem access, and runs `flatpak run --command=snipdraft io.github.kristianism.Snipdraft --version`.
+Flatpak packaging was removed on 2026-12-29 while Flathub submission is deferred until the project has more public history. Releases now build native packages only; the v0.1.0 and v0.1.1 Flatpak bundles remain in those release archives but are no longer offered or supported.
 
 Validate desktop metadata with:
 
