@@ -103,6 +103,7 @@ impl Tesseract {
                 return Err(OcrError::Timeout);
             }
         };
+        write_task.abort();
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
             return Err(OcrError::Process(format!(

@@ -174,3 +174,19 @@ fn undo_back_to_the_saved_revision_clears_the_dirty_flag() {
     assert!(!doc.is_dirty());
     assert_eq!(doc.annotations().len(), 1);
 }
+
+#[test]
+fn editing_after_undo_is_dirty_even_when_the_revision_number_repeats() {
+    let mut doc = document();
+    doc.add_annotation(rectangle());
+    doc.mark_saved();
+    assert!(doc.undo());
+    assert!(doc.is_dirty());
+    assert_eq!(doc.annotations(), []);
+    doc.add_annotation(arrow());
+    assert!(
+        doc.is_dirty(),
+        "a new annotation after undo must not reuse the saved revision"
+    );
+    assert_eq!(doc.annotations(), [arrow()]);
+}

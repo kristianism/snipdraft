@@ -178,16 +178,21 @@ pub(crate) fn open_editor(
         let controller = controller.clone();
         let status_label = status_label.clone();
         keys.connect_key_pressed(move |_controller, key, _keycode, state| {
-            let control = state.contains(gdk::ModifierType::CONTROL_MASK);
-            if control && key == gdk::Key::z {
+            let control_only = state.contains(gdk::ModifierType::CONTROL_MASK)
+                && !state.contains(gdk::ModifierType::ALT_MASK)
+                && !state.contains(gdk::ModifierType::SUPER_MASK);
+            let lower = key.to_lower();
+            if control_only && lower == gdk::Key::z {
                 if controller.undo() {
                     controller.notify_changed();
                 }
                 gtk4::glib::Propagation::Stop
-            } else if control && key == gdk::Key::s {
-                save_document(&controller, &status_label);
+            } else if control_only && lower == gdk::Key::s {
+                if controller.is_dirty() {
+                    save_document(&controller, &status_label);
+                }
                 gtk4::glib::Propagation::Stop
-            } else if control && key == gdk::Key::a {
+            } else if control_only && lower == gdk::Key::a {
                 let selection_handled = controller.with_text_selection_mut(|state| {
                     let Some(selection) = state else {
                         return false;
@@ -201,7 +206,11 @@ pub(crate) fn open_editor(
                 } else {
                     gtk4::glib::Propagation::Proceed
                 }
-            } else if !control && key == gdk::Key::Escape {
+            } else if !state.contains(gdk::ModifierType::CONTROL_MASK)
+                && !state.contains(gdk::ModifierType::ALT_MASK)
+                && !state.contains(gdk::ModifierType::SUPER_MASK)
+                && key == gdk::Key::Escape
+            {
                 let selection_handled = controller.with_text_selection_mut(|state| {
                     let Some(selection) = state else {
                         return false;
@@ -291,6 +300,15 @@ pub(crate) fn open_editor(
             );
             gtk4::glib::Propagation::Stop
         })
+    };
+
+    {
+        let weak = controller.downgrade();
+        window.connect_destroy(move |_| {
+            if let Some(controller) = weak.upgrade() {
+                controller.detach();
+            }
+        });
     };
 
     window.present();

@@ -22,6 +22,7 @@ impl std::fmt::Debug for Document {
             .field("annotations", &self.annotations.len())
             .field("history", &self.history.len())
             .field("revision", &self.revision)
+            .field("next_revision", &self.next_revision)
             .field("saved_revision", &self.saved_revision)
             .finish()
     }
@@ -34,6 +35,7 @@ pub struct Document {
     annotations: Vec<Annotation>,
     history: Vec<HistoryEntry>,
     revision: u64,
+    next_revision: u64,
     saved_revision: u64,
 }
 
@@ -47,8 +49,15 @@ impl Document {
             annotations: Vec::new(),
             history: Vec::new(),
             revision: 0,
+            next_revision: 1,
             saved_revision: 0,
         }
+    }
+
+    fn advance_revision(&mut self) -> u64 {
+        let revision = self.next_revision;
+        self.next_revision = self.next_revision.wrapping_add(1);
+        revision
     }
 
     /// Returns the captured image surface.
@@ -76,7 +85,7 @@ impl Document {
             revision: self.revision,
         });
         self.annotations.push(annotation);
-        self.revision += 1;
+        self.revision = self.advance_revision();
     }
 
     /// Clears all annotations as one undoable action, if any are present.
@@ -89,7 +98,7 @@ impl Document {
             revision: self.revision,
         });
         self.annotations.clear();
-        self.revision += 1;
+        self.revision = self.advance_revision();
         true
     }
 

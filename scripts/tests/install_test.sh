@@ -342,5 +342,31 @@ for name in fedora opensuse arch; do
     check test -z "$(cat "$LOG")"
 done
 
+# 21. Manifest suffix matching is literal, not a regular expression.
+MANIFEST_LITERAL="$TMP/SHA256SUMS.literal"
+printf '%s  ./snipdraft_0.1.0-1_amd64Xdeb\n%s  ./snipdraft_0.1.0-1_amd64.deb\n' \
+    "$HASH" "$HASH" > "$MANIFEST_LITERAL"
+: > "$LOG"
+expect_ok=0
+if run_install env FAKE_MANIFEST="$MANIFEST_LITERAL" sh "$INSTALL" --release v0.1.0 >/dev/null 2>&1; then
+    expect_ok=1
+fi
+check test "$expect_ok" -eq 1
+check grep -q "sudo apt-get install -y .*snipdraft_0.1.0-1_amd64.deb" "$LOG"
+if grep -q "amd64Xdeb" "$LOG"; then check false; else check true; fi
+
+# 22. Shell metacharacters in manifest package names are rejected before download.
+MANIFEST_GLOB="$TMP/SHA256SUMS.glob"
+printf '%s  ./snipdraft_*_amd64.deb\n' "$HASH" > "$MANIFEST_GLOB"
+: > "$LOG"
+ERR="$TMP/glob.err"
+expect_fail=0
+if run_install env FAKE_MANIFEST="$MANIFEST_GLOB" sh "$INSTALL" --release v0.1.0 >/dev/null 2>"$ERR"; then
+    expect_fail=1
+fi
+check test "$expect_fail" -eq 0
+check grep -q "invalid package name" "$ERR"
+if grep -q "apt-get" "$LOG"; then check false; else check true; fi
+
 printf '%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
