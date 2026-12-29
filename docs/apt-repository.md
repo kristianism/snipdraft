@@ -112,6 +112,12 @@ push or a manual dispatch with `publish=true`.
 
 ## Publication record
 
+- `v0.1.1` (2026-12-29): APT repository workflow run
+  [`52517287163`](https://github.com/kristianism/snipdraft/actions/runs/52517287163)
+  on tag `v0.1.1` at commit `37eaa20` deployed `snipdraft_0.1.1-1` for `amd64`
+  and `arm64`. `InRelease` verified with the committed keyring, the published
+  `Packages` indexes list `0.1.1-1`, and both `.deb` SHA-256 values match the
+  GitHub Release assets.
 - `v0.1.0` (2026-12-29): APT repository workflow run
   [`52465548853`](https://github.com/kristianism/snipdraft/actions/runs/52465548853)
   on tag `v0.1.0` at commit `eb9ffd7` deployed `snipdraft_0.1.0-1` for `amd64`
