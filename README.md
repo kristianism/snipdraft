@@ -173,6 +173,44 @@ flatpak uninstall --user io.github.kristianism.Snipdraft  # Flatpak
 
 The installer can be tested without root or network via `sh scripts/tests/install_test.sh`. See `docs/release-handoff.md` for the recorded verification matrix, artifact checksums, and release approval checklist.
 
+## APT repository (automatic updates)
+
+Release tags are also published to the signed, project-hosted APT repository at `https://kristianism.github.io/snipdraft/apt` (suite `stable`, component `main`, architectures `amd64` and `arm64`). The repository is signed and APT verifies metadata and packages through `/etc/apt/keyrings/snipdraft.gpg` with `signed-by=`; `[trusted=yes]` is never used. Only release tags are published, so every package corresponds to an approved Snipdraft release. The repository appears when a release tag is pushed.
+
+Supported native bases: Debian 13+, Ubuntu 24.04+, and Linux Mint 22+ on amd64 or arm64. Debian 12, Ubuntu 22.04, and non-Debian systems keep the explicit Flatpak fallback (`install.sh --fallback flatpak`).
+
+One-time setup as your normal user (uses sudo for the repository files and apt):
+
+```bash
+curl -fsSL https://kristianism.github.io/snipdraft/apt/install-apt-repo.sh | sh
+```
+
+Or from a checkout: `sh scripts/install-apt-repo.sh`. Add `--dry-run` to preview without changing anything. The helper installs `/etc/apt/keyrings/snipdraft.gpg`, writes `/etc/apt/sources.list.d/snipdraft.list` with `signed-by=/etc/apt/keyrings/snipdraft.gpg`, runs `sudo apt update`, and installs `snipdraft`. New releases then arrive through:
+
+```bash
+sudo apt update && sudo apt upgrade
+```
+
+or Linux Mint Update Manager.
+
+**Source-install shadowing:** the APT package installs `/usr/bin/snipdraft`, while `make install` writes `/usr/local/bin/snipdraft`. `/usr/local/bin` comes before `/usr/bin` in `PATH`, so an existing source install shadows the package and you will keep running the old binary. The helper warns when `/usr/local/bin/snipdraft` exists. Remove the source install before relying on APT updates:
+
+```bash
+cd /path/to/snipdraft && make uninstall
+# or: sudo rm -f /usr/local/bin/snipdraft
+hash -r
+command -v snipdraft   # should print /usr/bin/snipdraft
+```
+
+Remove the repository configuration (the installed package stays until removed explicitly):
+
+```bash
+sh scripts/install-apt-repo.sh --remove
+sudo apt-get remove snipdraft
+```
+
+The helper is documented in `docs/apt-repository.md`; it never adds `[trusted=yes]`, refuses root, and requires a supported base or the explicit Flatpak fallback.
+
 ## Troubleshooting
 
 ### `cargo: No such file or directory` or `cargo` not found under sudo

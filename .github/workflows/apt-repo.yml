@@ -1,0 +1,150 @@
+name: APT repository
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Deploy the signed repository to GitHub Pages"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apt-repository-pages
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Install build and repository tooling dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config libgtk-4-dev libcairo2-dev \
+            dpkg-dev apt-utils gnupg gpgv gzip
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --all-targets --all-features -- -D warnings
+      - run: cargo test --all-features
+      - name: Test APT helper and repository tooling
+        run: |
+          sh scripts/tests/apt_helper_test.sh
+          sh scripts/tests/apt_repo_build_test.sh
+
+  build-deb:
+    needs: checks
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config libgtk-4-dev libcairo2-dev \
+            desktop-file-utils appstream
+      - uses: dtolnay/rust-toolchain@1.100.0
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deb
+      - name: Build release binary and Debian package
+        run: |
+          cargo build --release --locked
+          cargo deb --locked
+      - name: Validate package metadata
+        run: |
+          dpkg-deb --info target/debian/snipdraft_*.deb
+          desktop-file-validate assets/io.github.kristianism.Snipdraft.desktop
+          appstreamcli validate --no-net assets/io.github.kristianism.Snipdraft.metainfo.xml
+      - name: Collect Debian package
+        run: |
+          mkdir -p dist/deb
+          cp target/debian/snipdraft_*.deb dist/deb/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snipdraft-apt-deb-${{ matrix.arch }}
+          path: dist/deb/
+
+  publish:
+    needs: build-deb
+    if: github.event_name == 'push' || inputs.publish == true
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/configure-pages@v6.0.0
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: snipdraft-apt-deb-*
+          path: artifacts
+          merge-multiple: true
+      - name: Install repository tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends dpkg-dev apt-utils gnupg gpgv gzip
+      - name: Import repository signing key
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          set -eu
+          if [ -z "$APT_SIGNING_KEY" ]; then
+            echo "APT_SIGNING_KEY secret is not configured" >&2
+            exit 1
+          fi
+          GNUPGHOME="$RUNNER_TEMP/gnupg"
+          install -d -m 700 "$GNUPGHOME"
+          printf '%s\n' "$APT_SIGNING_KEY" > "$RUNNER_TEMP/apt-signing-key.asc"
+          chmod 600 "$RUNNER_TEMP/apt-signing-key.asc"
+          gpg --batch --homedir "$GNUPGHOME" --import "$RUNNER_TEMP/apt-signing-key.asc"
+          rm -f "$RUNNER_TEMP/apt-signing-key.asc"
+          KEY_ID=$(gpg --batch --homedir "$GNUPGHOME" --with-colons --list-secret-keys | awk -F: '/^fpr:/{print $10; exit}')
+          test -n "$KEY_ID"
+          {
+            echo "GNUPGHOME=$GNUPGHOME"
+            echo "APT_SIGNING_KEY_ID=$KEY_ID"
+          } >> "$GITHUB_ENV"
+      - name: Build signed APT repository
+        run: |
+          set -eu
+          sh packaging/apt/build-repo.sh \
+            --input artifacts \
+            --output public/apt \
+            --suite stable \
+            --architectures amd64,arm64 \
+            --key "$APT_SIGNING_KEY_ID"
+          install -m 644 scripts/install-apt-repo.sh public/apt/install-apt-repo.sh
+          test -s public/apt/dists/stable/InRelease
+          test -s public/apt/snipdraft-archive-keyring.gpg
+          gpgv --keyring public/apt/snipdraft-archive-keyring.gpg public/apt/dists/stable/InRelease
+          find public/apt -type f | sort
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5.0.1
+        with:
+          path: public
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5.0.1

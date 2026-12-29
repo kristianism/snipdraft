@@ -5,9 +5,9 @@ DESTDIR ?=
 
 .DEFAULT_GOAL := build
 
-.PHONY: check fmt lint test portal-test makefile-test shortcut-test build install install-files install-shortcut uninstall uninstall-files
+.PHONY: check fmt lint test portal-test makefile-test shortcut-test apt-helper-test apt-repo-test apt-repo-e2e-test build install install-files install-shortcut uninstall uninstall-files
 
-check: fmt lint test makefile-test shortcut-test
+check: fmt lint test makefile-test shortcut-test apt-helper-test
 
 fmt:
 	$(CARGO_CMD) fmt --all -- --check
@@ -28,6 +28,17 @@ makefile-test:
 
 shortcut-test:
 	python3 scripts/tests/cinnamon_shortcut_test.py
+
+apt-helper-test:
+	sh scripts/tests/apt_helper_test.sh
+
+# Signed APT repository tooling tests (requires dpkg-dev, apt-utils, gnupg, gpgv)
+apt-repo-test:
+	sh scripts/tests/apt_repo_build_test.sh
+
+# Disposable-container APT install, upgrade, and tamper-rejection test (requires docker)
+apt-repo-e2e-test:
+	docker run --rm -v "$$(pwd):/repo:ro" debian:13 sh /repo/scripts/tests/apt_repo_e2e.sh
 
 build:
 	@if ! $(CARGO_CMD) --version >/dev/null 2>&1; then \

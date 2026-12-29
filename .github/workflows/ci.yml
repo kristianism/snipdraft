@@ -20,7 +20,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential pkg-config libgtk-4-dev libcairo2-dev xvfb xauth \
-            python3-dbus python3-gi dbus
+            python3-dbus python3-gi dbus dpkg-dev apt-utils gnupg gpgv gzip
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -43,6 +43,11 @@ jobs:
 
       - run: cargo audit
 
+      - name: APT helper and repository tooling tests
+        run: |
+          sh scripts/tests/apt_helper_test.sh
+          sh scripts/tests/apt_repo_build_test.sh
+
       - name: Wayland capture mock test
         run: |
           cargo build --locked
@@ -53,3 +58,12 @@ jobs:
           if [ -f tests/x11_capture.rs ]; then
             xvfb-run -a -s "-screen 0 800x600x24" cargo test --all-features -- --ignored
           fi
+
+  apt-repo-e2e:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Disposable local APT install and upgrade test
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" debian:13 \
+            sh /repo/scripts/tests/apt_repo_e2e.sh
