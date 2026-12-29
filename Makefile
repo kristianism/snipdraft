@@ -5,7 +5,7 @@ DESTDIR ?=
 
 .DEFAULT_GOAL := build
 
-.PHONY: check fmt lint test portal-test makefile-test shortcut-test packaging-test apt-helper-test apt-repo-test apt-repo-e2e-test build install install-files install-shortcut uninstall uninstall-files
+.PHONY: check fmt lint test portal-test titlebar-test makefile-test shortcut-test packaging-test apt-helper-test apt-repo-test apt-repo-e2e-test build install install-files install-shortcut uninstall uninstall-files
 
 check: fmt lint test makefile-test shortcut-test packaging-test apt-helper-test
 
@@ -22,6 +22,11 @@ test:
 portal-test:
 	$(CARGO_CMD) build --locked
 	python3 scripts/tests/portal_mock_test.py
+
+# Title-bar click, drag, and double-click test under Xvfb + Openbox; needs xvfb, xauth, openbox, xdotool
+titlebar-test:
+	$(CARGO_CMD) build --locked
+	xvfb-run -a -s "-screen 0 1440x900x24" sh scripts/tests/titlebar_test.sh
 
 makefile-test:
 	sh scripts/tests/makefile_test.sh
