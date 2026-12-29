@@ -139,6 +139,8 @@ expect_ok=0
 if run_install sh "$INSTALL" --release v0.1.0 >/dev/null 2>&1; then expect_ok=1; fi
 check test "$expect_ok" -eq 1
 check grep -q "download/v0.1.0/SHA256SUMS" "$LOG"
+check grep -q -- "--connect-timeout 15" "$LOG"
+check grep -q -- "--max-time 180" "$LOG"
 check grep -q "sudo apt-get install -y .*snipdraft_0.1.0-1_amd64.deb" "$LOG"
 
 # 2. arm64 selects the arm64 artifact.

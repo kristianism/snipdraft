@@ -43,8 +43,9 @@ jobs:
 
       - run: cargo audit
 
-      - name: APT helper and repository tooling tests
+      - name: Packaging metadata and APT tooling tests
         run: |
+          sh scripts/tests/packaging_test.sh
           sh scripts/tests/apt_helper_test.sh
           sh scripts/tests/apt_repo_build_test.sh
 

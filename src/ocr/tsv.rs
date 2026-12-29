@@ -24,6 +24,7 @@ pub fn parse_tsv(input: &str) -> Result<Vec<OcrLine>, OcrError> {
         .delimiter(b'\t')
         .has_headers(true)
         .flexible(true)
+        .quoting(false)
         .from_reader(input.as_bytes());
     let headers = reader
         .headers()

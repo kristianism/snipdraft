@@ -138,7 +138,7 @@ check grep -qx "deb \[signed-by=/etc/apt/keyrings/snipdraft.gpg\] https://kristi
 if grep -q "trusted=yes" "$SOURCES"; then check false; else check true; fi
 check grep -q "sudo install -d -m 755 $APT_ROOT/etc/apt/keyrings" "$LOG"
 check grep -q "sudo install -m 644 .*keyring.gpg $KEYRING" "$LOG"
-check grep -q "curl -fsSL https://kristianism.github.io/snipdraft/apt/snipdraft-archive-keyring.gpg -o .*keyring.gpg" "$LOG"
+check grep -q "curl -fsSL --connect-timeout 15 --max-time 180 https://kristianism.github.io/snipdraft/apt/snipdraft-archive-keyring.gpg -o .*keyring.gpg" "$LOG"
 check grep -q "^sudo apt-get update$" "$LOG"
 check grep -q "^sudo apt-get install -y snipdraft$" "$LOG"
 check test "$(grep -n "^sudo apt-get update$" "$LOG" | cut -d: -f1)" -lt "$(grep -n "^sudo apt-get install -y snipdraft$" "$LOG" | cut -d: -f1)"

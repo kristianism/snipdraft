@@ -9,7 +9,7 @@ license=('MIT')
 depends=('gtk4' 'cairo' 'tesseract' 'tesseract-data-eng')
 makedepends=('cargo' 'pkgconf')
 source=("snipdraft-${pkgver}.tar.gz")
-: "${SNIPDRAFT_SOURCE_SHA256:=SKIP}"
+: "${SNIPDRAFT_SOURCE_SHA256:?set SNIPDRAFT_SOURCE_SHA256 to the source tarball SHA-256}"
 sha256sums=("$SNIPDRAFT_SOURCE_SHA256")
 
 check() {
