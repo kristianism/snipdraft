@@ -273,13 +273,44 @@ where
     schedule_capture_flow(app, move |outcome| on_done(outcome.succeeded()));
 }
 
-/// Runs the GTK application loop and returns its process exit code.
+/// Launch mode for the GTK application process.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LaunchMode {
+    /// Single-instance idle application window.
+    Application,
+    /// Independent region-capture process that reports its own exit status.
+    CaptureRegion,
+}
+
+fn launch_flags(mode: LaunchMode) -> gtk4::gio::ApplicationFlags {
+    let flags = gtk4::gio::ApplicationFlags::HANDLES_COMMAND_LINE;
+    match mode {
+        LaunchMode::Application => flags,
+        LaunchMode::CaptureRegion => flags | gtk4::gio::ApplicationFlags::NON_UNIQUE,
+    }
+}
+
+/// Runs the GTK application loop for the idle application window and returns its exit code.
 ///
 /// The argument parser and capture commands are handled through the application
 /// command line. A missing capture backend returns exit code 3 before presenting
 /// any window.
 #[must_use]
 pub fn run_gtk() -> i32 {
+    run_application(LaunchMode::Application)
+}
+
+/// Runs an independent capture process and returns its contract exit code.
+///
+/// Capture launches are non-unique so a running idle window cannot absorb the
+/// command and report success before the selection is cancelled or saved.
+#[must_use]
+pub fn run_capture() -> i32 {
+    run_application(LaunchMode::CaptureRegion)
+}
+
+#[must_use]
+fn run_application(mode: LaunchMode) -> i32 {
     let exit_state = ExitState::new();
     if let Err(error) = detect_session(&SystemEnvironment) {
         eprintln!("capture backend unavailable: {error}");
@@ -287,7 +318,7 @@ pub fn run_gtk() -> i32 {
     }
     let app = gtk4::Application::builder()
         .application_id(APPLICATION_ID)
-        .flags(gtk4::gio::ApplicationFlags::HANDLES_COMMAND_LINE)
+        .flags(launch_flags(mode))
         .build();
     app.connect_startup(|_| {
         if let Some(display) = gtk4::gdk::Display::default() {
@@ -362,5 +393,15 @@ mod tests {
     #[test]
     fn capture_ready_delay_allows_compositor_window_hide() {
         assert!(CAPTURE_READY_DELAY >= Duration::from_millis(200));
+    }
+
+    #[test]
+    fn capture_launch_is_non_unique_while_application_is_single_instance() {
+        let capture = launch_flags(LaunchMode::CaptureRegion);
+        assert!(capture.contains(gtk4::gio::ApplicationFlags::HANDLES_COMMAND_LINE));
+        assert!(capture.contains(gtk4::gio::ApplicationFlags::NON_UNIQUE));
+        let application = launch_flags(LaunchMode::Application);
+        assert!(application.contains(gtk4::gio::ApplicationFlags::HANDLES_COMMAND_LINE));
+        assert!(!application.contains(gtk4::gio::ApplicationFlags::NON_UNIQUE));
     }
 }

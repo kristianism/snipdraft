@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import ast
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -55,7 +56,7 @@ def parse_string(text: str | None) -> str:
 
 def command_for_capture(binary: str | None = None) -> str:
     executable = binary or shutil.which("snipdraft") or "snipdraft"
-    return f"{executable} capture --region"
+    return f"{shlex.quote(executable)} capture --region"
 
 
 def binding_matches(bindings: list[str]) -> bool:

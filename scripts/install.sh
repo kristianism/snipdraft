@@ -241,18 +241,21 @@ curl -fsSL "${RELEASE_URL}/SHA256SUMS" -o "$TMP_DIR/SHA256SUMS" ||
     die "could not download SHA256SUMS for $RELEASE_LABEL"
 
 PACKAGE_NAME=""
-for name in $(awk -v suffix="$PACKAGE_SUFFIX" 'NF >= 2 && $2 ~ suffix "$" {
+awk -v suffix="$PACKAGE_SUFFIX" 'NF >= 2 {
     name = $2
     sub(/^\*/, "", name)
     sub(/^\.\//, "", name)
-    print name
-}' "$TMP_DIR/SHA256SUMS"); do
+    if (length(name) >= length(suffix) && substr(name, length(name) - length(suffix) + 1) == suffix) {
+        print name
+    }
+}' "$TMP_DIR/SHA256SUMS" > "$TMP_DIR/package-names"
+while IFS= read -r name; do
     case "$name" in
-        ""|*/*|*..*|.*) die "invalid package name in SHA256SUMS: $name" ;;
+        ""|*/*|*..*|.*|*[!A-Za-z0-9._+-]*) die "invalid package name in SHA256SUMS: $name" ;;
     esac
     [ -z "$PACKAGE_NAME" ] || die "multiple packages matched $PACKAGE_SUFFIX"
     PACKAGE_NAME=$name
-done
+done < "$TMP_DIR/package-names"
 [ -n "$PACKAGE_NAME" ] || die "no package for $PACKAGE_SUFFIX in SHA256SUMS"
 
 EXPECTED_SHA=$(awk -v wanted="$PACKAGE_NAME" 'NF >= 2 {

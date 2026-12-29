@@ -30,14 +30,19 @@ pub async fn capture_screen() -> Result<cairo::ImageSurface, CaptureError> {
     let path = url
         .to_file_path()
         .map_err(|()| CaptureError::InvalidPortalUri)?;
-    let mut file =
-        std::fs::File::open(&path).map_err(|error| CaptureError::Image(error.to_string()))?;
-    let surface = cairo::ImageSurface::create_from_png(&mut file)
-        .map_err(|error| CaptureError::Image(error.to_string()))?;
-    if should_cleanup_portal_file(&path) && portal_file_is_recent(&path) {
-        let _ = std::fs::remove_file(&path);
+    open_portal_screenshot(&path)
+}
+
+fn open_portal_screenshot(path: &Path) -> Result<cairo::ImageSurface, CaptureError> {
+    let decoded = match std::fs::File::open(path) {
+        Ok(mut file) => cairo::ImageSurface::create_from_png(&mut file)
+            .map_err(|error| CaptureError::Image(error.to_string())),
+        Err(error) => Err(CaptureError::Image(error.to_string())),
+    };
+    if should_cleanup_portal_file(path) && portal_file_is_recent(path) {
+        let _ = std::fs::remove_file(path);
     }
-    Ok(surface)
+    decoded
 }
 
 fn portal_file_is_recent(path: &Path) -> bool {
@@ -103,5 +108,24 @@ mod tests {
         std::fs::write(&fresh, b"png").unwrap();
         assert!(portal_file_is_recent(&fresh));
         assert!(!portal_file_is_recent(&dir.path().join("missing.png")));
+    }
+
+    #[test]
+    fn portal_decode_failure_still_removes_the_generated_source_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let broken = dir.path().join("Screenshot from broken.png");
+        std::fs::write(&broken, b"not a png").unwrap();
+        let error = open_portal_screenshot(&broken).unwrap_err();
+        assert!(matches!(error, CaptureError::Image(_)));
+        assert!(
+            !broken.exists(),
+            "failed decode must not leave the portal PNG"
+        );
+
+        let user_file = dir.path().join("holiday.png");
+        std::fs::write(&user_file, b"not a png").unwrap();
+        let error = open_portal_screenshot(&user_file).unwrap_err();
+        assert!(matches!(error, CaptureError::Image(_)));
+        assert!(user_file.exists(), "unrelated files must not be removed");
     }
 }

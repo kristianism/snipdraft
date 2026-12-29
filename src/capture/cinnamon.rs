@@ -7,7 +7,7 @@
 //! available inside the Flatpak sandbox.
 
 use std::fs::File;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use ashpd::zbus::Connection;
 
@@ -81,8 +81,41 @@ pub async fn capture_screen() -> Result<cairo::ImageSurface, CaptureError> {
         File::open(&source_path).map_err(|error| CaptureError::Image(error.to_string()))?;
     let surface = cairo::ImageSurface::create_from_png(&mut file)
         .map_err(|error| CaptureError::Image(error.to_string()))?;
-    if source_path != request_path {
-        let _ = std::fs::remove_file(&source_path);
-    }
+    remove_unexpected_source_file(directory.path(), &request_path, &source_path);
     Ok(surface)
+}
+
+fn remove_unexpected_source_file(request_dir: &Path, request_path: &Path, source_path: &Path) {
+    if source_path != request_path && source_path.parent() == Some(request_dir) {
+        let _ = std::fs::remove_file(source_path);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compositor_output_cleanup_is_confined_to_the_request_directory() {
+        let dir = tempfile::tempdir().unwrap();
+        let request_path = dir.path().join("capture.png");
+        let sibling_path = dir.path().join("capture-other.png");
+        let outside = tempfile::tempdir().unwrap();
+        let outside_path = outside.path().join("capture.png");
+        for path in [&request_path, &sibling_path, &outside_path] {
+            std::fs::write(path, b"png").unwrap();
+        }
+
+        remove_unexpected_source_file(dir.path(), &request_path, &sibling_path);
+        assert!(!sibling_path.exists());
+
+        remove_unexpected_source_file(dir.path(), &request_path, &request_path);
+        assert!(request_path.exists());
+
+        remove_unexpected_source_file(dir.path(), &request_path, &outside_path);
+        assert!(
+            outside_path.exists(),
+            "a D-Bus reply must not delete files outside the request directory"
+        );
+    }
 }

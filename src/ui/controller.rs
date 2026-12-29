@@ -259,6 +259,15 @@ impl EditorController {
         *self.inner.ocr_task.borrow_mut() = Some(task);
     }
 
+    /// Releases widget observers, cancels OCR, and breaks callback cycles on window destruction.
+    pub(crate) fn detach(&self) {
+        self.begin_ocr_request();
+        self.inner.refresh.borrow_mut().take();
+        self.inner.canvas.borrow_mut().take();
+        self.inner.panel.borrow_mut().take();
+        self.inner.text_selection.borrow_mut().take();
+    }
+
     /// Notifies refresh, canvas, and panel observers without holding state borrows.
     ///
     /// Callbacks may read controller state or replace observers through `set_refresh`
@@ -399,6 +408,22 @@ mod tests {
         assert!(weak.upgrade().is_some());
         drop(controller);
         assert!(weak.upgrade().is_none());
+    }
+
+    #[test]
+    fn detach_breaks_observer_cycles_and_releases_the_controller() {
+        let controller = controller();
+        let weak = controller.downgrade();
+        let captured = controller.clone();
+        controller.set_refresh(move || {
+            let _ = captured.is_dirty();
+        });
+        controller.detach();
+        drop(controller);
+        assert!(
+            weak.upgrade().is_none(),
+            "detach must release callbacks that capture the controller"
+        );
     }
 
     #[test]

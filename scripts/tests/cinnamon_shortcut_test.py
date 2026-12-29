@@ -3,9 +3,11 @@
 
 from __future__ import annotations
 
+import ast
 import json
 import os
 import pathlib
+import shlex
 import stat
 import subprocess
 import sys
@@ -164,6 +166,24 @@ def test_repairs_snipdraft_that_owns_desired_binding() -> None:
         assert vals[kv(ref, "binding")] == "['<Control><Alt>s']"
 
 
+def test_binary_path_with_spaces_is_quoted() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = pathlib.Path(tmp)
+        env, state_path = make_env(root, base_state({}))
+        binary = str(root / "my apps" / "snipdraft")
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), binary],
+            env=env,
+            text=True,
+            capture_output=True,
+        )
+        assert result.returncode == 0, result.stderr
+        vals = values(json.loads(state_path.read_text()))
+        ref = entry_ref("custom0")
+        stored = ast.literal_eval(vals[kv(ref, "command")])
+        assert stored == f"{shlex.quote(binary)} capture --region"
+
+
 def test_conflict_is_left_untouched() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         root = pathlib.Path(tmp)
@@ -204,6 +224,7 @@ def main() -> int:
         test_adds_shortcut_and_is_idempotent,
         test_updates_existing_snipdraft_capture_binding,
         test_repairs_snipdraft_that_owns_desired_binding,
+        test_binary_path_with_spaces_is_quoted,
         test_conflict_is_left_untouched,
         test_non_cinnamon_exits_cleanly,
     ]

@@ -183,6 +183,7 @@ impl SelectionController {
     }
 
     fn close_windows(&self) {
+        self.mode_buttons.borrow_mut().clear();
         let windows: Vec<gtk4::Window> = self.windows.borrow_mut().drain(..).collect();
         for window in windows {
             window.close();
