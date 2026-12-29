@@ -1,14 +1,20 @@
 # Snipdraft 0.1.0 release handoff
 
-Status: package workflow run `52111698650` on commit `6bd169c` (2026-12-27) passed all jobs: `checks`, `installer-tests`, Debian amd64/arm64, Fedora/openSUSE x86_64 RPMs, Arch x86_64, Flatpak x86_64/aarch64, `smoke-deb` for Ubuntu 24.04/26.04 and Debian 13, both RPM smoke jobs, `smoke-arch`, and both Flatpak smoke jobs. Artifacts were downloaded and the single root `SHA256SUMS` was generated and verified locally with `sha256sum -c`. No GitHub Release, tag, Flathub submission, or package repository publication has been performed. Publication requires Kristian's separate approval.
+Status: `v0.1.0` is published (2026-12-29). Tag `v0.1.0` points at commit `eb9ffd7`; package workflow run [`52465548797`](https://github.com/kristianism/snipdraft/actions/runs/52465548797) passed every job (`checks`, `installer-tests`, Debian amd64/arm64, Fedora/openSUSE x86_64 RPMs, Arch x86_64, Flatpak x86_64/aarch64, all Debian/RPM/Arch/Flatpak smoke jobs). The GitHub Release carries `install.sh`, `SHA256SUMS`, both `.deb`s, both RPMs, the Arch package, and both Flatpak bundles; every asset URL was checked and re-downloaded checksums verified. The signed APT repository workflow run [`52465548853`](https://github.com/kristianism/snipdraft/actions/runs/52465548853) deployed the signed repository to GitHub Pages on the same tag. Flathub, AUR, COPR/OBS, and official distro archives were not published.
 
 This document tracks the SD-11 install matrix, SD-09 metadata checks, SD-06 privacy evidence, skipped checks, and the approval gates for the first release. The checksum manifest below is the collected artifact manifest from the green package workflow run; it is recorded for handoff only and does not publish anything.
 
-## Current state (2026-12-27)
+## Current state (2026-12-29)
 
-Package workflow run [`52111698650`](https://github.com/kristianism/snipdraft/actions/runs/52111698650) on commit `6bd169c` is the current package-level evidence. It includes the new `ubuntu:26.04` Debian smoke row and the `zbus 6.9.0` security update. The earlier run `51746138075` at `55e5137` is retained below as historical evidence. Artifacts are collected locally but no tag or GitHub Release exists (`gh release list` and `gh api .../tags` are empty). See README for the current distribution compatibility matrix, including Flatpak-only guidance for Debian 12 and Ubuntu 22.04 and the non-native RHEL-family status.
+Release [`v0.1.0`](https://github.com/kristianism/snipdraft/releases/tag/v0.1.0) is public (annotated signed tag `v0.1.0`, commit `eb9ffd7`). Package workflow run [`52465548797`](https://github.com/kristianism/snipdraft/actions/runs/52465548797) on the tag passed all jobs, including `smoke-deb` for Ubuntu 24.04/26.04 and Debian 13, both RPM smoke jobs, `smoke-arch`, and both Flatpak smoke jobs. Artifacts were downloaded from that run, combined into one root `SHA256SUMS`, verified with `sha256sum -c`, and uploaded with the release. Every release asset URL returned HTTP 200, and a fresh `gh release download v0.1.0` verified with `sha256sum -c SHA256SUMS`.
 
-Installer dry-run verification on the downloaded `install.sh` resolved Debian `.deb` for Ubuntu 24.04 and Linux Mint 22, Fedora RPM for Fedora 45 x86_64, openSUSE RPM for openSUSE Leap 16.0 x86_64, Arch package for Arch x86_64, and Flatpak for explicit `--fallback flatpak` (tested with Alpine). The unsupported Alpine default fails closed with the exact `--release v0.1.0 --fallback flatpak` guidance.
+The signed APT repository is live at `https://kristianism.github.io/snipdraft/apt` (suite `stable`, component `main`, architectures `amd64` and `arm64`) from APT repository workflow run [`52465548853`](https://github.com/kristianism/snipdraft/actions/runs/52465548853). Its `InRelease` verifies with the committed keyring (`F061E20F30E0BE9635AC304E48B0DEA326B5EDBE`), and the published Packages indexes list `snipdraft 0.1.0-1` for both architectures. The published `.deb` SHA-256 values match the GitHub Release assets.
+
+Installer verification: `install.sh --dry-run` resolved latest and `--release v0.1.0` on Debian 13 arm64; in a disposable Debian 13 arm64 container, `releases/latest/download/install.sh` installed `snipdraft 0.1.0-1` (`snipdraft --version` printed `snipdraft 0.1.0`), `--uninstall` removed it, pinned `--release v0.1.0` installed and verified again, and `--uninstall` removed it again.
+
+Published APT verification: in a disposable Debian 13 arm64 container as a normal user, the helper from `https://kristianism.github.io/snipdraft/apt/install-apt-repo.sh` installed the keyring and signed source, `apt-get install snipdraft` installed `0.1.0-1`, `apt-cache policy snipdraft` showed `500 https://kristianism.github.io/snipdraft/apt stable/main arm64 Packages`, `snipdraft --version` printed `snipdraft 0.1.0`, `--remove` deleted the repository files, and `apt-get remove snipdraft` removed the package.
+
+The earlier package run `52111698650` at `6bd169c` (2026-12-27) and run `51746138075` at `55e5137` are retained below as historical evidence. Linux Mint 27 desktop and Cinnamon Wayland evidence below is unchanged; multi-monitor selection and real non-Cinnamon/Flatpak Wayland interactions remain deferred follow-ups.
 
 ## Release artifacts
 
@@ -31,9 +37,26 @@ sha256sum ./*.deb ./*.rpm ./*.pkg.tar.zst ./*.flatpak > SHA256SUMS
 
 The Flatpak build jobs also record `runtime.txt`, `sdk.txt`, and `rust-extension.txt` with the pinned GNOME 51 runtime, GNOME 51 SDK (freedesktop 26.08 base), and `rust-stable` 26.08 / Rust 1.100.1 extension versions.
 
-## Release checksum manifest (2026-12-27)
+## Release checksum manifest (2026-12-29, v0.1.0)
 
-Collected for package workflow run [`52111698650`](https://github.com/kristianism/snipdraft/actions/runs/52111698650) at commit `6bd169c` (green across all jobs). Per-job `SHA256SUMS` files verified, then the single root manifest was generated from `install.sh` and every package and verified with `sha256sum -c`:
+Collected for package workflow run [`52465548797`](https://github.com/kristianism/snipdraft/actions/runs/52465548797) on tag `v0.1.0` at commit `eb9ffd7` (all jobs green). Artifacts were downloaded, the root manifest was generated from `install.sh` and every release package, verified locally with `sha256sum -c`, uploaded to the GitHub Release, then re-downloaded from the release and verified again:
+
+```text
+d55745704526b7ba94dcc62956c2895814532517eff28cd93f25bc9ab6942773  install.sh
+68e6d7804c6e3e7ae4cb01c22ba99ddda3d5497355dcb804287d6bdfde75ee3a  snipdraft_0.1.0-1_amd64.deb
+41b67f3b39b2263339249cac5f521f8add11096c06e14763bfae53e0e2142d70  snipdraft_0.1.0-1_arm64.deb
+cbfb3ad7f1b4bcec98852d743fbc6332d54e5b9a5681694ad6bea35b6ebb0618  snipdraft-0.1.0-fedora-x86_64.rpm
+c8591943146984b3b8794a9d423d342ab945b018a877d8ca9d5f7b5a5457b140  snipdraft-0.1.0-opensuse-x86_64.rpm
+c73967d5d030ed4b919536727ea1cb86f79ff07fc76255cb5c5b470385b800ba  snipdraft-0.1.0-1-x86_64.pkg.tar.zst
+113cf88633646deae63cafa5275522d02906f1596c66de5bd793e57825ac4f07  snipdraft-0.1.0-aarch64.flatpak
+b7184ad6a338a72d4f657193e0333643319167a37f8990f0cdcece18ad97fbe5  snipdraft-0.1.0-x86_64.flatpak
+```
+
+The signed APT repository publishes `snipdraft_0.1.0-1_amd64.deb` (SHA-256 `68e6d780...`) and `snipdraft_0.1.0-1_arm64.deb` (SHA-256 `41b67f3b...`), matching the release artifacts.
+
+## Historical manifest (2026-12-27 run 52111698650)
+
+Collected for package workflow run `52111698650` at commit `6bd169c` before publication; superseded by the v0.1.0 release manifest above. Per-job `SHA256SUMS` files verified, then the single root manifest was generated from `install.sh` and every package and verified with `sha256sum -c`:
 
 ```text
 9493ac7ac2c88fe4503ea51cc6090e9fca1353e242af98b7c69d032cb9e3b2a5  install.sh
@@ -45,8 +68,6 @@ e2ce25a42fb5a5265ede0fbdcfb11471534d3fbd28efe28ea05378336bc97b9e  snipdraft-0.1.
 d02704f6210903d6d46b57a7c4af981aa7ce385e052033217f5e0c3565f07de0  snipdraft-0.1.0-aarch64.flatpak
 26d3d73f9554e9f894dee001a2d175995456cb2df64bdfbf6218ecc6ff1bc857  snipdraft-0.1.0-x86_64.flatpak
 ```
-
-Before publication, confirm this manifest against a final Package workflow run on the owner-approved release commit and verify with `sha256sum -c SHA256SUMS`.
 
 ## Historical manifest (2026-12-25 run 51746138075)
 
@@ -70,6 +91,7 @@ d34e80b744f5c86d31d9824a0ae2903a4281233b62829d63c0defd6ad4e50ef9  snipdraft-0.1.
 - Flatpak builds run offline with `--locked --offline` against `packaging/flatpak/cargo-sources.json` generated from `Cargo.lock` and use the SDK's `rust-stable` 26.08 extension (rustc 1.100.1, matching the declared MSRV 1.100).
 - No packaging manifest or workflow sets `target-cpu`, `RUSTFLAGS`, or microarchitecture overrides; distributed binaries remain portable.
 - `cargo audit` is not installed on the engineering host, so local verification omits it; the CI `checks` job installs and runs it.
+- `apt-repo.yml` runs the same Rust checks plus the APT helper and repository tooling tests before building Debian packages for amd64/arm64; the publish job requires the `APT_SIGNING_KEY` secret and a `github-pages` environment that permits `v*` tag deployments.
 
 ## Verification matrix
 
@@ -90,6 +112,8 @@ Recorded evidence is from the engineering container host (aarch64) and package w
 | Real Mint 27 Cinnamon Wayland desktop (compositor capture, Snipdraft selection overlay, OCR, network trace) | Pass (capture, selection, editor, privacy trace) | KRISTIAN-YOGA, 2026-12-28: Cinnamon (Wayland) session, `Type=wayland`, `org.cinnamon.Screenshot` owned by `/usr/bin/cinnamon --replace`; branch build captured through the compositor with no `cinnamon-screenshot` process and no portal permission entry; overlay drag saved original and annotated PNGs both `1410x640`; network trace had 0 IPv4/IPv6 and 15 AF_UNIX lines. Shortcut click-through with the installed `.deb` and GNOME Wayland/Flatpak Wayland sessions were deferred as follow-up checks on 2026-12-29. |
 | Real Wayland portal fallback (non-Cinnamon desktop or Flatpak) | Deferred follow-up | The standard non-interactive portal path is covered by mock D-Bus tests; real GNOME Wayland and Flatpak session checks are deferred as follow-ups (2026-12-29). |
 | Multi-monitor X11 selection | Deferred (not required for 0.1.0) | Kristian deferred multi-monitor selection on 2026-12-28; the laptop has one output `eDP-1`. INTENT SD-08 was updated accordingly. |
+| Published v0.1.0 GitHub Release | Pass | Tag `v0.1.0` at `eb9ffd7`; Package run `52465548797` green; 9 assets uploaded, all URLs HTTP 200, release `SHA256SUMS` downloaded and verified; disposable Debian 13 arm64 latest and pinned installs and uninstalls passed (2026-12-29). |
+| Published signed APT repository | Pass | APT repository run `52465548853`; `InRelease` verified against the committed keyring `F061E20F30E0BE9635AC304E48B0DEA326B5EDBE`; amd64/arm64 Packages list `0.1.0-1`; disposable Debian 13 arm64 helper setup, apt install, `apt-cache policy`, `--remove`, and apt removal passed (2026-12-29). |
 
 ## SD-06 and SD-09 checks
 
@@ -129,13 +153,15 @@ Test the layers separately so a failure is localized:
 - Linux Mint 22 is no longer the Mint validation target; Linux Mint 27 (Ubuntu 26.04 base) is recorded above. Mint 27 `.deb` apt install and remove were confirmed on 2026-12-28 in `/var/log/apt/history.log` (installed `0.1.0-1` at 22:14:02, removed at 22:39:14); package smoke also covers `ubuntu:26.04` and `debian:13`.
 - Multi-monitor X11 and Wayland selection is deferred by Kristian for 0.1.0 and is not a release blocker. Cinnamon Wayland capture/selection/editor evidence is recorded above; shortcut click-through with the installed `.deb`, a GNOME Wayland VM, and Flatpak Wayland desktop interaction are deferred follow-up checks (2026-12-29). Selection-overlay icon edges appear slightly soft under Cinnamon Wayland fractional scale 1.6 while GDK reports scale 2.
 - Flatpak-only desktop with immutable/ostree software (for example Fedora Silverblue) was not run; the Flatpak fallback path was exercised on Debian 12 arm64.
-- Flathub, AUR, COPR/OBS, and APT repository publication are out of scope and require separate approval.
+- Flathub, AUR, COPR/OBS, and official distro archive inclusion are out of scope and require separate approval. The signed APT repository was approved as Slice 42 (#85) and published on 2026-12-29.
 
 ## Release approval checklist
 
-- [ ] Kristian approves the `v0.1.0` tag and GitHub Release publication.
-- [ ] Final `Package` workflow run on the approved commit passes `checks`, `build-deb`, `build-rpm`, `build-arch`, `build-flatpak`, and all smoke jobs (candidate run `52111698650` at `6bd169c` passed; re-run required only if the release commit changes).
+- [x] Kristian approved the `v0.1.0` tag and GitHub Release publication (directed completion of the remaining project cards on 2026-12-29).
+- [x] Final `Package` workflow run on the approved commit passes `checks`, `build-deb`, `build-rpm`, `build-arch`, `build-flatpak`, and all smoke jobs (run `52465548797` at `eb9ffd7`, 2026-12-29; all green).
 - [x] Manual Linux Mint 27 x86_64 Cinnamon X11 check passes and is recorded (2026-12-28 source install and run evidence above; Mint 27 `.deb` apt install/remove confirmed in apt history).
 - [x] Manual desktop capture/annotation/OCR/copy/close and shortcut check passes on a Wayland session (Cinnamon Wayland capture/OCR/editor pass recorded 2026-12-28; shortcut click-through and GNOME/Flatpak Wayland sessions deferred as follow-ups on 2026-12-29).
-- [x] Combine per-job checksums into one root `SHA256SUMS` and verify every entry with `sha256sum -c SHA256SUMS` (2026-12-27, run `52111698650`).
-- [x] Confirm no release, tag, or package repository artifact has been published before approval (2026-12-27 checks were empty).
+- [x] Combine per-job checksums into one root `SHA256SUMS` and verify every entry with `sha256sum -c SHA256SUMS` (2026-12-29, run `52465548797`; re-verified after release download).
+- [x] Confirm no release, tag, or package repository artifact existed before approval and no older tag/release exists (`git ls-remote --tags` and `gh release list` showed only `v0.1.0` on 2026-12-29).
+- [x] Verify every release asset URL and checksum; test `install.sh` latest and `--release v0.1.0` dry-run and disposable install/uninstall (2026-12-29, Debian 13 arm64).
+- [x] Publish the signed APT repository (Slice 42 / #85) and verify its signature and disposable install/remove (2026-12-29, run `52465548853`).

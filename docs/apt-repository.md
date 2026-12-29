@@ -109,3 +109,17 @@ Before the first public publication, the repository owner enables GitHub Pages
 with the GitHub Actions source and configures the `APT_SIGNING_KEY` repository
 secret. Pull requests never publish: the `publish` job only runs on a `v*` tag
 push or a manual dispatch with `publish=true`.
+
+## Publication record
+
+- `v0.1.0` (2026-12-29): APT repository workflow run
+  [`52465548853`](https://github.com/kristianism/snipdraft/actions/runs/52465548853)
+  on tag `v0.1.0` at commit `eb9ffd7` deployed `snipdraft_0.1.0-1` for `amd64`
+  and `arm64` to `https://kristianism.github.io/snipdraft/apt`. `InRelease`
+  verified with the committed keyring, and a disposable Debian 13 arm64
+  container ran the published setup helper, installed `snipdraft 0.1.0` through
+  apt, confirmed `apt-cache policy` reported the repository, then removed the
+  repository configuration and package.
+- The `github-pages` environment is configured for the GitHub Actions source
+  and permits the `main` branch and `v*` tags. Update its deployment branch
+  policy if the release tag pattern changes.
