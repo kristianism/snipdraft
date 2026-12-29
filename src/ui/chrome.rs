@@ -84,11 +84,15 @@ pub fn new_button(label: &str) -> gtk4::Button {
     button.set_valign(gtk4::Align::Center);
     button.update_property(&[gtk4::accessible::Property::Label(label)]);
 
-    let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 8);
+    let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+    content.set_halign(gtk4::Align::Center);
+    content.set_valign(gtk4::Align::Center);
     let icon = gtk4::Image::from_icon_name("snipdraft-new-symbolic");
     icon.add_css_class("accent-icon");
     icon.set_pixel_size(TOOLBAR_ICON_PIXEL_SIZE);
+    icon.set_valign(gtk4::Align::Center);
     let text = gtk4::Label::new(Some(label));
+    text.set_valign(gtk4::Align::Center);
     content.append(&icon);
     content.append(&text);
     button.set_child(Some(&content));
