@@ -130,6 +130,20 @@ fn draw_annotation(cr: &cairo::Context, annotation: &Annotation) -> Result<(), R
                 cr.stroke()?;
             }
         }
+        AnnotationKind::Line {
+            start,
+            end,
+            color,
+            width,
+        } => {
+            cr.set_source_rgba(color.r(), color.g(), color.b(), color.a());
+            cr.set_line_width(*width);
+            cr.set_line_cap(cairo::LineCap::Round);
+            cr.set_line_join(cairo::LineJoin::Round);
+            cr.move_to(start.x, start.y);
+            cr.line_to(end.x, end.y);
+            cr.stroke()?;
+        }
         AnnotationKind::Arrow {
             start,
             end,

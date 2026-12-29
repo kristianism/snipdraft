@@ -136,7 +136,7 @@ pub fn build_toolbar(
     controller: &EditorController,
     callbacks: ToolbarCallbacks,
 ) -> (gtk4::Box, ToolbarHandles) {
-    let bar = gtk4::Box::new(gtk4::Orientation::Horizontal, 2);
+    let bar = gtk4::Box::new(gtk4::Orientation::Horizontal, 1);
     bar.add_css_class("snipdraft-toolbar");
     bar.set_hexpand(true);
 
@@ -155,12 +155,15 @@ pub fn build_toolbar(
     ellipse.set_group(Some(&pen));
     let arrow = icon_toggle("snipdraft-arrow-symbolic", "Arrow");
     arrow.set_group(Some(&pen));
+    let line = icon_toggle("snipdraft-line-symbolic", "Line");
+    line.set_group(Some(&pen));
 
     for (button, selected_tool) in [
         (&pen, Tool::Pen),
         (&rectangle, Tool::Rectangle),
         (&ellipse, Tool::Ellipse),
         (&arrow, Tool::Arrow),
+        (&line, Tool::Line),
     ] {
         let controller = EditorController::clone(controller);
         button.connect_clicked(move |_| {
@@ -208,4 +211,40 @@ pub fn build_toolbar(
     bar.append(&close);
 
     (bar, ToolbarHandles { save, undo, clear })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::document::Document;
+    use std::path::PathBuf;
+
+    #[test]
+    #[ignore = "requires an X display"]
+    fn toolbar_fits_640_editor_width() {
+        gtk4::init().expect("GTK init");
+        let display = gtk4::gdk::Display::default().expect("default display");
+        crate::ui::theme::install(&display);
+        let controller = EditorController::new(Document::new(
+            cairo::ImageSurface::create(cairo::Format::ARgb32, 8, 8).unwrap(),
+            PathBuf::from("/tmp/snipdraft-toolbar-test.png"),
+        ));
+        let (bar, _handles) = build_toolbar(
+            &controller,
+            ToolbarCallbacks {
+                on_new: Box::new(|| {}),
+                on_undo: Box::new(|| {}),
+                on_clear: Box::new(|| {}),
+                on_read_text: Box::new(|| {}),
+                on_copy: Box::new(|| {}),
+                on_save: Box::new(|| {}),
+                on_close: Box::new(|| {}),
+            },
+        );
+        let (min, _, _, _) = bar.measure(gtk4::Orientation::Horizontal, -1);
+        assert!(
+            min <= 640,
+            "toolbar minimum width {min} must fit the 640 px editor minimum"
+        );
+    }
 }

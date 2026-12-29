@@ -15,6 +15,8 @@ pub enum Tool {
     Rectangle,
     /// Axis-aligned ellipse outline inscribed in a drag rectangle.
     Ellipse,
+    /// Straight two-point line.
+    Line,
     /// Straight arrow with a two-segment head.
     Arrow,
 }
@@ -34,6 +36,9 @@ pub enum AnnotationError {
     /// A stroke had fewer than two points.
     #[error("a stroke needs at least two points")]
     TooFewPoints,
+    /// A line had identical endpoints.
+    #[error("a line needs two distinct endpoints")]
+    ZeroLengthLine,
     /// An arrow had identical endpoints.
     #[error("an arrow needs two distinct endpoints")]
     ZeroLengthArrow,
@@ -169,6 +174,12 @@ pub(crate) enum AnnotationKind {
         color: Color,
         width: f64,
     },
+    Line {
+        start: Point,
+        end: Point,
+        color: Color,
+        width: f64,
+    },
     Arrow {
         start: Point,
         end: Point,
@@ -231,6 +242,39 @@ impl Annotation {
         validate_width(width)?;
         Ok(Self {
             kind: AnnotationKind::Ellipse { rect, color, width },
+        })
+    }
+
+    /// Creates a straight line annotation with distinct finite endpoints.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AnnotationError::InvalidWidth`] for an invalid width,
+    /// [`AnnotationError::NonFinitePoint`] for non-finite coordinates, or
+    /// [`AnnotationError::ZeroLengthLine`] for identical endpoints.
+    pub fn line(
+        start: Point,
+        end: Point,
+        color: Color,
+        width: f64,
+    ) -> Result<Self, AnnotationError> {
+        validate_width(width)?;
+        if !start.x.is_finite() || !start.y.is_finite() || !end.x.is_finite() || !end.y.is_finite()
+        {
+            return Err(AnnotationError::NonFinitePoint);
+        }
+        let dx = end.x - start.x;
+        let dy = end.y - start.y;
+        if dx.hypot(dy) <= f64::EPSILON {
+            return Err(AnnotationError::ZeroLengthLine);
+        }
+        Ok(Self {
+            kind: AnnotationKind::Line {
+                start,
+                end,
+                color,
+                width,
+            },
         })
     }
 

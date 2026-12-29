@@ -176,6 +176,28 @@ fn flatten_draws_ellipse_outline_without_filling_interior_or_corners() {
 }
 
 #[test]
+fn flatten_draws_straight_line_without_arrowhead() {
+    let mut original = solid_surface(40, 24, (0.2, 0.4, 0.6));
+    let background = pixel(&mut original, 20, 12);
+    let line = Annotation::line(
+        Point { x: 8.0, y: 12.0 },
+        Point { x: 32.0, y: 12.0 },
+        Color::BLUE,
+        3.0,
+    )
+    .expect("valid line");
+    let mut flattened = render_document(&original, &[line]).unwrap();
+    assert_eq!(pixel(&mut flattened, 20, 12), (31, 111, 235, 255));
+    for (x, y) in [(22, 6), (22, 18), (12, 6), (12, 18)] {
+        assert_eq!(
+            pixel(&mut flattened, x, y),
+            background,
+            "straight line must not paint arrowhead pixels at ({x}, {y})"
+        );
+    }
+}
+
+#[test]
 fn flatten_renders_all_annotation_kinds_without_resizing() {
     let original = solid_surface(40, 40, (0.2, 0.4, 0.6));
     let annotations = vec![
@@ -198,6 +220,13 @@ fn flatten_renders_all_annotation_kinds_without_resizing() {
             3.0,
         )
         .expect("valid arrow"),
+        Annotation::line(
+            Point { x: 5.0, y: 36.0 },
+            Point { x: 30.0, y: 36.0 },
+            Color::RED,
+            3.0,
+        )
+        .expect("valid line"),
     ];
     let flattened = render_document(&original, &annotations).unwrap();
     assert_eq!((flattened.width(), flattened.height()), (40, 40));
@@ -206,4 +235,5 @@ fn flatten_renders_all_annotation_kinds_without_resizing() {
     assert_ne!(pixel(&mut flattened, 10, 5), pixel(&mut original, 10, 5));
     assert_ne!(pixel(&mut flattened, 15, 20), pixel(&mut original, 15, 20));
     assert_ne!(pixel(&mut flattened, 20, 30), pixel(&mut original, 20, 30));
+    assert_ne!(pixel(&mut flattened, 20, 36), pixel(&mut original, 20, 36));
 }
