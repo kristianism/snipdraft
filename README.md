@@ -1,10 +1,38 @@
 # Snipdraft
 
-Snipdraft is a native Linux screenshot tool for capturing a screen region, saving it locally, making simple annotations, and reading text locally with OCR. It is designed for Linux Mint Cinnamon on X11 first, with the same Snipdraft selection overlay on Wayland using the Cinnamon compositor or the XDG Desktop Portal fallback.
+Native Linux screenshot tool: capture a screen region, annotate it in place, and read text on-device with local OCR. Local-first, with no account, upload, or telemetry. Built for Linux Mint Cinnamon on X11, with the same selection overlay on Wayland.
+
+<p align="center">
+  <img src="docs/screenshots/demo.gif" width="860" alt="Snipdraft demo: the region selection overlay dims a notes window, the capture opens in the editor with red annotations, and Read Text highlights the recognized lines and copies two of them">
+</p>
+
+*Demo recorded under Xvfb with a synthetic demo desktop: capture, annotate, then Read Text and copy selected lines. The OCR wait is cut in the clip. Reproduce it with `sh scripts/demo/record-demo.sh`.*
+
+## Install
+
+Linux Mint, Ubuntu, Debian, Fedora, openSUSE, and Arch: the installer detects your distribution and architecture, verifies the release checksum, and installs with the system package manager.
+
+```bash
+curl -fsSL https://github.com/kristianism/snipdraft/releases/latest/download/install.sh | sh
+```
+
+Signed APT repository for automatic updates (Debian 13+, Ubuntu 24.04+, Linux Mint 22+, amd64 and arm64):
+
+```bash
+curl -fsSL https://kristianism.github.io/snipdraft/apt/install-apt-repo.sh | sh
+```
+
+Other systems, including Debian 12, Ubuntu 22.04, the RHEL family, and arm64 Fedora, openSUSE, or Arch, use the explicit Flatpak fallback:
+
+```bash
+curl -fsSL https://github.com/kristianism/snipdraft/releases/latest/download/install.sh | sh -s -- --fallback flatpak
+```
+
+Then run `snipdraft capture --region`, or bind `Ctrl+Alt+S` as shown in [Linux Mint Cinnamon shortcut setup](#linux-mint-cinnamon-shortcut-setup). Pinning a release, uninstalling, and the full support matrix are in [CLI installer](#cli-installer); building from a checkout is in [Install from source](#install-from-source-linux-mint-ubuntu-debian).
 
 ## Screenshots
 
-These are GTK renders of Snipdraft under Xvfb, using a synthetic demo desktop and no personal data. Real Linux Mint desktop checks remain required manual evidence; see `docs/release-handoff.md`.
+The clip above and the stills below are real renders of the current build under Xvfb with a synthetic demo desktop and no personal data; reproduce the clip with `sh scripts/demo/record-demo.sh`. Real Linux Mint desktop checks remain required manual evidence; see `docs/release-handoff.md`.
 
 <p align="center">
   <img src="docs/screenshots/home.png" width="420" alt="Snipdraft idle window with New, the selected Snip mode, and the Ctrl + Alt + S shortcut hint">
@@ -38,7 +66,7 @@ These are GTK renders of Snipdraft under Xvfb, using a synthetic demo desktop an
 
 ## Install from source (Linux Mint, Ubuntu, Debian)
 
-Prefer a release artifact on supported distributions: [Snipdraft 0.1.0](https://github.com/kristianism/snipdraft/releases/tag/v0.1.0) provides the `.deb`, RPM, Arch, Flatpak, `install.sh`, and checksum manifest, and the signed APT repository below installs updates through apt. Build from source when you want the current checkout or your distribution is not covered. On Linux Mint, Ubuntu, or Debian, install from a checkout with one build-and-install command. `make install` builds with your normal user's Rust toolchain, then asks for sudo only to copy the installed files. `sudo make install` also works: it rebuilds as your normal user before installing as root, so the password is entered only once.
+Build from source when you want the current checkout or your distribution is not covered. On Linux Mint, Ubuntu, or Debian, install from a checkout with one build-and-install command. `make install` builds with your normal user's Rust toolchain, then asks for sudo only to copy the installed files. `sudo make install` also works: it rebuilds as your normal user before installing as root, so the password is entered only once.
 
 ### Linux distribution compatibility
 
@@ -113,7 +141,7 @@ make uninstall
 
 ## Build and check
 
-`make` and `make build` build `target/release/snipdraft`; `make check` runs formatting, lint, and tests. Additional developer verification packages: `xvfb xauth lintian appstream strace xdotool`.
+`make` and `make build` build `target/release/snipdraft`; `make check` runs formatting, lint, and tests. Additional developer verification packages: `xvfb xauth lintian appstream strace xdotool`. To re-record `docs/screenshots/demo.gif` under Xvfb, run `sh scripts/demo/record-demo.sh`; it also needs `scrot ffmpeg tesseract-ocr` and `python3` with Pillow and PyGObject.
 
 ```bash
 make
